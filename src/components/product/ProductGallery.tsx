@@ -12,6 +12,14 @@ type GalleryImage = ProductDetailData["images"][number];
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold";
 /** Photo frame: square on phones/tablets, 4:5 on desktop and never taller than the screen. */
 const FRAME = "aspect-square lg:aspect-[4/5] lg:max-h-[calc(100svh-7rem)]";
+/**
+ * Rendered photo widths, so each screen downloads the smallest /media variant
+ * that is still sharp: full width minus the page padding on phones, at most
+ * 600px from tablets up (the desktop column is ~500-660px; at 2x the 1200px
+ * variant is used instead of jumping to 1920px).
+ */
+const MAIN_SIZES = "(min-width: 640px) 600px, calc(100vw - 2rem)";
+const THUMB_SIZES = "(min-width: 1024px) 88px, (min-width: 640px) 80px, 68px";
 const ROUND_BTN = `inline-flex items-center justify-center rounded-full border border-brand-gold/50 bg-white/90 text-brand-black shadow-[0_6px_18px_-8px_rgba(23,23,23,0.35)] backdrop-blur-sm transition-colors hover:bg-white ${FOCUS}`;
 
 function prefersReducedMotion() {
@@ -123,8 +131,10 @@ export function ProductGallery({ name, images }: Pick<ProductDetailData, "name" 
                 <ProductPhoto
                   src={img.src}
                   alt={img.alt}
+                  // Only the first photo is the LCP image: preloaded at high priority; the others load lazily.
                   priority={i === 0}
-                  sizes="(min-width: 1280px) 640px, (min-width: 1024px) 50vw, (min-width: 640px) 600px, 100vw"
+                  fetchPriority={i === 0 ? "high" : undefined}
+                  sizes={MAIN_SIZES}
                   preset="gallery"
                   objectPosition={img.objectPosition}
                 />
@@ -180,7 +190,7 @@ export function ProductGallery({ name, images }: Pick<ProductDetailData, "name" 
                 i === active ? "ring-2 ring-brand-black" : "opacity-80 ring-1 ring-brand-gold/30 hover:opacity-100 hover:ring-brand-gold"
               }`}
             >
-              <ProductPhoto src={img.src} alt="" sizes="88px" preset="thumb" objectPosition={img.objectPosition} />
+              <ProductPhoto src={img.src} alt="" sizes={THUMB_SIZES} preset="thumb" objectPosition={img.objectPosition} />
             </button>
           ))}
         </div>

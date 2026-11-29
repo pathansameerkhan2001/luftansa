@@ -3,19 +3,23 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { DeliveryInfo } from "@/components/product/DeliveryInfo";
+import { FragranceRitual } from "@/components/product/FragranceRitual";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductInfoSections } from "@/components/product/ProductInfoSections";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { RelatedFragrances } from "@/components/product/RelatedFragrances";
+import { SocialPanel, type SocialAssistLinks } from "@/components/product/SocialAssist";
 import { TrustTagsSection } from "@/components/product/TrustTags";
 import type { ProductDetailData } from "@/components/product/types";
-import { STORE_NAME } from "@/data/store";
+import { SOCIAL_LINKS, STORE_NAME, whatsappHref } from "@/data/store";
 import { FORMAT_LABEL, SECTION_LABEL, SECTION_ROUTE } from "@/lib/catalogue/product-format";
 import { loadPublished } from "@/lib/cms/loader";
+import { REELS_SECTION_MODULE } from "@/lib/cms/modules/reels";
 import { PRODUCT_PAGE_DEFAULT, PRODUCT_PAGE_MODULE, resolveProductPage } from "@/lib/cms/modules/product-page";
 import { resolveTrustTags, TRUST_TAGS_DEFAULT, TRUST_TAGS_MODULE, toTrustTagsView } from "@/lib/cms/modules/trust-tags";
 import { selectRelated } from "@/lib/storefront/collections";
 import { productJsonLd, productMetaDescription } from "@/lib/storefront/product-seo";
+import { fragranceAssistanceMessage, resolveInstagramProfileUrl } from "@/lib/storefront/social-links";
 import {
   getActiveStorefrontProductBySlug,
   getActiveStorefrontProducts,
@@ -98,11 +102,18 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const sameSection = (await getActiveStorefrontProducts()).filter((p) => p.format === product.format);
   const related = selectRelated(sameSection, product, 4).map(toStorefrontCardData);
   // Global quality tags: never product data, so every product (new, imported, Perfume or Roll-On) shows them.
-  const [trustTags, display] = await Promise.all([
+  const [trustTags, display, reelsSection] = await Promise.all([
     loadPublished(TRUST_TAGS_MODULE, [TRUST_TAGS_DEFAULT]).then(resolveTrustTags, () => toTrustTagsView(TRUST_TAGS_DEFAULT)),
     // Optional accordions (Description, FAQ): hidden unless switched on in Admin → Product Page Sections.
     loadPublished(PRODUCT_PAGE_MODULE, [PRODUCT_PAGE_DEFAULT]).then(resolveProductPage, () => PRODUCT_PAGE_DEFAULT),
+    // Only for the Instagram profile link saved in Admin → Instagram Reels (none → no Instagram button).
+    loadPublished(REELS_SECTION_MODULE, []).catch(() => null),
   ]);
+  // Confirmed links only: the store's WhatsApp number and a configured Instagram profile.
+  const socialLinks: SocialAssistLinks = {
+    whatsapp: whatsappHref(fragranceAssistanceMessage(data.name)),
+    instagram: resolveInstagramProfileUrl(SOCIAL_LINKS.instagram, reelsSection),
+  };
   const section = product.format === "other" ? null : product.format;
   const seoProduct = { ...product, name: product.displayName, category: data.category };
 
@@ -155,7 +166,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </div>
 
       <TrustTagsSection tags={trustTags} />
+      <FragranceRitual links={socialLinks} />
       <RelatedFragrances products={related} />
+      <SocialPanel {...socialLinks} />
       {/* Sticky mobile purchase bar hides once this point is reached (so it never covers the footer). */}
       <div id="pdp-end" aria-hidden="true" className="h-px" />
     </main>

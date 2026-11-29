@@ -187,6 +187,11 @@ export function scaleSizes(sizes: string, factor: number): string {
   if (!(factor > 1)) return sizes;
   return sizes
     .split(",")
-    .map((part) => part.replace(/(\s|^)(\d+(?:\.\d+)?)(px|vw)\s*$/, (_, pre: string, n: string, unit: string) => `${pre}${Math.round(Number(n) * factor)}${unit}`))
+    .map((part) =>
+      /calc\(.*\)\s*$/.test(part)
+        ? // A trailing calc(...) width: multiplied as a whole.
+          part.replace(/calc\((.*)\)\s*$/, (_, expr: string) => `calc((${expr}) * ${Number(factor.toFixed(2))})`)
+        : part.replace(/(\s|^)(\d+(?:\.\d+)?)(px|vw)\s*$/, (_, pre: string, n: string, unit: string) => `${pre}${Math.round(Number(n) * factor)}${unit}`),
+    )
     .join(",");
 }

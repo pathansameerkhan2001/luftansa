@@ -45,6 +45,7 @@ export function ProductPhoto({
   sizes,
   preset = "card",
   priority,
+  fetchPriority,
   objectPosition,
   imageClassName = "",
   imageStyle,
@@ -55,6 +56,8 @@ export function ProductPhoto({
   sizes: string;
   preset?: FitPreset;
   priority?: boolean;
+  /** "high" for the photo that is the page's main (LCP) image: also raises its preload's priority. */
+  fetchPriority?: "high" | "low" | "auto";
   /** Admin focal point; used when the photo fills (covers) the frame. */
   objectPosition?: string;
   /** Extra classes on the <img> (e.g. hover scale). */
@@ -129,6 +132,7 @@ export function ProductPhoto({
           // A zoomed product asks for a proportionally larger file, so it stays sharp.
           sizes={d.zoom > 1.1 ? scaleSizes(sizes, Math.min(d.zoom, 2.4)) : sizes}
           priority={priority}
+          fetchPriority={fetchPriority}
           onLoad={(e) => onImage(e.currentTarget)}
           onError={() => setMeasuring(false)}
           className={`${fit} transition-opacity duration-300 ease-out motion-reduce:transition-none ${measuring ? "opacity-0" : "opacity-100"} ${imageClassName}`}

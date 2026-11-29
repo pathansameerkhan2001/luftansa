@@ -74,3 +74,6 @@ await jiti.import("./fragrance-notes.test.ts");
 
 console.log("\nLoading media-images.test.ts via jiti...");
 await jiti.import("./media-images.test.ts");
+
+console.log("\nLoading product-page-enhancements.test.ts via jiti...");
+await jiti.import("./product-page-enhancements.test.ts");

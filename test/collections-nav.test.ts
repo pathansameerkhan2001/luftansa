@@ -150,7 +150,8 @@ await (async () => {
   for (const title of ["Fragrance Notes", "Details", "How to Use & Care"]) assert.ok(sections.includes(`title="${title}"`), `${title} kept`);
   assert.ok(!sections.includes("<TrustTags"), "trust tags no longer nested in DETAILS");
   const page = read("app/products/[slug]/page.tsx");
-  assert.match(page, /<TrustTagsSection tags=\{trustTags\} \/>\s*<RelatedFragrances/, "trust tags: standalone section after the product");
+  // The fragrance ritual section follows the trust tags (product-page-enhancements.test.ts).
+  assert.match(page, /<TrustTagsSection tags=\{trustTags\} \/>\s*<FragranceRitual links=\{socialLinks\} \/>\s*<RelatedFragrances/, "trust tags: standalone section after the product");
   console.log("   ✓ defaults hidden; Notes, Details, How to Use kept; trust tags standalone");
 })();
 
