@@ -5,6 +5,9 @@ import { decideFit, FIT_PRESETS } from "@/lib/storefront/image-fit";
 
 const read = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 
+/** Our Solution text as supplied by Luftansa. */
+const SOLUTION_COPY = "Making the most unique blends using the finest ingredients available on earth.";
+
 console.log("--- Testing Problems / Solution section and gallery photo fit ---");
 
 console.log("1. Problems / Solution: copy, placement, no unverified claims...");
@@ -20,13 +23,17 @@ console.log("1. Problems / Solution: copy, placement, no unverified claims...");
     "One scent doesn't fit every moment",
     "You need fragrances that match your mood, style and occasion.",
     "Solution",
-    "Discover thoughtfully crafted fragrances inspired by character, elegance and the art of making an impression.",
+    SOLUTION_COPY,
   ]) {
     assert.ok(src.includes(text), `copy: ${text}`);
   }
   // Visible strings only (comments excluded): no longevity / concentration / ingredient / quality / competitor claims.
   const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  const copy = [...code.matchAll(/(?:title|body): "([^"]+)"/g), ...code.matchAll(/>\s*([A-Z][^<>{}]+?)\s*</g)].map((m) => m[1]).join(" | ");
+  // The Our Solution sentence is brand copy supplied and approved by Luftansa, so it is excluded from this scan.
+  const copy = [...code.matchAll(/(?:title|body): "([^"]+)"/g), ...code.matchAll(/>\s*([A-Z][^<>{}]+?)\s*</g)]
+    .map((m) => m[1])
+    .filter((t) => t !== SOLUTION_COPY)
+    .join(" | ");
   assert.ok(!/fades?\b|throughout the day|all[- ]day|stays? with you|\d|hours?\b|long[- ]lasting|longevity|oil|concentrat|ingredient|premium|quality|lab|certif|clone|cheap|sanitizer|IFRA|vegan|competitor/i.test(copy), `no claims: ${copy}`);
   const page = read("app/products/[slug]/page.tsx");
   assert.match(page, /<ProblemSolution name=\{data\.name\} image=\{data\.images\[0\]\} \/>/);

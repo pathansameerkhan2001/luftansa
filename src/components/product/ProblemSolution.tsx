@@ -82,7 +82,7 @@ export function ProblemSolution({ name, image }: { name: string; image?: { src: 
             <br className="hidden lg:block" /> Solution
           </h3>
           <p className="mt-6 font-serif text-[22px] leading-snug text-pretty text-brand-black italic sm:text-[24px]">
-            Discover thoughtfully crafted fragrances inspired by character, elegance and the art of making an impression.
+            Making the most unique blends using the finest ingredients available on earth.
           </p>
           <span aria-hidden="true" className="mx-auto mt-7 block h-px w-12 bg-brand-gold lg:mx-0" />
         </Reveal>
