@@ -80,3 +80,6 @@ await jiti.import("./product-page-enhancements.test.ts");
 
 console.log("\nLoading problem-solution.test.ts via jiti...");
 await jiti.import("./problem-solution.test.ts");
+
+console.log("\nLoading brand-intro.test.ts via jiti...");
+await jiti.import("./brand-intro.test.ts");

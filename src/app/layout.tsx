@@ -5,6 +5,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { SiteHeader } from "@/components/header/SiteHeader";
+import { BrandIntro } from "@/components/intro/BrandIntro";
 import { StorefrontChrome } from "@/components/layout/StorefrontChrome";
 
 // Geist + Geist Mono are self-hosted via Vercel's official `geist` package
@@ -59,6 +60,8 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} antialiased`}
       >
+        {/* Logo intro: fresh homepage visits only, once per session; first so it covers the page before paint. */}
+        <BrandIntro />
         {/* Storefront header/footer (unchanged); hidden only inside /admin, which has its own layout. */}
         <StorefrontChrome>
           <SiteHeader />
