@@ -77,3 +77,6 @@ await jiti.import("./media-images.test.ts");
 
 console.log("\nLoading product-page-enhancements.test.ts via jiti...");
 await jiti.import("./product-page-enhancements.test.ts");
+
+console.log("\nLoading problem-solution.test.ts via jiti...");
+await jiti.import("./problem-solution.test.ts");

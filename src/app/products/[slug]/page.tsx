@@ -6,6 +6,7 @@ import { DeliveryInfo } from "@/components/product/DeliveryInfo";
 import { FragranceRitual } from "@/components/product/FragranceRitual";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductInfoSections } from "@/components/product/ProductInfoSections";
+import { ProblemSolution } from "@/components/product/ProblemSolution";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { RelatedFragrances } from "@/components/product/RelatedFragrances";
 import { SocialPanel, type SocialAssistLinks } from "@/components/product/SocialAssist";
@@ -166,6 +167,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </div>
 
       <TrustTagsSection tags={trustTags} />
+      {/* The gallery's first photo: same /media file, so the browser reuses it (no extra download). */}
+      <ProblemSolution name={data.name} image={data.images[0]} />
       <FragranceRitual links={socialLinks} />
       <RelatedFragrances products={related} />
       <SocialPanel {...socialLinks} />

@@ -48,8 +48,12 @@ export interface FitOptions {
 export const FIT_PRESETS = {
   /** Product cards (listings, search, related, collections). A square photo fills a 4:5 card (10% trimmed each side). */
   card: { fill: 0.8, maxZoom: 2.2, coverTolerance: 0.25 },
-  /** Product page main photograph. */
-  gallery: { fill: 0.84, maxZoom: 2, coverTolerance: 0.25 },
+  /**
+   * Product page main photograph (square frame). Fills the frame only when that
+   * trims almost nothing (≤6%); otherwise the photo is shown whole (contain), so
+   * a bottle's cap or base is never cut off.
+   */
+  gallery: { fill: 0.84, maxZoom: 2, coverTolerance: 0.06 },
   /** Small thumbnails. */
   thumb: { fill: 0.9, maxZoom: 2.4, coverTolerance: 0.3 },
   /** Best Sellers showcase (square stage). */

@@ -4,21 +4,20 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { PerfumeBottleIcon } from "@/components/benefits/BenefitsStrip";
+import { PRODUCT_MAIN_PHOTO_SIZES } from "./gallery-sizes";
 import { ProductPhoto } from "./ProductPhoto";
 import type { ProductDetailData } from "./types";
 
 type GalleryImage = ProductDetailData["images"][number];
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold";
-/** Photo frame: square on phones/tablets, 4:5 on desktop and never taller than the screen. */
-const FRAME = "aspect-square lg:aspect-[4/5] lg:max-h-[calc(100svh-7rem)]";
 /**
- * Rendered photo widths, so each screen downloads the smallest /media variant
- * that is still sharp: full width minus the page padding on phones, at most
- * 600px from tablets up (the desktop column is ~500-660px; at 2x the 1200px
- * variant is used instead of jumping to 1920px).
+ * Photo frame: square everywhere, matching the square product photography, so
+ * a photo is shown whole (cap to base) with no cropping and no empty bands.
  */
-const MAIN_SIZES = "(min-width: 640px) 600px, calc(100vw - 2rem)";
+const FRAME = "aspect-square";
+/** On desktop the square is never taller than the screen (narrower instead, centred). */
+const FRAME_MAX = "lg:mx-auto lg:max-w-[calc(100svh-7rem)]";
 const THUMB_SIZES = "(min-width: 1024px) 88px, (min-width: 640px) 80px, 68px";
 const ROUND_BTN = `inline-flex items-center justify-center rounded-full border border-brand-gold/50 bg-white/90 text-brand-black shadow-[0_6px_18px_-8px_rgba(23,23,23,0.35)] backdrop-blur-sm transition-colors hover:bg-white ${FOCUS}`;
 
@@ -36,14 +35,20 @@ function prefersReducedMotion() {
  *   There is no automatic hover-magnify: it made photos look over-zoomed.
  * - Each photo is fitted by ProductPhoto: the bottle is made prominent
  *   without cropping it or distorting the photo, whatever its shape.
- * - Frame: square on phones and tablets (keeps the order controls close),
- *   4:5 on desktop, never taller than the screen.
+ * - Frame: square on every screen (the product photography is square, so
+ *   the whole bottle shows, uncropped), never taller than the screen.
  * Only genuine product photographs are shown; with none, a neutral
  * placeholder is rendered.
  */
 export function ProductGallery({ name, images }: Pick<ProductDetailData, "name" | "images">) {
   const [active, setActive] = useState(0);
   const [viewerOpen, setViewerOpen] = useState(false);
+  // Secondary photos are fetched only once the shopper engages with the gallery
+  // (hover, touch, focus, arrows, thumbnails, swipe). Browsers otherwise download
+  // loading="lazy" images that sit off-screen inside a horizontal scroller
+  // straight away, which doubled the image bytes of the first page load.
+  const [engaged, setEngaged] = useState(false);
+  const engage = useCallback(() => setEngaged(true), []);
   const trackRef = useRef<HTMLDivElement>(null);
   const thumbRailRef = useRef<HTMLDivElement>(null);
   const count = images.length;
@@ -55,6 +60,7 @@ export function ProductGallery({ name, images }: Pick<ProductDetailData, "name" 
       const next = (index + count) % count;
       track.scrollTo({ left: next * track.clientWidth, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       setActive(next);
+      setEngaged(true);
     },
     [count],
   );
@@ -91,7 +97,7 @@ export function ProductGallery({ name, images }: Pick<ProductDetailData, "name" 
 
   if (count === 0) {
     return (
-      <div className={`relative w-full overflow-hidden rounded-[24px] bg-[radial-gradient(90%_75%_at_50%_40%,#fffdf8_0%,#f3ece0_70%,#eadfcd_100%)] ring-1 ring-brand-gold/25 ${FRAME}`}>
+      <div className={`relative w-full overflow-hidden rounded-[24px] bg-[radial-gradient(90%_75%_at_50%_40%,#fffdf8_0%,#f3ece0_70%,#eadfcd_100%)] ring-1 ring-brand-gold/25 ${FRAME} ${FRAME_MAX}`}>
         <div aria-hidden="true" className="absolute inset-4 rounded-[18px] border border-brand-gold/30" />
         <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
           <PerfumeBottleIcon aria-hidden="true" className="size-20 text-brand-gold/60 sm:size-24" strokeWidth={0.6} />
@@ -103,9 +109,9 @@ export function ProductGallery({ name, images }: Pick<ProductDetailData, "name" 
   }
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row-reverse lg:items-start">
+    <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row-reverse lg:items-start" onPointerEnter={engage} onTouchStart={engage} onFocusCapture={engage}>
       {/* Main photograph */}
-      <div className="relative min-w-0 flex-1">
+      <div className={`relative w-full min-w-0 flex-1 ${FRAME_MAX}`}>
         <div
           ref={trackRef}
           aria-roledescription="carousel"
@@ -128,16 +134,18 @@ export function ProductGallery({ name, images }: Pick<ProductDetailData, "name" 
                 aria-label={`Open full-screen view of photo ${i + 1}`}
                 className={`absolute inset-0 cursor-zoom-in rounded-[24px] ${FOCUS} focus-visible:-outline-offset-4`}
               >
-                <ProductPhoto
-                  src={img.src}
-                  alt={img.alt}
-                  // Only the first photo is the LCP image: preloaded at high priority; the others load lazily.
-                  priority={i === 0}
-                  fetchPriority={i === 0 ? "high" : undefined}
-                  sizes={MAIN_SIZES}
-                  preset="gallery"
-                  objectPosition={img.objectPosition}
-                />
+                {/* Only the first photo is the LCP image (preloaded, high priority); the others wait for engagement. */}
+                {i === 0 || i === active || engaged ? (
+                  <ProductPhoto
+                    src={img.src}
+                    alt={img.alt}
+                    priority={i === 0}
+                    fetchPriority={i === 0 ? "high" : undefined}
+                    sizes={PRODUCT_MAIN_PHOTO_SIZES}
+                    preset="gallery"
+                    objectPosition={img.objectPosition}
+                  />
+                ) : null}
               </button>
             </div>
           ))}

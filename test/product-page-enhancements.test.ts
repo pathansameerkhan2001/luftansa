@@ -88,7 +88,8 @@ console.log("5. Images: LCP photo prioritised, right-sized, no Vercel optimizer.
   const gallery = read("components/product/ProductGallery.tsx");
   assert.match(gallery, /fetchPriority=\{i === 0 \? "high" : undefined\}/);
   assert.match(gallery, /priority=\{i === 0\}/);
-  assert.match(gallery, /const MAIN_SIZES = "\(min-width: 640px\) 600px, calc\(100vw - 2rem\)"/);
+  assert.match(gallery, /sizes=\{PRODUCT_MAIN_PHOTO_SIZES\}/);
+  assert.match(read("components/product/gallery-sizes.ts"), /PRODUCT_MAIN_PHOTO_SIZES = "\(min-width: 640px\) 600px, calc\(100vw - 2rem\)"/);
   assert.match(read("components/product/ProductPhoto.tsx"), /fetchPriority=\{fetchPriority\}/);
   assert.match(read("components/product/FragranceNoteCircles.tsx"), /loading="lazy"/);
   assert.ok(!/unoptimized|_next\/image/.test(gallery));
