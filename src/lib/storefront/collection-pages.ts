@@ -16,6 +16,9 @@ export const NOTE_FAMILY_WORDS: Record<NoteSlug, readonly string[]> = {
   woody: ["wood", "woods", "woody", "cedar", "cedarwood", "sandalwood", "vetiver", "patchouli", "guaiac", "birch", "cypress", "pine", "oakmoss", "moss", "cashmere", "cashmeran", "papyrus", "teak", "agarwood", "oud", "oudh"],
   floral: ["floral", "flower", "flowers", "rose", "jasmine", "lily", "tuberose", "iris", "orris", "violet", "peony", "lavender", "magnolia", "gardenia", "ylang", "blossom", "freesia", "lotus", "geranium", "mimosa", "heliotrope", "osmanthus", "carnation", "marigold", "champaca", "frangipani", "plumeria", "lilac", "mogra", "jasmin"],
   oud: ["oud", "oudh", "aoud", "agarwood", "agar"],
+  spicy: ["spice", "spices", "spicy", "cinnamon", "cassia", "cardamom", "clove", "cloves", "pepper", "peppercorn", "peppercorns", "nutmeg", "mace", "ginger", "saffron", "anise", "cumin", "coriander", "allspice", "chilli", "chili"],
+  // Patchouli is also woody (above); a product can belong to several families.
+  patchouli: ["patchouli", "patchouly", "pachouli"],
 };
 
 export interface NoteSearchable {

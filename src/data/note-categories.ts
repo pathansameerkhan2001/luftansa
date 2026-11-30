@@ -2,7 +2,7 @@
  * Fragrance-note categories for the homepage "Explore by Notes" section.
  *
  * Images are atmospheric ingredient photographs (Unsplash License, free for
- * commercial use). They show no bottles, labels, logos or branding and are
+ * commercial use), served through the site's image loader (Unsplash resizing). They show no bottles, labels, logos or branding and are
  * NOT product photographs. Replace with Luftansa photography by setting
  * `image.key` (an S3 key under "categories/") instead of `image.src`.
  *
@@ -13,7 +13,7 @@
  * Product-to-note assignments are NOT stored here; they must be added to the
  * catalogue (src/data/products.ts) only once confirmed.
  */
-export type NoteSlug = "citrus" | "woody" | "floral" | "oud";
+export type NoteSlug = "citrus" | "woody" | "floral" | "oud" | "spicy" | "patchouli";
 
 export interface NoteCategoryImage {
   /** S3 object key (preferred once genuine photography exists). */
@@ -87,6 +87,34 @@ export const NOTE_CATEGORIES: readonly NoteCategory[] = [
       alt: "Golden amber resin on dark, textured wood bark",
       objectPosition: "40% 50%",
       credit: { photographer: "Alexandre Juca", url: "https://unsplash.com/photos/QjaS_ml508w" },
+    },
+  },
+  {
+    slug: "spicy",
+    href: "/notes/spicy",
+    label: "Spicy Notes",
+    title: "Spicy Collection",
+    description: "Bold, warm and captivating fragrances.",
+    image: {
+      src: "https://images.unsplash.com/photo-1716816211590-c15a328a5ff0?w=1200&q=80&fm=jpg",
+      alt: "Whole and ground spices on dark slate: cinnamon bark, cardamom pods, cloves, dried chillies and turmeric",
+      objectPosition: "50% 50%",
+      credit: { photographer: "Anju Ravindranath", url: "https://unsplash.com/photos/Nihdo084Yos" },
+    },
+  },
+  {
+    slug: "patchouli",
+    href: "/notes/patchouli",
+    label: "Patchouli Notes",
+    title: "Patchouli Collection",
+    description: "Earthy, aromatic and long-lasting scents.",
+    image: {
+      // Interim: broad, serrated green leaves in deep shade (not a verified patchouli plant;
+      // no free patchouli photograph was available). Replace with genuine photography via `key`.
+      src: "https://images.unsplash.com/photo-1673768501816-6a565f620309?w=1200&q=80&fm=jpg",
+      alt: "Broad, serrated green leaves in deep, earthy shade",
+      objectPosition: "50% 45%",
+      credit: { photographer: "Eugene Golovesov", url: "https://unsplash.com/photos/Fyh919hYTPc" },
     },
   },
 ];
