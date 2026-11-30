@@ -41,13 +41,13 @@ export default async function HeroPreviewPage({ searchParams }: { searchParams: 
   } else if (version === "draft") {
     body = (
       <>
-        {renderHeroPayload(entry.draft, entry.visibility) ?? null}
+        {(await renderHeroPayload(entry.draft, entry.visibility)) ?? null}
         {!entry.visibility.mobile ? <Notice className="sm:hidden">Hidden on phones (visibility setting).</Notice> : null}
         {!entry.visibility.desktop ? <Notice className="hidden sm:block">Hidden on tablets and desktops (visibility setting).</Notice> : null}
       </>
     );
   } else if (entry.status === "PUBLISHED" && entry.published) {
-    body = renderHeroPayload(entry.published, entry.visibility);
+    body = await renderHeroPayload(entry.published, entry.visibility);
   } else if (entry.publishedAt) {
     body = <Notice>The hero is inactive: the website currently shows no hero.</Notice>;
   } else {

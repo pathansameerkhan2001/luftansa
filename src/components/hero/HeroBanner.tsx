@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import type { CSSProperties } from "react";
 import { MOBILE_MAX_WIDTH_PX } from "@/lib/cms/fields";
 import type { HeroView } from "@/lib/cms/modules/hero";
+import { heroBoxAspect } from "./hero-sizing";
 import { HeroVideo } from "./HeroVideo";
 
 /** 1×1 transparent GIF: the <source> a <picture> resolves to on the breakpoint where it is hidden, so it downloads nothing real. */
@@ -61,6 +62,57 @@ function FittedHeroImage({ src, alt, hideOn, priority }: { src: string; alt: str
   );
 }
 
+/**
+ * Image-only hero with a known aspect ratio: a taller box than the image's own
+ * shape, filled edge to edge (object-fit: cover), trimming at most a quarter of
+ * the image's width from the sides around the focal point and never the top or
+ * bottom (see hero-sizing.ts). The height is set by CSS from the box ratio, so
+ * it is reserved before the image loads (no layout shift). Large screens: also
+ * capped at min(80svh, 880px), never below the image's own height.
+ */
+function CroppedHeroImage({
+  src,
+  alt,
+  aspect,
+  positionClass,
+  positionStyle,
+  hideOn,
+  priority,
+}: {
+  src: string;
+  alt: string;
+  aspect: number;
+  positionClass: string;
+  positionStyle: CSSProperties;
+  hideOn?: "phone" | "wider";
+  priority: boolean;
+}) {
+  const { props } = getImageProps({ src, alt, fill: true, sizes: "100vw", quality: 80, priority });
+  const img = (
+    // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
+    <img {...props} alt={alt} className={`object-cover ${positionClass}`} style={{ ...props.style, ...positionStyle }} />
+  );
+  const box = { "--hero-a": aspect.toFixed(4), "--hero-t": heroBoxAspect(aspect).toFixed(4) } as CSSProperties;
+  return (
+    <div
+      className={`relative w-full overflow-hidden h-[calc(100cqw/var(--hero-t))] lg:h-[max(calc(100cqw/var(--hero-a)),min(calc(100cqw/var(--hero-t)),80svh,880px))] ${
+        hideOn === "phone" ? "hidden sm:block" : hideOn === "wider" ? "sm:hidden" : ""
+      }`}
+      style={box}
+      data-hero-box
+    >
+      {hideOn ? (
+        <picture>
+          <source media={hideOn === "phone" ? PHONE : WIDER} srcSet={BLANK} />
+          {img}
+        </picture>
+      ) : (
+        img
+      )}
+    </div>
+  );
+}
+
 /** Soft blurred fill behind a height-capped desktop banner (decorative; tiny, lazily loaded, never on phones). */
 function HeroBackdrop({ src }: { src: string }) {
   const { props } = getImageProps({ src, alt: "", width: 96, height: 54, quality: 50 });
@@ -84,13 +136,46 @@ function HeroBackdrop({ src }: { src: string }) {
  *   - With text: the original fixed boxes with a cover-cropped photo, so the
  *     overlaid text always has room.
  */
-export function HeroBanner({ view, className = "", priority = true }: { view: HeroView; className?: string; priority?: boolean }) {
+export function HeroBanner({
+  view,
+  className = "",
+  priority = true,
+  aspects = {},
+}: {
+  view: HeroView;
+  className?: string;
+  priority?: boolean;
+  /** Width ÷ height of the desktop and mobile images, when known (src/lib/media/image-aspect.ts). Unknown: shown whole at their own shape. */
+  aspects?: { desktop?: number; mobile?: number };
+}) {
   const { desktop, mobile, heading, subtitle, cta } = view;
   const sameImage = desktop.imageSrc === mobile.imageSrc && desktop.alt === mobile.alt;
   const hasText = Boolean(heading || subtitle || cta);
   const internal = cta?.href.startsWith("/");
 
   if (!hasText) {
+    // Taller, side-trimmed hero whenever the image shapes are known; otherwise the whole banner at its own shape.
+    const mobileAspect = sameImage ? aspects.desktop : aspects.mobile;
+    if (aspects.desktop && mobileAspect) {
+      const positions = { "--hero-pos-m": mobile.position, "--hero-pos-d": desktop.position } as CSSProperties;
+      return (
+        <section aria-label="Luftansa Fragrances" className={`relative w-full bg-brand-cream ${className}`} data-hero="cms">
+          <div className="@container relative w-full overflow-hidden">
+            {sameImage ? (
+              <CroppedHeroImage src={desktop.imageSrc} alt={desktop.alt} aspect={aspects.desktop} positionClass="[object-position:var(--hero-pos-m)] sm:[object-position:var(--hero-pos-d)]" positionStyle={positions} priority={priority} />
+            ) : (
+              <>
+                <CroppedHeroImage src={desktop.imageSrc} alt={desktop.alt} aspect={aspects.desktop} positionClass="" positionStyle={{ objectPosition: desktop.position }} hideOn="phone" priority={priority} />
+                <CroppedHeroImage src={mobile.imageSrc} alt={mobile.alt} aspect={mobileAspect} positionClass="" positionStyle={{ objectPosition: mobile.position }} hideOn="wider" priority={priority} />
+              </>
+            )}
+            {desktop.videoSrc || mobile.videoSrc ? (
+              <HeroVideo desktopSrc={desktop.videoSrc} mobileSrc={mobile.videoSrc} desktopPosition={desktop.position} mobilePosition={mobile.position} />
+            ) : null}
+          </div>
+        </section>
+      );
+    }
     return (
       <section aria-label="Luftansa Fragrances" className={`relative w-full bg-brand-cream ${className}`} data-hero="cms">
         <div className="relative w-full overflow-hidden">

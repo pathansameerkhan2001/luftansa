@@ -89,3 +89,6 @@ await jiti.import("./default-size.test.ts");
 
 console.log("\nLoading explore-notes.test.ts via jiti...");
 await jiti.import("./explore-notes.test.ts");
+
+console.log("\nLoading hero-features.test.ts via jiti...");
+await jiti.import("./hero-features.test.ts");

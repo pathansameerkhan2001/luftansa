@@ -2,6 +2,7 @@ import { getAssetUrl } from "@/lib/assets";
 import { visibilityClassName } from "@/lib/cms/fields";
 import { loadPublished } from "@/lib/cms/loader";
 import { HERO_MODULE, heroPayloadSchema, resolveHeroView, type HeroPayload } from "@/lib/cms/modules/hero";
+import { getImageAspect } from "@/lib/media/image-aspect";
 import { HERO_SLIDES, type HeroBannerConfig } from "./hero-banner";
 import { HeroBanner } from "./HeroBanner";
 import { HeroStage, type ResolvedHeroImage } from "./HeroStage";
@@ -21,12 +22,16 @@ export function FallbackHero({ slides = HERO_SLIDES }: { slides?: readonly HeroB
 }
 
 /** Renders a stored hero payload, or null when it no longer satisfies the schema. */
-export function renderHeroPayload(payload: unknown, visibility: { desktop: boolean; mobile: boolean }) {
+export async function renderHeroPayload(payload: unknown, visibility: { desktop: boolean; mobile: boolean }) {
   const parsed = heroPayloadSchema.safeParse(payload);
   if (!parsed.success) return null;
   const className = visibilityClassName(visibility);
   if (className === null) return null;
-  return <HeroBanner view={resolveHeroView(parsed.data, getAssetUrl)} className={className} />;
+  // Image shapes size the hero (taller on every screen, sides trimmed at most 25%); unknown → shown whole.
+  const desktopKey = parsed.data.desktop.image.key;
+  const mobileKey = parsed.data.mobile.image?.key;
+  const [desktop, mobile] = await Promise.all([getImageAspect(desktopKey), mobileKey && mobileKey !== desktopKey ? getImageAspect(mobileKey) : undefined]);
+  return <HeroBanner view={resolveHeroView(parsed.data, getAssetUrl)} className={className} aspects={{ desktop, mobile }} />;
 }
 
 /**
@@ -40,7 +45,7 @@ export async function HeroSection() {
   if (result.source === "fallback") return <FallbackHero />;
   const item = result.items[0];
   if (!item) return null;
-  const rendered = renderHeroPayload(item.payload, item.visibility);
+  const rendered = await renderHeroPayload(item.payload, item.visibility);
   if (rendered === null && !heroPayloadSchema.safeParse(item.payload).success) {
     // Stored content no longer matches the schema: keep the site whole.
     console.error("[cms] hero: published payload is invalid, serving today's hero");
