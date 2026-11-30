@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 
 interface LoopCarouselProps {
@@ -35,9 +35,16 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
  *
  * Automatic movement pauses while the pointer is over the carousel, while
  * anything inside has keyboard focus, during and shortly after a touch, drag
- * or arrow press, while the carousel is off screen or the tab is hidden, and
- * whenever the visitor presses Pause (WCAG 2.2.2). With reduced motion it
- * never moves by itself, and arrows jump instead of gliding.
+ * or arrow press, and while the carousel is off screen or the tab is hidden.
+ * With reduced motion it never moves by itself, and arrows jump instead of
+ * gliding. (No Pause button, by request.)
+ *
+ * Images: slides outside the first view should use loading="lazy" (they do not
+ * compete with the page's own loading). Cards outside the clipped window would
+ * otherwise only start loading as they glide in, so every lazy image is
+ * requested once the page has finished loading (when the browser is idle), or
+ * earlier if the carousel comes within ~1.5 screens. The duplicate set uses
+ * the same URLs (same srcset/sizes), so it never downloads anything twice.
  *
  * Arrows move one card; mouse and touch drag move freely (vertical page
  * scrolling is left to the browser) and settle on the nearest card; the click
@@ -46,7 +53,6 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
 export function LoopCarousel({ label, children, slideClassName, controlNoun = "items", speed = 30 }: LoopCarouselProps) {
   const regionRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLUListElement>(null);
-  const [userPaused, setUserPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [arrowTop, setArrowTop] = useState<number | null>(null);
 
@@ -61,10 +67,8 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     holdUntil: 0,
     tween: null as null | { from: number; to: number; start: number; ms: number },
     drag: null as null | { x: number; y: number; from: number; id: number; moved: boolean; type: string },
-    userPaused: false,
     reduced: false,
   });
-  s.current.userPaused = userPaused;
   s.current.reduced = reducedMotion;
 
   const wrap = (x: number) => {
@@ -115,6 +119,21 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     ro.observe(region);
     const io = new IntersectionObserver(([e]) => (s.current.visible = e.isIntersecting), { rootMargin: "100px" });
     io.observe(region);
+    // Request every slide image (not each one only as it glides into the clipped window):
+    // after the page has loaded, when idle, or as soon as the carousel approaches.
+    let warmed = false;
+    const warm = () => {
+      if (warmed) return;
+      warmed = true;
+      approach.disconnect();
+      for (const img of region.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) img.loading = "eager";
+    };
+    const approach = new IntersectionObserver(([e]) => e.isIntersecting && warm(), { rootMargin: "150% 0px" });
+    approach.observe(region);
+    // Safari has no requestIdleCallback: a short timeout instead.
+    const idle = () => (typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(warm, { timeout: 2000 }) : setTimeout(warm, 200));
+    if (document.readyState === "complete") idle();
+    else window.addEventListener("load", idle, { once: true });
 
     let frame = 0;
     let last = performance.now();
@@ -130,7 +149,7 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
           st.tween = null;
         }
         paint();
-      } else if (!st.reduced && !st.userPaused && !st.hover && !st.focus && !st.drag && st.visible && now >= st.holdUntil && st.setWidth > 0) {
+      } else if (!st.reduced && !st.hover && !st.focus && !st.drag && st.visible && now >= st.holdUntil && st.setWidth > 0) {
         st.offset = wrap(st.offset + (speed * dt) / 1000);
         paint();
       }
@@ -141,6 +160,8 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
       cancelAnimationFrame(frame);
       ro.disconnect();
       io.disconnect();
+      approach.disconnect();
+      window.removeEventListener("load", idle);
     };
   }, [measure, paint, speed]);
 
@@ -321,24 +342,6 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
           <ChevronRight aria-hidden="true" className="size-5" strokeWidth={2.25} />
         </button>
       </div>
-
-      {reducedMotion ? null : (
-        <div className="mt-1 flex justify-center">
-          <button
-            type="button"
-            onClick={() => setUserPaused((p) => !p)}
-            aria-pressed={userPaused}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[11px] font-semibold tracking-[0.18em] text-brand-text/70 uppercase transition-colors hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
-            data-carousel-pause
-          >
-            <span aria-hidden="true" className="inline-flex size-7 items-center justify-center rounded-full border border-brand-gold/70">
-              {userPaused ? <Play className="size-3 translate-x-px" fill="currentColor" strokeWidth={0} /> : <Pause className="size-3" fill="currentColor" strokeWidth={0} />}
-            </span>
-            {userPaused ? "Play" : "Pause"}
-            <span className="sr-only"> automatic movement</span>
-          </button>
-        </div>
-      )}
     </div>
   );
 }

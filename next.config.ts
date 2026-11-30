@@ -15,6 +15,16 @@ if (process.env.ASSET_CDN_URL) {
 }
 
 const nextConfig: NextConfig = {
+  async headers() {
+    return [
+      {
+        // Explore by Notes images: content-hashed file names (scripts/optimize-note-images.mjs),
+        // so they never change in place and can be cached for a year without revalidating.
+        source: "/images/notes/:file",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
   images: {
     // Every image goes through src/lib/image-loader.ts (our own /media resizing
     // and the photo CDNs' resizing) instead of Vercel's metered optimizer.

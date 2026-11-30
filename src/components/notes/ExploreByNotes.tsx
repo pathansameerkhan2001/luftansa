@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { LoopCarousel } from "@/components/collection/LoopCarousel";
@@ -16,11 +15,28 @@ const BUTTON_CLASS =
  */
 const SLIDE =
   "w-[min(320px,calc((100cqw-2rem)*0.84))] sm:w-[calc((100cqw-4rem-2.5rem)/2.4)] lg:w-[calc((100cqw-4rem-4.5rem)/3.3)] xl:w-[calc((100cqw-4rem-4.5rem)/4.2)]";
-const IMAGE_SIZES = "(min-width: 1280px) 330px, (min-width: 640px) 300px, 290px";
+/** The slide widths above as `sizes` (the window is the viewport, at most 1600px), so phones and 1x screens get small files. */
+const CAROUSEL_SIZES =
+  "(min-width: 1280px) calc((min(100vw, 1600px) - 136px) / 4.2), (min-width: 1024px) calc((100vw - 136px) / 3.3), (min-width: 640px) calc((100vw - 104px) / 2.4), min(320px, calc((100vw - 32px) * 0.84))";
+const GRID_SIZES = "(min-width: 1024px) calc((min(100vw, 1600px) - 112px) / 3), (min-width: 640px) calc((100vw - 92px) / 2), min(400px, calc(100vw - 32px))";
 
-function NoteCard({ category }: { category: NoteCategory }) {
+function NoteCard({
+  category,
+  sizes,
+  maxImageWidth,
+  eager = false,
+}: {
+  category: NoteCategory;
+  sizes: string;
+  /** Largest variant offered: carousel cards are ≤350 CSS px, so 640 is already ~2× on phones. */
+  maxImageWidth: number;
+  /** Start downloading with the page (the cards in view when the carousel appears). */
+  eager?: boolean;
+}) {
   const { label, title, image, href } = category;
-  const src = image.key ? getAssetUrl(image.key) : image.src;
+  const variants = image.variants?.filter((v) => v.width <= maxImageWidth) ?? [];
+  const largest = variants[variants.length - 1];
+  const src = image.key ? getAssetUrl(image.key) : (largest?.src ?? image.src);
 
   return (
     <article
@@ -34,18 +50,22 @@ function NoteCard({ category }: { category: NoteCategory }) {
       {/* The whole photograph, never cropped or stretched (square compositions in a square frame). */}
       <div data-carousel-media className="relative aspect-square bg-brand-cream">
         {src ? (
-          <Image
+          // Plain <img>: real pre-sized variants (scripts/optimize-note-images.mjs) instead of the
+          // site loader, which passes /public files through unresized. The cards in view when the
+          // carousel appears download with the page (normal priority, never ahead of the hero); the
+          // rest are lazy and the carousel fetches them once the page has loaded (LoopCarousel).
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
             src={src}
+            srcSet={variants.length > 0 ? variants.map((v) => `${v.src} ${v.width}w`).join(", ") : undefined}
+            sizes={variants.length > 0 ? sizes : undefined}
+            width={largest?.width ?? 640}
+            height={largest?.width ?? 640}
             alt={image.alt}
-            fill
-            sizes={IMAGE_SIZES}
-            quality={80}
-            // The carousel keeps every card in the DOM and moves continuously: load the six
-            // small images up front, behind everything else, so none appears blank mid-glide.
-            loading="eager"
-            fetchPriority="low"
+            loading={eager ? "eager" : "lazy"}
+            decoding="async"
             draggable={false}
-            className="object-contain"
+            className="absolute inset-0 size-full object-contain"
           />
         ) : null}
       </div>
@@ -87,7 +107,7 @@ function NoteCard({ category }: { category: NoteCategory }) {
 /**
  * "Explore by Notes": the fragrance-note collection cards (Server Component).
  * Homepage: one continuously moving, seamless carousel (LoopCarousel: pauses
- * on hover/focus/touch, Pause button, arrows, drag and swipe). The /notes page
+ * on hover, keyboard focus and touch; arrows, drag and swipe). The /notes page
  * passes layout="grid".
  */
 export function ExploreByNotes({
@@ -125,8 +145,9 @@ export function ExploreByNotes({
         {layout === "carousel" ? (
           <div className="mt-9 sm:mt-12">
             <LoopCarousel label="Fragrance note collections" controlNoun="collections" slideClassName={SLIDE}>
-              {categories.map((category) => (
-                <NoteCard key={category.slug} category={category} />
+              {categories.map((category, i) => (
+                // Up to ~4.2 cards (five, partly) are in view when the carousel appears.
+                <NoteCard key={category.slug} category={category} sizes={CAROUSEL_SIZES} maxImageWidth={640} eager={i < 5} />
               ))}
             </LoopCarousel>
           </div>
@@ -134,7 +155,7 @@ export function ExploreByNotes({
           <ul className="mt-10 grid grid-cols-1 gap-6 sm:mt-14 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3 lg:gap-6">
             {categories.map((category) => (
               <li key={category.slug} className="mx-auto w-full max-w-[400px] sm:max-w-none">
-                <NoteCard category={category} />
+                <NoteCard category={category} sizes={GRID_SIZES} maxImageWidth={800} />
               </li>
             ))}
           </ul>

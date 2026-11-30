@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { NOTE_CATEGORIES } from "@/data/note-categories";
 import { NOTE_FAMILY_WORDS, inNoteFamily, selectNoteFamily } from "@/lib/storefront/collection-pages";
 
@@ -24,13 +24,20 @@ console.log("1. Six collections: Patchouli replaced by Fruity, Luftansa's own im
   assert.ok(!NOTE_CATEGORIES.some((c) => /patchouli/i.test(`${c.slug} ${c.label} ${c.title}`)), "no Patchouli collection");
   for (const c of NOTE_CATEGORIES) {
     assert.equal(c.href, `/notes/${c.slug}`, `${c.slug}: Explore Collection has a page`);
-    assert.equal(c.image.src, `/images/notes/${c.slug}.webp`, `${c.slug}: its own image`);
-    const f = file(`public${c.image.src}`);
-    assert.ok(existsSync(f), `${c.slug}: image file exists`);
-    assert.ok(statSync(f).size < 130 * 1024, `${c.slug}: optimised (<130 KB)`);
+    // Real responsive variants: distinct, existing, valid files of exactly that width.
+    const variants = c.image.variants ?? [];
+    assert.deepEqual(variants.map((v) => v.width), [320, 480, 640, 800, 960], `${c.slug}: 320–960 variants`);
+    for (const v of variants) {
+      assert.match(v.src, new RegExp(`^/images/notes/${c.slug}-[0-9a-f]{8}-${v.width}\.webp$`), `${c.slug}: content-hashed name`);
+      const bytes = readFileSync(file(`public${v.src}`));
+      assert.equal(bytes.toString("latin1", 0, 4) + bytes.toString("latin1", 8, 12), "RIFFWEBP", `${v.src}: WebP`);
+      assert.equal(bytes.readUInt32LE(4) + 8, bytes.length, `${v.src}: complete file`);
+    }
+    assert.ok(statSync(file(`public${variants[0].src}`)).size < 25 * 1024, `${c.slug}: 320px variant is small`);
     assert.ok(c.image.alt.length > 20, `${c.slug}: descriptive alt text`);
   }
-  console.log("   ✓ citrus, woody, floral, oud, spicy, fruity; optimised WebP in /public; alt text");
+  assert.match(read("next.config.ts"), /source: "\/images\/notes\/:file",\s+headers: \[\{ key: "Cache-Control", value: "public, max-age=31536000, immutable" \}\]/, "hashed images cached for a year");
+  console.log("   ✓ citrus, woody, floral, oud, spicy, fruity; hashed 320–960 WebP variants, immutable cache; alt text");
 }
 
 console.log("2. Family pages: fruity by confirmed notes; patchouli products stay woody...");
@@ -49,7 +56,11 @@ console.log("2. Family pages: fruity by confirmed notes; patchouli products stay
 console.log("3. Cards: whole image, no description, title + Explore Collection...");
 {
   const section = read("src/components/notes/ExploreByNotes.tsx");
-  assert.match(section, /className="object-contain"/, "object-fit: contain");
+  assert.match(section, /className="absolute inset-0 size-full object-contain"/, "object-fit: contain");
+  assert.match(section, /width=\{largest\?\.width \?\? 640\}\s+height=\{largest\?\.width \?\? 640\}/, "intrinsic size reserved (no layout shift)");
+  assert.match(section, /loading=\{eager \? "eager" : "lazy"\}\s+decoding="async"/, "lazy off-screen, async decoding");
+  assert.match(section, /maxImageWidth=\{640\} eager=\{i < 5\}/, "carousel: ≤640px files; the five cards in view load with the page");
+  assert.doesNotMatch(section, /next\/image|fetchPriority/, "no unresized loader path, no priority overrides (hero keeps precedence)");
   assert.doesNotMatch(section, /object-cover|scale-\[1\.0/, "never cropped, no zoom that crops");
   assert.match(section, /aspect-square/, "square frame for square compositions: no stretching, no bands");
   assert.doesNotMatch(section, /\{description\}/, "no description on the cards");
@@ -65,13 +76,14 @@ console.log("4. Moving carousel: seamless, slow, pausable, accessible...");
   assert.match(loop, /\{slides\(0\)\}\s*\{slides\(1\)\}/, "two copies: seamless wrap");
   assert.match(loop, /aria-hidden=\{copy === 1 \? true : undefined\}\s*inert=\{copy === 1\}/, "the copy is hidden from assistive tech and the keyboard");
   assert.match(loop, /speed = 30/, "slow by default (30 px/s)");
-  assert.match(loop, /!st\.reduced && !st\.userPaused && !st\.hover && !st\.focus && !st\.drag && st\.visible/, "pauses on hover, focus, drag, Pause, off screen, reduced motion");
-  assert.match(loop, /aria-pressed=\{userPaused\}/, "visible Pause/Play control (WCAG 2.2.2)");
+  assert.match(loop, /!st\.reduced && !st\.hover && !st\.focus && !st\.drag && st\.visible/, "pauses on hover, focus, drag, off screen, reduced motion");
+  assert.doesNotMatch(loop, /data-carousel-pause|userPaused|aria-pressed/, "no Pause/Play button");
+  assert.match(loop, /img\[loading="lazy"\][\s\S]*img\.loading = "eager"/, "requests every slide image as the carousel approaches");
   assert.match(loop, /translate3d/, "GPU transform, no scroll rounding");
   assert.match(loop, /overflow-x-clip/, "focus can never scroll the window");
   assert.match(loop, /touch-pan-y/, "vertical page scrolling stays native on touch");
   assert.match(loop, /Previous \$\{controlNoun\}/);
-  console.log("   ✓ two-copy loop, 30 px/s, all pause conditions, Pause button, transform, touch-safe");
+  console.log("   ✓ two-copy loop, 30 px/s, pause on interaction, no Pause button, preload on approach, transform, touch-safe");
 }
 
 console.log("5. Homepage position and the collection panels' carousel...");
