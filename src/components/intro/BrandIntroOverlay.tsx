@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type AnimationEvent, type ReactNode } from "react";
 import styles from "./brand-intro.module.css";
-import { INTRO_ATTR, INTRO_BOOT_SCRIPT, INTRO_LAYERS, INTRO_MAX_MS, layerClipPath, type IntroLayerId } from "./intro-config";
+import { INTRO_ATTR, INTRO_BOOT_SCRIPT, INTRO_LAYERS, INTRO_MAX_MS, isHomePath, layerClipPath, type IntroLayerId } from "./intro-config";
 
 export interface IntroImage {
   src: string;
@@ -55,7 +55,8 @@ export function BrandIntroOverlay({ image }: { image: IntroImage }) {
     };
   }, [leave, finish]);
 
-  if (pathname !== "/") return null;
+  // Not `pathname !== "/"`: Vercel's ISR re-render of the homepage reports "/index" (see isHomePath).
+  if (!isHomePath(pathname)) return null;
 
   const onAnimationEnd = (e: AnimationEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget && e.animationName.includes("rootOut")) finish();

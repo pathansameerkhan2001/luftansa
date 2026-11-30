@@ -42,6 +42,20 @@ export function layerClipPath(points: readonly (readonly [number, number])[]): s
   return `polygon(${points.map(([x, y]) => `${pct(x, LOGO_SOURCE.width)} ${pct(y, LOGO_SOURCE.height)}`).join(", ")})`;
 }
 
+/**
+ * Whether a usePathname() value is the homepage, for the server render.
+ *
+ * When Vercel's ISR regenerates the homepage (revalidate), it renders the
+ * route by its output name, so on the server usePathname() returns "/index",
+ * not "/". Gating on "/" alone made every regenerated homepage HTML ship
+ * without the overlay and its boot script, so the intro never played in
+ * production. The boot script still checks the real location.pathname === "/"
+ * in the browser, so this only decides whether the markup is in the HTML.
+ */
+export function isHomePath(pathname: string | null): boolean {
+  return pathname === "/" || pathname === "/index";
+}
+
 /** Session cookie (no expiry: cleared when the browser closes, shared by all tabs). Functional only, no identifier. */
 export const INTRO_COOKIE = "luftansa_intro";
 /** Attribute set on <html> while the intro should play. */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { INTRO_ATTR, INTRO_BOOT_SCRIPT, INTRO_COOKIE, INTRO_LAYERS, INTRO_MAX_MS, LOGO_SOURCE, SEAM_OVERLAP, layerClipPath } from "@/components/intro/intro-config";
+import { INTRO_ATTR, INTRO_BOOT_SCRIPT, INTRO_COOKIE, INTRO_LAYERS, INTRO_MAX_MS, LOGO_SOURCE, isHomePath, SEAM_OVERLAP, layerClipPath } from "@/components/intro/intro-config";
 import { BRAND_ASSETS } from "@/lib/assets";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -76,7 +76,13 @@ console.log("3. Overlay: accessible, skippable, never blocking, reduced motion, 
 {
   const overlay = read("src/components/intro/BrandIntroOverlay.tsx");
   const css = read("src/components/intro/brand-intro.module.css");
-  assert.match(overlay, /if \(pathname !== "\/"\) return null;/, "homepage only");
+  assert.match(overlay, /if \(!isHomePath\(pathname\)\) return null;/, "homepage only");
+  // Regression: Vercel ISR regenerates the homepage with usePathname() === "/index"; the
+  // overlay + boot script must still be in that HTML, or the intro never plays in production.
+  assert.equal(isHomePath("/"), true);
+  assert.equal(isHomePath("/index"), true, "ISR-regenerated homepage HTML keeps the intro");
+  for (const p of ["/perfumes", "/products/black-velvet", "/index/x", "/indexes", null]) assert.equal(isHomePath(p), false, String(p));
+  assert.equal(boot("/index", jar()), undefined, "a literal /index URL never plays (browser checks the real path)");
   assert.match(overlay, /<div aria-hidden="true">/, "decorative visuals hidden from assistive tech");
   assert.match(overlay, /<span>Skip intro<\/span>/);
   assert.match(overlay, /\["pointerdown", "keydown", "wheel", "touchstart"\]/, "any interaction dismisses it");
