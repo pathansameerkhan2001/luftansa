@@ -238,8 +238,8 @@ function ProductsCard({ k, panel, products, productsError, error, set }: { k: Co
           value={panel.cardSize}
           onChange={(cardSize) => set({ cardSize })}
           options={[
-            { value: "largest", label: "Largest size" },
-            { value: "smallest", label: "Smallest size" },
+            { value: "default", label: "30 ml (or smallest size)" },
+            { value: "largest-size", label: "Largest size" },
           ]}
           help="Its name, price, original price and discount appear on the card. Visitors choose any size on the product page."
         />

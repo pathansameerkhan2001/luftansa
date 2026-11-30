@@ -151,6 +151,9 @@ export interface ProductOption {
   offers?: readonly string[];
   /** Configured stock. Undefined = not configured (the storefront then says nothing about stock). */
   stockQuantity?: number;
+  /** Numeric size and its unit (e.g. 30 + "ml"), when known: picks the default size (src/lib/storefront/default-option.ts). */
+  capacity?: number;
+  unit?: string;
 }
 
 /**
@@ -186,6 +189,8 @@ export function sprayOptions(product: Product): ProductOption[] {
       priceInr,
       mrpInr: validMrp(product.mrpInr?.[ml], priceInr),
       offers: offersFor(product.offers, ml),
+      capacity: ml,
+      unit: "ml",
     };
   });
 }

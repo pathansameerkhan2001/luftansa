@@ -83,3 +83,6 @@ await jiti.import("./problem-solution.test.ts");
 
 console.log("\nLoading brand-intro.test.ts via jiti...");
 await jiti.import("./brand-intro.test.ts");
+
+console.log("\nLoading default-size.test.ts via jiti...");
+await jiti.import("./default-size.test.ts");

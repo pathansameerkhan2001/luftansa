@@ -4,6 +4,7 @@ import { ChevronDown, MessageCircle, Minus, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { discountPercent, formatInr, type ProductOption } from "@/data/products";
 import { BUY_NOW_VIA_WHATSAPP, CONTACT } from "@/data/store";
+import { defaultOption } from "@/lib/storefront/default-option";
 import { clampQuantity, maxQuantityFor } from "@/lib/storefront/quantity";
 import { buildWhatsAppOrderMessage, whatsAppOrderHref, type WhatsAppOrderInput } from "@/lib/storefront/whatsapp-order";
 import type { ProductDetailData } from "./types";
@@ -158,12 +159,15 @@ function QuantityStepper({
  */
 export function ProductPurchase({ product }: { product: ProductDetailData }) {
   const { slug, name, category, description, options, concentration, gender } = product;
-  const [optionId, setOptionId] = useState(options[0]?.id);
+  // Default: 30 ml, else the smallest size. The shopper's choice is kept while they stay on this
+  // product; a different product (slug) starts again from its own default.
+  const [choice, setChoice] = useState(() => ({ slug, optionId: defaultOption(options)?.id }));
+  const optionId = choice.slug === slug ? choice.optionId : undefined;
   const [quantity, setQuantity] = useState(1);
   const [showBar, setShowBar] = useState(false);
   const actionsRef = useRef<HTMLDivElement>(null);
 
-  const selected = options.find((o) => o.id === optionId) ?? options[0];
+  const selected = options.find((o) => o.id === optionId) ?? defaultOption(options);
   const max = maxQuantityFor(selected);
   const soldOut = max === 0;
   const total = selected ? selected.priceInr * quantity : 0;
@@ -199,7 +203,7 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
   }, []);
 
   const selectOption = (id: string) => {
-    setOptionId(id);
+    setChoice({ slug, optionId: id });
     const next = options.find((o) => o.id === id);
     setQuantity((q) => clampQuantity(q, next));
   };

@@ -80,6 +80,8 @@ export function toStorefrontOptions(variants: readonly ProductVariantItem[]): Pr
         mrpInr: v.mrpInr !== undefined && v.mrpInr > v.priceInr ? v.mrpInr : undefined,
         // Only when the admin has configured it; unset stays unset.
         ...(v.stockQuantity !== undefined ? { stockQuantity: v.stockQuantity } : {}),
+        // The variant's numeric size, so the storefront can default to 30 ml / the smallest size.
+        ...(capacity !== undefined ? { capacity, unit } : {}),
       };
     });
 }

@@ -14,6 +14,7 @@
  */
 import { z } from "zod";
 import { idSchema } from "@/lib/db/schemas";
+import { defaultOption, type SizedOption } from "@/lib/storefront/default-option";
 import type { CmsModuleDefinition } from "../schemas";
 import { isSafeHref } from "../fields";
 
@@ -29,6 +30,12 @@ export type ImageRatio = (typeof IMAGE_RATIOS)[number];
 export const BADGE_POSITIONS = ["top-left", "top-right"] as const;
 export type BadgePosition = (typeof BADGE_POSITIONS)[number];
 export const MAX_COLLECTION_PRODUCTS = 24;
+
+/** Size a card shows: "default" (30 ml, else the smallest) or "largest-size". */
+export const CARD_SIZES = ["default", "largest-size"] as const;
+export type CardSize = (typeof CARD_SIZES)[number];
+/** Saved before the storefront-wide 30 ml default: both old choices move to it (an admin can pick Largest again). */
+const legacyCardSize = (v: unknown) => (v === "largest" || v === "smallest" ? "default" : v);
 
 const text = (min: number, max: number, label: string) =>
   z.string().trim().min(min, `Enter the ${label.toLowerCase()}`).max(max, `${label} must be ${max} characters or fewer`);
@@ -66,8 +73,13 @@ export const collectionSettingsSchema = z
       .strict()
       .refine((s) => s.mode === "automatic" || s.productIds.length > 0, { message: "Choose at least one product, or use automatic selection", path: ["productIds"] }),
     maxProducts: z.number().int().min(1).max(MAX_COLLECTION_PRODUCTS).default(12),
-    /** Which size each card shows (name, price and discount). */
-    cardSize: z.enum(["largest", "smallest"]).default("largest"),
+    /**
+     * Which size each card shows (name, price and discount): "default" = 30 ml,
+     * else the smallest size (src/lib/storefront/default-option.ts); "largest-size"
+     * = the highest-priced size. Values saved before the 30 ml default
+     * ("largest", "smallest") read as "default".
+     */
+    cardSize: z.preprocess(legacyCardSize, z.enum(CARD_SIZES)).default("default"),
     /** Optional format pill on every card, e.g. "Roll-On Parfum". */
     formatLabel: optionalText(30, "Format label"),
     showNotes: z.boolean().default(true),
@@ -113,7 +125,7 @@ export const HOME_COLLECTIONS_DEFAULT: HomeCollectionsPayload = {
     background: "ivory",
     selection: { mode: "automatic", productIds: [] },
     maxProducts: 12,
-    cardSize: "largest",
+    cardSize: "default",
     showNotes: true,
     showAttributes: true,
     showBadges: true,
@@ -127,7 +139,7 @@ export const HOME_COLLECTIONS_DEFAULT: HomeCollectionsPayload = {
     background: "ivory",
     selection: { mode: "automatic", productIds: [] },
     maxProducts: 12,
-    cardSize: "largest",
+    cardSize: "default",
     formatLabel: "Roll-On Parfum",
     showNotes: true,
     showAttributes: true,
@@ -211,12 +223,11 @@ export function cardPrice(option: { priceInr: number; mrpInr?: number }): CardPr
   return { selling: priceInr, original: mrpInr, ...(percent >= 1 ? { discountPercent: percent } : {}) };
 }
 
-/** The size a card shows: the largest (highest-priced) or smallest; the first one on a tie. */
-export function cardOption<O extends { priceInr: number }>(options: readonly O[], size: "largest" | "smallest"): O | undefined {
+/** The size a card shows: the storefront default (30 ml, else the smallest) or the largest (highest-priced; the first on a tie). */
+export function cardOption<O extends SizedOption & { priceInr: number }>(options: readonly O[], size: CardSize): O | undefined {
+  if (size === "default") return defaultOption(options);
   let pick: O | undefined;
-  for (const o of options) {
-    if (!pick || (size === "largest" ? o.priceInr > pick.priceInr : o.priceInr < pick.priceInr)) pick = o;
-  }
+  for (const o of options) if (!pick || o.priceInr > pick.priceInr) pick = o;
   return pick;
 }
 

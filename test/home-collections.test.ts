@@ -146,9 +146,12 @@ console.log("5. Cards: name, price, discount, notes, attributes, badges...");
   assert.deepEqual(cardPrice({ priceInr: 1000 }), { selling: 1000 }, "no original price: no strike-through, no discount");
   assert.deepEqual(cardPrice({ priceInr: 1000, mrpInr: 1000 }), { selling: 1000 }, "equal original price: no discount");
   assert.deepEqual(cardPrice({ priceInr: 995, mrpInr: 1000 }), { selling: 995, original: 1000 }, "under 1%: original shown, no 0% badge");
-  assert.equal(cardOption([{ priceInr: 400 }, { priceInr: 1299 }, { priceInr: 630 }], "largest")?.priceInr, 1299);
-  assert.equal(cardOption([{ priceInr: 400 }, { priceInr: 1299 }], "smallest")?.priceInr, 400);
-  assert.equal(cardOption([], "largest"), undefined);
+  const sizes = [{ label: "100 ml", priceInr: 1299 }, { label: "30 ml", priceInr: 400 }, { label: "50 ml", priceInr: 630 }];
+  assert.equal(cardOption(sizes, "largest-size")?.priceInr, 1299);
+  assert.equal(cardOption(sizes, "default")?.label, "30 ml", "default: 30 ml, whatever the configured order");
+  assert.equal(cardOption([{ label: "100 ml", priceInr: 1000 }, { label: "50 ml", priceInr: 630 }], "default")?.label, "50 ml", "no 30 ml: the smallest size");
+  assert.equal(cardOption([], "largest-size"), undefined);
+  assert.equal(cardOption([], "default"), undefined);
   assert.deepEqual(cardNotes(notes(["Citrus", "Bergamot"], ["Musk"], ["Amber", "Oud"])), ["Citrus", "Musk", "Amber"]);
   assert.deepEqual(cardNotes(notes(["Citrus", "Bergamot", "Lemon"], [], [])), ["Citrus", "Bergamot", "Lemon"], "fills from the same group");
   assert.deepEqual(cardNotes(notes(["Musk"], ["musk"], ["Amber"])), ["Musk", "Amber"], "no duplicates");
@@ -160,15 +163,17 @@ console.log("5. Cards: name, price, discount, notes, attributes, badges...");
   const rizz = v.panels[0].cards.find((c) => c.slug === "daily-rizz")!;
   assert.deepEqual(rizz, {
     slug: "daily-rizz",
-    title: "Daily Rizz – 100 ml",
+    title: "Daily Rizz – 30 ml",
     href: "/products/daily-rizz",
     image: undefined,
     placeholder: "spray",
     badges: ["best-seller", "buy-one-get-one"],
     notes: ["Citrus", "Musk", "Amber"],
-    price: { selling: 1299, original: 1800, discountPercent: 27 },
+    price: { selling: 400 },
     attributes: ["25% Oil Concentration", "Unisex"],
   });
+  const big = toCollectionCard(PRODUCTS.find((p) => p.slug === "daily-rizz")!, { ...D.personality, cardSize: "largest-size" }, href);
+  assert.deepEqual([big.title, big.price], ["Daily Rizz – 100 ml", { selling: 1299, original: 1800, discountPercent: 27 }], "Largest size: still available in Admin");
   const trails = v.panels[1].cards.find((c) => c.slug === "adventure-trails-roll-on")!;
   assert.equal(trails.title, "Adventure Trails Roll-On", "single size: no size in the name");
   assert.deepEqual(trails.attributes, ["Roll-On Parfum", "Unisex"]);
@@ -177,7 +182,7 @@ console.log("5. Cards: name, price, discount, notes, attributes, badges...");
   assert.deepEqual(v.panels[0].cards.find((c) => c.slug === "main-character")!.badges, ["new-launch"]);
   assert.deepEqual(v.panels[0].cards.find((c) => c.slug === "black-velvet")!.badges, [], "no badges enabled: none shown");
 
-  const s = payload(panel("personality", { showBadges: false, showNotes: false, showAttributes: false, cardSize: "smallest" })).personality;
+  const s = payload(panel("personality", { showBadges: false, showNotes: false, showAttributes: false, cardSize: "default" })).personality;
   const plain = toCollectionCard(PRODUCTS[0], s, href);
   assert.deepEqual([plain.title, plain.badges, plain.notes, plain.attributes, plain.price], ["Daily Rizz – 30 ml", [], [], [], { selling: 400 }]);
   const bare = toCollectionCard(prod("new", { options: [], hasNotes: false, mainImage: undefined }), D.personality, href);
@@ -187,6 +192,16 @@ console.log("5. Cards: name, price, discount, notes, attributes, badges...");
 
 console.log("6. Stored settings...");
 {
+  // Saved before the 30 ml default: "largest" / "smallest" both read as the 30 ml default; new choices are kept.
+  for (const old of ["largest", "smallest"]) {
+    const r = homeCollectionsPayloadSchema.parse({ ...D, personality: { ...D.personality, cardSize: old } });
+    assert.equal(r.personality.cardSize, "default", `saved "${old}" → default`);
+  }
+  assert.equal(homeCollectionsPayloadSchema.parse({ ...D, personality: { ...D.personality, cardSize: "largest-size" } }).personality.cardSize, "largest-size");
+  const { cardSize: _omit, ...noSize } = D.personality;
+  void _omit;
+  assert.equal(homeCollectionsPayloadSchema.parse({ ...D, personality: noSize }).personality.cardSize, "default", "never set → default");
+  assert.equal(D.personality.cardSize, "default");
   assert.equal(resolveHomeCollections({ source: "fallback", items: [{ payload: D }] })?.personality.heading, "Personality Collection", "never published / database unavailable → default");
   assert.equal(resolveHomeCollections({ source: "cms", items: [] }), null, "deactivated → section removed");
   assert.equal(resolveHomeCollections({ source: "cms", items: [{ payload: { personality: { heading: "" } } }] })?.personality.heading, "Personality Collection", "invalid stored settings → default, never a broken section");
@@ -253,14 +268,14 @@ await (async () => {
       { id: "v100", capacity: 100, unit: "ml", priceInr: 1299, mrpInr: 1800 },
     ],
   });
-  const card = async (size: "largest" | "smallest" = "largest") => {
+  const card = async (size: "largest-size" | "default" = "largest-size") => {
     const p = (await getProductWithVariants(repo, "mrp-test"))!;
     const sf = mapProductToStorefront(p.product, p.variants);
     return { p, c: toCollectionCard(sf, { ...D.personality, cardSize: size }, href) };
   };
   let { p, c } = await card();
   assert.deepEqual([c.title, c.notes, c.price], ["Mrp Test – 100 ml", ["Citrus", "Musk", "Amber"], { selling: 1299, original: 1800, discountPercent: 27 }]);
-  assert.deepEqual((await card("smallest")).c.price, { selling: 400, original: 500, discountPercent: 20 }, "each size has its own original price");
+  assert.deepEqual((await card("default")).c.price, { selling: 400, original: 500, discountPercent: 20 }, "each size has its own original price");
   const vs = (patch: Record<string, Record<string, unknown>>) =>
     p.variants.map((v) => ({ id: v.id, capacity: v.capacity, unit: v.unit, label: v.label, status: v.status, sortOrder: v.sortOrder, ...(patch[v.id!] ?? {}) }));
 

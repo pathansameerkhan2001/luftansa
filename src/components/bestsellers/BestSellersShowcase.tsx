@@ -9,6 +9,7 @@ import { PricePanel, SizePriceCards } from "@/components/pricing/PurchaseControl
 import { ProductPhoto } from "@/components/product/ProductPhoto";
 import { formatInr, type ProductOption } from "@/data/products";
 import { BUY_NOW_VIA_WHATSAPP, whatsappHref } from "@/data/store";
+import { defaultOption } from "@/lib/storefront/default-option";
 import { whatsAppOrderHref } from "@/lib/storefront/whatsapp-order";
 
 type NoteTier = "top" | "middle" | "base";
@@ -111,16 +112,16 @@ function BottleSelector({ item, sizeLabel, active, index, onSelect, buttonRef }:
 
 export function BestSellersShowcase({ items }: { items: readonly BestSellerItem[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  // Remember each fragrance's chosen size; default to its largest confirmed size.
+  // Remember each fragrance's chosen size while switching bottles; default to 30 ml, else its smallest size.
   const [sizeBySlug, setSizeBySlug] = useState<Record<string, string>>(() =>
-    Object.fromEntries(items.map((i) => [i.slug, i.options[i.options.length - 1]?.id ?? ""])),
+    Object.fromEntries(items.map((i) => [i.slug, defaultOption(i.options)?.id ?? ""])),
   );
   const [status, setStatus] = useState("");
   const bottleRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const rowRef = useRef<HTMLDivElement>(null);
 
   const item = items[activeIndex];
-  const selected = item.options.find((o) => o.id === sizeBySlug[item.slug]) ?? item.options[0];
+  const selected = item.options.find((o) => o.id === sizeBySlug[item.slug]) ?? defaultOption(item.options);
 
   const select = useCallback(
     (index: number, focus = false) => {
@@ -183,7 +184,7 @@ export function BestSellersShowcase({ items }: { items: readonly BestSellerItem[
             item={it}
             index={i}
             active={i === activeIndex}
-            sizeLabel={it.options.find((o) => o.id === sizeBySlug[it.slug])?.label}
+            sizeLabel={(it.options.find((o) => o.id === sizeBySlug[it.slug]) ?? defaultOption(it.options))?.label}
             onSelect={() => select(i)}
             buttonRef={(el) => {
               bottleRefs.current[i] = el;
