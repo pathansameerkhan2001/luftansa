@@ -1,72 +1,89 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { NOTE_CATEGORIES } from "@/data/note-categories";
 import { NOTE_FAMILY_WORDS, inNoteFamily, selectNoteFamily } from "@/lib/storefront/collection-pages";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const file = (p: string) => new URL(`../${p}`, import.meta.url);
 
-console.log("--- Testing Explore by Notes (six collections, carousel) ---");
+console.log("--- Testing Explore by Notes (six collections, moving carousel) ---");
 
-console.log("1. Six collections, in order, with the reference copy...");
+console.log("1. Six collections: Patchouli replaced by Fruity, Luftansa's own images...");
 {
   assert.deepEqual(
-    NOTE_CATEGORIES.map((c) => [c.slug, c.label.toUpperCase(), c.title, c.description]),
+    NOTE_CATEGORIES.map((c) => [c.slug, c.label.toUpperCase(), c.title]),
     [
-      ["citrus", "CITRUS NOTES", "Citrus Collection", "Fresh, vibrant and energizing scents."],
-      ["woody", "WOODY NOTES", "Woody Collection", "Warm, rich and earthy fragrances."],
-      ["floral", "FLORAL NOTES", "Floral Collection", "Elegant, soft and timeless fragrances."],
-      ["oud", "OUD NOTES", "Oud Collection", "Deep, luxurious and long-lasting scents."],
-      ["spicy", "SPICY NOTES", "Spicy Collection", "Bold, warm and captivating fragrances."],
-      ["patchouli", "PATCHOULI NOTES", "Patchouli Collection", "Earthy, aromatic and long-lasting scents."],
+      ["citrus", "CITRUS NOTES", "Citrus Collection"],
+      ["woody", "WOODY NOTES", "Woody Collection"],
+      ["floral", "FLORAL NOTES", "Floral Collection"],
+      ["oud", "OUD NOTES", "Oud Collection"],
+      ["spicy", "SPICY NOTES", "Spicy Collection"],
+      ["fruity", "FRUITY NOTES", "Fruity Collection"],
     ],
   );
+  assert.ok(!NOTE_CATEGORIES.some((c) => /patchouli/i.test(`${c.slug} ${c.label} ${c.title}`)), "no Patchouli collection");
   for (const c of NOTE_CATEGORIES) {
     assert.equal(c.href, `/notes/${c.slug}`, `${c.slug}: Explore Collection has a page`);
-    assert.ok(c.image.key || c.image.src?.startsWith("https://images.unsplash.com/"), `${c.slug}: existing image pipeline (S3 key or the allowed photo CDN)`);
-    assert.ok(c.image.alt.length > 10 && c.image.credit?.photographer, `${c.slug}: alt text and credit`);
+    assert.equal(c.image.src, `/images/notes/${c.slug}.webp`, `${c.slug}: its own image`);
+    const f = file(`public${c.image.src}`);
+    assert.ok(existsSync(f), `${c.slug}: image file exists`);
+    assert.ok(statSync(f).size < 130 * 1024, `${c.slug}: optimised (<130 KB)`);
+    assert.ok(c.image.alt.length > 20, `${c.slug}: descriptive alt text`);
   }
-  assert.ok(!/patchouli/i.test(NOTE_CATEGORIES.find((c) => c.slug === "patchouli")!.image.alt), "interim leaf photo is not described as patchouli");
-  console.log("   ✓ citrus, woody, floral, oud, spicy, patchouli with labels, descriptions, pages and images");
+  console.log("   ✓ citrus, woody, floral, oud, spicy, fruity; optimised WebP in /public; alt text");
 }
 
-console.log("2. The new family pages list products by their confirmed notes...");
+console.log("2. Family pages: fruity by confirmed notes; patchouli products stay woody...");
 {
   const p = (slug: string, notes: string[]) => ({ slug, name: slug, collections: [], bestseller: false, keywords: [], notes: { top: notes.map((name) => ({ name })), heart: [], base: [] } });
-  const products = [p("A", ["Pink Pepper", "Bergamot"]), p("B", ["Cinnamon Bark"]), p("C", ["Indonesian Patchouli"]), p("D", ["Rose"]), p("E", ["Gingerbread"])];
-  assert.deepEqual(selectNoteFamily(products, "spicy").map((x) => x.slug), ["A", "B"]);
-  assert.deepEqual(selectNoteFamily(products, "patchouli").map((x) => x.slug), ["C"]);
-  assert.ok(inNoteFamily(products[2], "woody"), "patchouli stays woody too (several families allowed)");
-  assert.equal(inNoteFamily(products[4], "spicy"), false, "whole words only");
-  assert.deepEqual(Object.keys(NOTE_FAMILY_WORDS), NOTE_CATEGORIES.map((c) => c.slug), "a word list for every collection");
-  console.log("   ✓ spicy (pepper, cinnamon…) and patchouli families; patchouli remains woody");
+  const products = [p("A", ["Pink Pepper"]), p("B", ["Black Currant", "Rose"]), p("C", ["Patchouli"]), p("D", ["Juicy Peach"]), p("E", ["Pineapple Leaf"]), p("F", ["Bergamot"])];
+  assert.deepEqual(selectNoteFamily(products, "fruity").map((x) => x.slug), ["D", "E"]);
+  assert.deepEqual(selectNoteFamily(products, "spicy").map((x) => x.slug), ["A"]);
+  assert.ok(inNoteFamily(products[2], "woody"), "patchouli is still woody");
+  assert.equal(inNoteFamily(products[5], "fruity"), false, "citrus fruits belong to citrus");
+  assert.deepEqual(Object.keys(NOTE_FAMILY_WORDS), NOTE_CATEGORIES.map((c) => c.slug), "a word list for every collection, none for removed ones");
+  assert.doesNotMatch(read("src/app/notes/page.tsx"), /patchouli/i);
+  console.log("   ✓ fruity family; patchouli notes still listed under woody");
 }
 
-console.log("3. Homepage: same position, one section, carousel; /notes keeps a grid...");
+console.log("3. Cards: whole image, no description, title + Explore Collection...");
+{
+  const section = read("src/components/notes/ExploreByNotes.tsx");
+  assert.match(section, /className="object-contain"/, "object-fit: contain");
+  assert.doesNotMatch(section, /object-cover|scale-\[1\.0/, "never cropped, no zoom that crops");
+  assert.match(section, /aspect-square/, "square frame for square compositions: no stretching, no bands");
+  assert.doesNotMatch(section, /\{description\}/, "no description on the cards");
+  assert.match(section, /Explore Collection/);
+  assert.match(section, /<LoopCarousel label="Fragrance note collections" controlNoun="collections" slideClassName=\{SLIDE\}>/);
+  assert.match(read("src/app/notes/page.tsx"), /<ExploreByNotes headingLevel="h1" layout="grid" \/>/);
+  console.log("   ✓ contain in a square frame, no descriptions, CTA kept; /notes keeps a grid");
+}
+
+console.log("4. Moving carousel: seamless, slow, pausable, accessible...");
+{
+  const loop = read("src/components/collection/LoopCarousel.tsx");
+  assert.match(loop, /\{slides\(0\)\}\s*\{slides\(1\)\}/, "two copies: seamless wrap");
+  assert.match(loop, /aria-hidden=\{copy === 1 \? true : undefined\}\s*inert=\{copy === 1\}/, "the copy is hidden from assistive tech and the keyboard");
+  assert.match(loop, /speed = 30/, "slow by default (30 px/s)");
+  assert.match(loop, /!st\.reduced && !st\.userPaused && !st\.hover && !st\.focus && !st\.drag && st\.visible/, "pauses on hover, focus, drag, Pause, off screen, reduced motion");
+  assert.match(loop, /aria-pressed=\{userPaused\}/, "visible Pause/Play control (WCAG 2.2.2)");
+  assert.match(loop, /translate3d/, "GPU transform, no scroll rounding");
+  assert.match(loop, /overflow-x-clip/, "focus can never scroll the window");
+  assert.match(loop, /touch-pan-y/, "vertical page scrolling stays native on touch");
+  assert.match(loop, /Previous \$\{controlNoun\}/);
+  console.log("   ✓ two-copy loop, 30 px/s, all pause conditions, Pause button, transform, touch-safe");
+}
+
+console.log("5. Homepage position and the collection panels' carousel...");
 {
   const home = read("src/app/page.tsx");
   const order = ["<HeroSection />", "<HomeBenefits />", "<HomeCollections />", "<ExploreByNotes />", "<BestSellers />", "<InstagramReels />", "<BrandStory />", "<FaqSection />"].map((t) => home.indexOf(t));
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), "homepage order unchanged");
   assert.equal(home.split("<ExploreByNotes").length - 1, 1, "no duplicate section");
-  assert.match(read("src/app/notes/page.tsx"), /<ExploreByNotes headingLevel="h1" layout="grid" \/>/);
-  const section = read("src/components/notes/ExploreByNotes.tsx");
-  assert.match(section, /<ProductCarousel\s+label="Fragrance note collections"\s+controlNoun="collections"[\s\S]*?subtleArrows\s+drag\s+>/, "shared carousel: mouse drag, subtle arrows");
-  assert.match(section, /overflow-x-clip/, "never widens the page");
-  assert.match(section, /data-carousel-media/, "arrows centre on the photograph");
-  assert.match(section, /after:absolute after:inset-0/, "whole card opens the collection");
-  assert.match(section, /motion-reduce:/, "reduced motion respected");
-  console.log("   ✓ position unchanged, single section, carousel on the homepage, grid on /notes");
-}
-
-console.log("4. Shared carousel: collection panels unchanged...");
-{
   const carousel = read("src/components/collection/ProductCarousel.tsx");
-  assert.match(carousel, /const DEFAULT_SLIDE = "w-\[82%\] max-w-\[340px\] sm:w-\[calc\(\(100%-1\.25rem\)\/2\)\] sm:max-w-none 2xl:w-\[calc\(\(100%-1\.5rem\)\/2\)\]";/, "same default slide widths");
-  assert.match(carousel, /trackClassName = "-mx-1 px-1 scroll-px-1 pt-1 pb-2",\s+controlNoun = "products",\s+drag = false,\s+subtleArrows = false,/, "same defaults: edges, padding, labels, arrows, no drag");
-  assert.match(carousel, /disabled=\{page === 0\}/, "previous disabled at the start");
-  assert.match(carousel, /disabled=\{page >= pages - 1\}/, "next disabled at the end");
-  assert.match(carousel, /e\.pointerType !== "mouse"/, "drag is mouse-only; touch scrolls natively");
-  assert.doesNotMatch(read("src/components/collection/CollectionPanel.tsx"), /drag|slideClassName|controlNoun/, "panels use the defaults");
-  console.log("   ✓ defaults identical; arrows disable at the ends; drag opt-in, mouse only");
+  assert.match(carousel, /export function ProductCarousel\(\{ label, children \}: ProductCarouselProps\)/, "panels' carousel back to its original API");
+  assert.match(carousel, /Math\.ceil\(max \/ step - 0\.02\) \+ 1/, "a partial last step is reachable");
+  console.log("   ✓ order unchanged; panels' carousel unchanged apart from the last-step fix");
 }
 
 console.log("All Explore by Notes tests passed.");

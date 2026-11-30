@@ -5,7 +5,7 @@ import { STORE_NAME } from "@/data/store";
 
 export const metadata: Metadata = {
   title: `Explore by Notes | ${STORE_NAME}`,
-  description: "Find your perfect Luftansa fragrance by note: citrus, woody, floral, oud, spicy or patchouli.",
+  description: "Find your perfect Luftansa fragrance by note: citrus, woody, floral, oud, spicy or fruity.",
 };
 
 /** Explore by Notes: the six note families (the homepage section, as a page with its own heading). */

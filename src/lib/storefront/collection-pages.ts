@@ -17,8 +17,8 @@ export const NOTE_FAMILY_WORDS: Record<NoteSlug, readonly string[]> = {
   floral: ["floral", "flower", "flowers", "rose", "jasmine", "lily", "tuberose", "iris", "orris", "violet", "peony", "lavender", "magnolia", "gardenia", "ylang", "blossom", "freesia", "lotus", "geranium", "mimosa", "heliotrope", "osmanthus", "carnation", "marigold", "champaca", "frangipani", "plumeria", "lilac", "mogra", "jasmin"],
   oud: ["oud", "oudh", "aoud", "agarwood", "agar"],
   spicy: ["spice", "spices", "spicy", "cinnamon", "cassia", "cardamom", "clove", "cloves", "pepper", "peppercorn", "peppercorns", "nutmeg", "mace", "ginger", "saffron", "anise", "cumin", "coriander", "allspice", "chilli", "chili"],
-  // Patchouli is also woody (above); a product can belong to several families.
-  patchouli: ["patchouli", "patchouly", "pachouli"],
+  // Citrus fruits are under citrus (above); a product can belong to several families.
+  fruity: ["fruity", "fruit", "fruits", "apple", "pear", "peach", "apricot", "plum", "nectarine", "berry", "berries", "raspberry", "strawberry", "blackberry", "blueberry", "blackcurrant", "cassis", "redcurrant", "cherry", "pineapple", "mango", "melon", "watermelon", "fig", "lychee", "litchi", "passionfruit", "guava", "papaya", "pomegranate", "quince", "grape", "banana", "kiwi"],
 };
 
 export interface NoteSearchable {

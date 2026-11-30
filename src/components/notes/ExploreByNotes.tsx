@@ -1,23 +1,26 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { ProductCarousel } from "@/components/collection/ProductCarousel";
+import { LoopCarousel } from "@/components/collection/LoopCarousel";
 import { getAssetUrl } from "@/lib/assets";
 import { NOTE_CATEGORIES, type NoteCategory } from "@/data/note-categories";
 
 const BUTTON_CLASS =
-  "mt-4 inline-flex h-10 items-center justify-center gap-2.5 rounded-md border border-brand-gold px-5 text-[11.5px] font-semibold tracking-[0.15em] whitespace-nowrap text-brand-black uppercase sm:mt-5 sm:px-6";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-brand-gold px-3.5 text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap text-brand-black uppercase min-[400px]:gap-2.5 min-[400px]:px-5 min-[400px]:tracking-[0.15em] sm:text-[11.5px]";
 
-/** Carousel slides: one card with a peek on phones, then ~2.25, ~2.6 and ~3.2 cards, so more is always in view. */
+/**
+ * Carousel slide widths, from the visible window (container units: the track
+ * itself is wider than the screen): ~1.2 cards on phones, then ~2.4, ~3.3 and
+ * ~4.2, so the next collection is always peeking in. 4rem = the window's side
+ * insets (2rem each from `sm`); 2rem on phones.
+ */
 const SLIDE =
-  "w-[82%] max-w-[340px] sm:w-[calc((100%-1.25rem)/2.25)] sm:max-w-none lg:w-[calc((100%-3rem)/2.6)] xl:w-[calc((100%-3rem)/3.2)]";
-const CAROUSEL_IMAGE_SIZES = "(min-width: 1280px) 440px, (min-width: 1024px) 370px, (min-width: 640px) 44vw, 82vw";
-const GRID_IMAGE_SIZES = "(min-width: 1280px) 31vw, (min-width: 640px) 46vw, 92vw";
+  "w-[min(320px,calc((100cqw-2rem)*0.84))] sm:w-[calc((100cqw-4rem-2.5rem)/2.4)] lg:w-[calc((100cqw-4rem-4.5rem)/3.3)] xl:w-[calc((100cqw-4rem-4.5rem)/4.2)]";
+const IMAGE_SIZES = "(min-width: 1280px) 330px, (min-width: 640px) 300px, 290px";
 
-function NoteCard({ category, imageSizes, eager = false }: { category: NoteCategory; imageSizes: string; eager?: boolean }) {
-  const { label, title, description, image, href } = category;
+function NoteCard({ category }: { category: NoteCategory }) {
+  const { label, title, image, href } = category;
   const src = image.key ? getAssetUrl(image.key) : image.src;
-  const [labelFirst, ...labelRest] = label.split(" ");
 
   return (
     <article
@@ -28,44 +31,35 @@ function NoteCard({ category, imageSizes, eager = false }: { category: NoteCateg
       }`}
       data-note-card={category.slug}
     >
-      <div data-carousel-media className="relative aspect-[16/10] overflow-hidden bg-brand-cream sm:aspect-[2/1] xl:aspect-[2.35/1]">
+      {/* The whole photograph, never cropped or stretched (square compositions in a square frame). */}
+      <div data-carousel-media className="relative aspect-square bg-brand-cream">
         {src ? (
           <Image
             src={src}
             alt={image.alt}
             fill
-            sizes={imageSizes}
-            quality={75}
-            // In the carousel, lazy images only start loading once swiped into view (empty
-            // frames mid-swipe): the six small images load up front, behind everything else.
-            loading={eager ? "eager" : "lazy"}
-            fetchPriority={eager ? "low" : undefined}
+            sizes={IMAGE_SIZES}
+            quality={80}
+            // The carousel keeps every card in the DOM and moves continuously: load the six
+            // small images up front, behind everything else, so none appears blank mid-glide.
+            loading="eager"
+            fetchPriority="low"
             draggable={false}
-            className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/note:scale-[1.045] motion-reduce:transition-none motion-reduce:group-hover/note:scale-100"
-            style={{ objectPosition: image.objectPosition ?? "50% 50%" }}
+            className="object-contain"
           />
         ) : null}
-        {/* Scrim keeps the overlay label legible on bright photographs. */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[linear-gradient(160deg,rgba(23,17,8,0.62)_0%,rgba(23,17,8,0.28)_40%,rgba(23,17,8,0)_68%)]"
-        />
-        <p aria-hidden="true" className="absolute top-5 left-5 sm:top-6 sm:left-7 xl:top-7 xl:left-8">
-          <span className="block font-serif text-[24px] leading-[1.02] font-semibold tracking-[0.04em] text-white uppercase drop-shadow-[0_1px_8px_rgba(0,0,0,0.35)] sm:text-[27px] xl:text-[31px]">
-            {labelFirst}
-            <br />
-            {labelRest.join(" ")}
-          </span>
-          <span className="mt-3 block h-[2px] w-12 bg-brand-gold sm:w-14 xl:mt-3.5 xl:w-16" />
-        </p>
       </div>
 
-      <div className="flex flex-1 flex-col items-center px-5 pt-5 pb-6 text-center sm:pt-6 sm:pb-7">
-        <h3 className="font-serif text-[22px] leading-tight font-semibold text-brand-black sm:text-[24px] xl:text-[26px]">{title}</h3>
-        <p className="mt-1.5 text-[13.5px] leading-relaxed text-pretty text-brand-text/80 sm:text-[14.5px]">{description}</p>
-        <div className="mt-auto">
+      <div className="flex flex-1 flex-col items-center px-4 pt-4 pb-5 text-center sm:px-5 sm:pt-5 sm:pb-6">
+        {/* The overlay label of the reference, moved off the photograph so the image stays clean. */}
+        <p aria-hidden="true" className="text-[10.5px] font-semibold tracking-[0.28em] text-[#6b5328] uppercase sm:text-[11px]">
+          {label}
+        </p>
+        <span aria-hidden="true" className="mt-2 block h-[2px] w-10 bg-brand-gold" />
+        <h3 className="mt-2.5 font-serif text-[21px] leading-tight font-semibold text-brand-black sm:text-[23px] xl:text-[24px]">{title}</h3>
+        <div className="mt-auto pt-4">
           {href ? (
-            // The link covers the whole card (::after), so the image and text open the collection too.
+            // The link covers the whole card (::after), so the image and title open the collection too.
             <Link
               href={href}
               draggable={false}
@@ -73,7 +67,7 @@ function NoteCard({ category, imageSizes, eager = false }: { category: NoteCateg
             >
               Explore Collection
               <span className="sr-only">: {title}</span>
-              <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-300 group-hover/note:translate-x-0.5 motion-reduce:transition-none" strokeWidth={1.75} />
+              <ArrowRight aria-hidden="true" className="size-4 shrink-0 transition-transform duration-300 group-hover/note:translate-x-0.5 motion-reduce:transition-none" strokeWidth={1.75} />
             </Link>
           ) : (
             // No collection route exists yet: render the control without a link
@@ -81,7 +75,7 @@ function NoteCard({ category, imageSizes, eager = false }: { category: NoteCateg
             <span aria-disabled="true" className={`${BUTTON_CLASS} cursor-default`}>
               Explore Collection
               <span className="sr-only">: {title}</span>
-              <ArrowRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
+              <ArrowRight aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
             </span>
           )}
         </div>
@@ -92,8 +86,9 @@ function NoteCard({ category, imageSizes, eager = false }: { category: NoteCateg
 
 /**
  * "Explore by Notes": the fragrance-note collection cards (Server Component).
- * Homepage: one horizontal carousel (swipe, mouse drag, arrows and dots; the
- * shared ProductCarousel). The /notes page passes layout="grid".
+ * Homepage: one continuously moving, seamless carousel (LoopCarousel: pauses
+ * on hover/focus/touch, Pause button, arrows, drag and swipe). The /notes page
+ * passes layout="grid".
  */
 export function ExploreByNotes({
   categories = NOTE_CATEGORIES,
@@ -129,25 +124,17 @@ export function ExploreByNotes({
 
         {layout === "carousel" ? (
           <div className="mt-9 sm:mt-12">
-            {/* The track runs to the screen edges (cards slide off-screen, never cut at an invisible line); cards snap to the content edge. */}
-            <ProductCarousel
-              label="Fragrance note collections"
-              controlNoun="collections"
-              slideClassName={SLIDE}
-              trackClassName="-mx-4 px-4 scroll-px-4 pt-2 pb-7 sm:-mx-8 sm:px-8 sm:scroll-px-8"
-              subtleArrows
-              drag
-            >
+            <LoopCarousel label="Fragrance note collections" controlNoun="collections" slideClassName={SLIDE}>
               {categories.map((category) => (
-                <NoteCard key={category.slug} category={category} imageSizes={CAROUSEL_IMAGE_SIZES} eager />
+                <NoteCard key={category.slug} category={category} />
               ))}
-            </ProductCarousel>
+            </LoopCarousel>
           </div>
         ) : (
-          <ul className="mt-10 grid grid-cols-1 gap-6 sm:mt-14 sm:grid-cols-2 sm:gap-7 xl:grid-cols-3 xl:gap-6">
+          <ul className="mt-10 grid grid-cols-1 gap-6 sm:mt-14 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3 lg:gap-6">
             {categories.map((category) => (
-              <li key={category.slug} className="mx-auto w-full max-w-[460px] sm:max-w-none">
-                <NoteCard category={category} imageSizes={GRID_IMAGE_SIZES} />
+              <li key={category.slug} className="mx-auto w-full max-w-[400px] sm:max-w-none">
+                <NoteCard category={category} />
               </li>
             ))}
           </ul>
