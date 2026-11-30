@@ -1,8 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, ChevronLeft, ChevronRight, Loader2, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { revealClass, useReveal } from "@/components/motion/Reveal";
 import type { ReelView } from "@/lib/cms/modules/reels";
@@ -10,235 +9,47 @@ import { InstagramGlyph } from "./InstagramGlyph";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold";
 
-type Playing = { id: string; mode: "preview" | "user" } | null;
-type Status = "idle" | "loading" | "playing" | "paused" | "error";
-
 const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** Data Saver / slow connection: no hover previews (videos still play on request). */
-const saveData = () => {
-  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  return Boolean(c?.saveData || (c?.effectiveType && /(^|-)2g$/.test(c.effectiveType)));
-};
 
 /**
- * One Reel: poster first; the <video> element is only created when the
- * visitor shows intent (hover preview on desktop, or play), so no video is
- * downloaded until needed. Only one Reel plays at a time (the parent decides),
- * and playback stops when the card leaves the viewport.
+ * One Reel: a branded Luftansa tile in the Reel's 9:16 frame that opens the
+ * Reel on Instagram (new tab). No video, poster or Instagram script is loaded
+ * on the site. Below it: fragrance label, title, caption and, when a product
+ * is linked and visible, a Shop link.
  */
-function ReelCard({
-  reel,
-  playing,
-  onPlay,
-  onStop,
-}: {
-  reel: ReelView;
-  playing: Playing;
-  onPlay: (id: string, mode: "preview" | "user") => void;
-  onStop: (id: string) => void;
-}) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
-  const hoverTimer = useRef<number | undefined>(undefined);
-  /** Pointer is over the card (React can re-fire "enter" when the icon under the cursor changes). */
-  const hovering = useRef(false);
-  /** After a click on this card, no hover preview until the pointer really leaves. */
-  const clicked = useRef(false);
-  /** A preview was already requested during this hover. */
-  const armed = useRef(false);
-  const [mounted, setMounted] = useState(false);
-  const [status, setStatus] = useState<Status>("idle");
-  const [muted, setMuted] = useState(true);
-  /** True after the visitor paused: keep the paused frame instead of returning to the poster. */
-  const [pausedByUser, setPausedByUser] = useState(false);
-  const isActive = playing?.id === reel.id;
-  const userPlaying = isActive && playing?.mode === "user";
-
-  // Start / stop the video when this card becomes (in)active.
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (isActive) {
-      v.play().catch(() => {
-        // Autoplay refused (e.g. power saving): stay paused, poster visible.
-        onStop(reel.id);
-      });
-    } else if (!v.paused) {
-      v.pause();
-    }
-  }, [isActive, mounted, onStop, reel.id]);
-
-  // Pause when the card scrolls out of view.
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el || !isActive || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) onStop(reel.id);
-    }, { threshold: 0.35 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [isActive, onStop, reel.id]);
-
-  // Release the video's network/decoder resources when the card unmounts.
-  useEffect(() => {
-    const v = videoRef.current;
-    return () => {
-      window.clearTimeout(hoverTimer.current);
-      if (v) {
-        v.pause();
-        v.removeAttribute("src");
-        v.load();
-      }
-    };
-  }, []);
-
-  const requestPlay = (mode: "preview" | "user") => {
-    if (status === "error") return;
-    setMounted(true);
-    if (status === "idle") setStatus("loading");
-    onPlay(reel.id, mode);
-  };
-
-  const onMediaClick = () => {
-    window.clearTimeout(hoverTimer.current); // a click never turns into a hover preview afterwards
-    clicked.current = true;
-    if (userPlaying) {
-      setPausedByUser(true);
-      onStop(reel.id);
-      return;
-    }
-    setPausedByUser(false);
-    requestPlay("user");
-  };
-
-  const onPointerEnter = () => {
-    hovering.current = true;
-  };
-  // Previews start on real mouse movement over the card, never because the page scrolled under a resting cursor.
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!hovering.current || armed.current || e.pointerType !== "mouse" || clicked.current || prefersReducedMotion() || saveData() || playing?.mode === "user") return;
-    armed.current = true;
-    hoverTimer.current = window.setTimeout(() => requestPlay("preview"), 250);
-  };
-  const onPointerLeave = () => {
-    hovering.current = false;
-    clicked.current = false;
-    armed.current = false;
-    window.clearTimeout(hoverTimer.current);
-    if (isActive && playing?.mode === "preview") onStop(reel.id);
-  };
-
-  const showVideo = mounted && (status === "playing" || (status === "paused" && pausedByUser));
-  const label = `${userPlaying ? "Pause" : "Play"} reel: ${reel.title}`;
-
+function ReelCard({ reel }: { reel: ReelView }) {
   return (
-    <div ref={cardRef} className="flex h-full flex-col" data-reel={reel.id} data-reel-status={status}>
-      <div
-        className="group relative aspect-[9/16] overflow-hidden rounded-[22px] bg-brand-cream shadow-[0_18px_36px_-22px_rgba(60,45,20,0.55)] ring-1 ring-brand-gold/25 transition-[box-shadow,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:hover:-translate-y-1 hover:shadow-[0_26px_46px_-24px_rgba(60,45,20,0.6)] motion-reduce:transition-none"
-        onPointerEnter={onPointerEnter}
-        onPointerMove={onPointerMove}
-        onPointerLeave={onPointerLeave}
+    <div className="flex h-full flex-col" data-reel={reel.id}>
+      <a
+        href={reel.instagramUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Watch "${reel.title}" on Instagram (opens in a new tab)`}
+        className={`group relative block aspect-[9/16] overflow-hidden rounded-[22px] bg-[radial-gradient(120%_70%_at_50%_0%,#fffaf1_0%,var(--brand-cream)_55%,#ecdfc6_100%)] shadow-[0_18px_36px_-22px_rgba(60,45,20,0.55)] ring-1 ring-brand-gold/25 transition-[box-shadow,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:hover:-translate-y-1 hover:shadow-[0_26px_46px_-24px_rgba(60,45,20,0.6)] motion-reduce:transition-none ${FOCUS}`}
+        data-reel-instagram
       >
-        <Image
-          src={reel.poster.src}
-          alt={reel.poster.alt}
-          fill
-          sizes="(min-width: 1280px) 264px, (min-width: 1024px) 250px, (min-width: 640px) 230px, 68vw"
-          priority={false}
-          loading="lazy"
-          className="object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:group-hover:scale-[1.04]"
-        />
-        {mounted ? (
-          <video
-            ref={videoRef}
-            src={reel.videoSrc}
-            poster={reel.poster.src}
-            muted={muted}
-            loop
-            playsInline
-            preload="none"
-            aria-label={`${reel.title}${reel.caption ? `. ${reel.caption}` : ""}`}
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${showVideo ? "opacity-100" : "opacity-0"}`}
-            onWaiting={() => setStatus("loading")}
-            onPlaying={() => setStatus("playing")}
-            onPause={() => setStatus((s) => (s === "error" ? s : "paused"))}
-            onError={() => {
-              setStatus("error");
-              onStop(reel.id);
-            }}
-          />
-        ) : null}
+        {/* Fine inner gold frame and a soft glow behind the play button. */}
+        <span aria-hidden="true" className="pointer-events-none absolute inset-2.5 rounded-[16px] ring-1 ring-brand-gold/35" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[38%] mx-auto size-44 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(198,167,106,0.28),rgba(198,167,106,0))]" />
 
-        {/* Soft gradient for legibility of the controls. */}
-        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent" />
-
-        {/* Play / pause: the whole media area is the button (large touch target). */}
-        <button
-          type="button"
-          onClick={onMediaClick}
-          aria-label={label}
-          aria-pressed={userPlaying}
-          className={`absolute inset-0 z-10 flex items-center justify-center ${FOCUS} focus-visible:outline-offset-[-4px]`}
-          data-reel-play
-        >
-          <span
-            aria-hidden="true"
-            className={`inline-flex size-14 items-center justify-center rounded-full bg-black/25 text-white ring-2 ring-white/90 backdrop-blur-[3px] transition-[opacity,transform] duration-300 ease-out motion-safe:group-hover:scale-105 ${
-              userPlaying && status === "playing" ? "scale-90 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" : "opacity-100"
-            }`}
-          >
-            {status === "loading" && isActive ? (
-              <Loader2 className="size-6 animate-spin motion-reduce:animate-none" strokeWidth={1.75} />
-            ) : userPlaying ? (
-              <Pause className="size-5 fill-white" strokeWidth={1.5} />
-            ) : (
-              <Play className="ml-0.5 size-6 fill-white" strokeWidth={1.5} />
-            )}
-          </span>
-        </button>
-
-        {/* Mute / unmute (sound is never turned on automatically). */}
-        {mounted && status !== "error" ? (
-          <button
-            type="button"
-            onClick={() => setMuted((m) => !m)}
-            aria-label={muted ? `Unmute reel: ${reel.title}` : `Mute reel: ${reel.title}`}
-            aria-pressed={!muted}
-            className={`absolute right-3 bottom-3 z-20 inline-flex size-10 items-center justify-center rounded-full bg-black/35 text-white ring-1 ring-white/60 backdrop-blur-sm transition-colors hover:bg-black/55 ${FOCUS}`}
-            data-reel-mute
-          >
-            {muted ? <VolumeX aria-hidden="true" className="size-4.5" strokeWidth={1.75} /> : <Volume2 aria-hidden="true" className="size-4.5" strokeWidth={1.75} />}
-          </button>
-        ) : null}
-
-        {/* Instagram link. */}
-        <a
-          href={reel.instagramUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Watch "${reel.title}" on Instagram (opens in a new tab)`}
-          className={`absolute top-3 right-3 z-20 inline-flex size-10 items-center justify-center rounded-full bg-white/85 shadow-sm ring-1 ring-brand-gold/40 backdrop-blur-sm transition-transform hover:scale-105 motion-reduce:hover:scale-100 ${FOCUS}`}
-          data-reel-instagram
-        >
+        <span aria-hidden="true" className="absolute inset-x-0 top-7 text-center font-serif text-[26px] leading-none font-semibold text-brand-black/85 italic">
+          Luftansa
+        </span>
+        <span aria-hidden="true" className="absolute top-3 right-3 inline-flex size-10 items-center justify-center rounded-full bg-white/85 shadow-sm ring-1 ring-brand-gold/40">
           <InstagramGlyph className="size-5" />
-        </a>
+        </span>
 
-        {status === "error" ? (
-          <div role="status" className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-brand-black/70 px-5 text-center text-white backdrop-blur-[2px]" data-reel-error>
-            <AlertCircle aria-hidden="true" className="size-7 text-brand-gold" strokeWidth={1.5} />
-            <p className="text-[13px] leading-snug">This video can&apos;t play right now.</p>
-            <a
-              href={reel.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 text-[12px] font-semibold text-brand-black ${FOCUS}`}
-            >
-              <InstagramGlyph className="size-4" /> Watch on Instagram
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
-          </div>
-        ) : null}
-      </div>
+        <span aria-hidden="true" className="absolute inset-x-0 top-[38%] flex -translate-y-1/2 justify-center">
+          <span className="inline-flex size-16 items-center justify-center rounded-full bg-brand-black text-white shadow-[0_12px_26px_-12px_rgba(23,23,23,0.7)] ring-4 ring-white/70 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:group-hover:scale-105">
+            <Play className="ml-1 size-6 fill-white" strokeWidth={1.5} />
+          </span>
+        </span>
+
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-2">
+          <span className="h-px w-10 bg-brand-gold" />
+          <span className="text-[10.5px] font-semibold tracking-[0.24em] text-brand-black/80 uppercase">Watch on Instagram</span>
+        </span>
+      </a>
 
       <div className="mt-3.5 flex flex-1 flex-col px-1">
         {reel.fragranceName ? (
@@ -268,12 +79,7 @@ export function ReelsCarousel({ reels }: { reels: readonly ReelView[] }) {
   const [page, setPage] = useState(0);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
-  const [playing, setPlaying] = useState<Playing>(null);
   const reveal = useReveal(trackRef, 0.1);
-
-  // A hover preview never replaces a Reel the visitor started themselves.
-  const onPlay = useCallback((id: string, mode: "preview" | "user") => setPlaying((p) => (mode === "preview" && p?.mode === "user" ? p : { id, mode })), []);
-  const onStop = useCallback((id: string) => setPlaying((p) => (p?.id === id ? null : p)), []);
 
   const update = useCallback(() => {
     const track = trackRef.current;
@@ -298,15 +104,6 @@ export function ReelsCarousel({ reels }: { reels: readonly ReelView[] }) {
       ro.disconnect();
     };
   }, [update]);
-
-  // Stop playback when the tab is hidden.
-  useEffect(() => {
-    const onVisibility = () => {
-      if (document.hidden) setPlaying(null);
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, []);
 
   const behavior = (): ScrollBehavior => (prefersReducedMotion() ? "auto" : "smooth");
   const step = (dir: 1 | -1) => {
@@ -338,7 +135,7 @@ export function ReelsCarousel({ reels }: { reels: readonly ReelView[] }) {
             className={`w-[68%] max-w-[280px] shrink-0 snap-start min-[480px]:w-[44%] sm:w-[230px] lg:w-[250px] xl:w-[264px] ${revealClass(reveal)}`}
             style={reveal === "shown" ? { transitionDelay: `${Math.min(i, 6) * 80}ms` } : undefined}
           >
-            <ReelCard reel={reel} playing={playing} onPlay={onPlay} onStop={onStop} />
+            <ReelCard reel={reel} />
           </li>
         ))}
       </ul>

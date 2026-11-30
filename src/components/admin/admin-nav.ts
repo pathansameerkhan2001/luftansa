@@ -44,7 +44,7 @@ const PRODUCT_PAGE: AdminNavItem = { label: "Product Page Sections", href: "/adm
 const TRUST_TAGS: AdminNavItem = { label: "Product Trust Tags", href: "/admin/trust-tags", Icon: ShieldCheck, description: "Quality tags on every product page: labels, order and visibility." };
 const OUR_STORY: AdminNavItem = { label: "Our Story", href: "/admin/our-story", Icon: Milestone, description: "The Our Story page: brand statement, why we started and the journey steps." };
 const POLICIES: AdminNavItem = { label: "Policy Pages", href: "/admin/policies", Icon: ScrollText, description: "Shipping, Return, Privacy and Terms pages: text, preview and publishing." };
-const REELS: AdminNavItem = { label: "Instagram Reels", href: "/admin/reels", Icon: Clapperboard, description: "Homepage Reels: videos, posters, order and visibility." };
+const REELS: AdminNavItem = { label: "Instagram Reels", href: "/admin/reels", Icon: Clapperboard, description: "Homepage Reels: Instagram links, order and visibility." };
 const MEDIA: AdminNavItem = { label: "Media Library", href: "/admin/media", Icon: ImageIcon, description: "Images and videos, usage and safe deletion." };
 
 /**

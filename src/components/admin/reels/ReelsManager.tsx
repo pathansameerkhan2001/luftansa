@@ -5,24 +5,21 @@
  *   - section text (CMS module "reels-section"; Hide/Show the whole section),
  *   - Reels (CMS list module "reels"): add, edit, order, activate/deactivate, delete.
  * Active = published; Inactive = deactivated (kept, not shown on the website).
- * Videos and posters come from the Media Library, which keeps files that are
- * still in use from being deleted.
+ * A Reel is its title, caption, fragrance name, Instagram link and (optional)
+ * linked product: the homepage shows a branded tile that opens it on Instagram.
  */
-import Image from "next/image";
 import { ArrowDown, ArrowUp, Clapperboard, Eye, EyeOff, Film, Pencil, Plus, Trash2, Type } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { MediaField, useMediaLibrary, type MediaLibraryState } from "@/components/admin/cms/MediaPicker";
 import { Card, TextField } from "@/components/admin/cms/FormFields";
+import { InstagramGlyph } from "@/components/reels/InstagramGlyph";
 import { cmsApi, useCmsSingleton, useUnsavedChangesWarning, type CmsEntry } from "@/components/admin/cms/useCmsEntry";
 import {
-  adminFetch, BTN_ICON, BTN_PRIMARY, BTN_SECONDARY, ConfirmDialog, EmptyState, FeedbackBanner, FilterTabs, INPUT, PageIntro, Spinner, StatusBadge, useFeedback,
+  adminFetch, BTN_ICON, BTN_PRIMARY, BTN_SECONDARY, ConfirmDialog, EmptyState, FeedbackBanner, INPUT, PageIntro, Spinner, StatusBadge, useFeedback,
 } from "@/components/admin/cms/ui";
-import { formatBytes } from "@/lib/media/client-upload";
 import {
   MAX_REELS, REELS_MODULE, REELS_SECTION_DEFAULT, REELS_SECTION_MODULE, reelPayloadSchema, reelsSectionPayloadSchema, type ReelPayload,
 } from "@/lib/cms/modules/reels";
 
-const MEDIA_ROUTE = "/media/";
 type ProductOption = { id: string; name: string; status: string; productTypeId?: string };
 
 /* ---------------------------------------------------------------- section --- */
@@ -124,29 +121,20 @@ interface ReelForm {
   title: string;
   caption: string;
   fragranceName: string;
-  videoSource: "upload" | "url";
-  videoKey: string;
-  videoUrl: string;
-  posterKey: string;
-  posterAlt: string;
   instagramUrl: string;
   productId: string;
   active: boolean;
 }
 
-const EMPTY_FORM: ReelForm = { title: "", caption: "", fragranceName: "", videoSource: "upload", videoKey: "", videoUrl: "", posterKey: "", posterAlt: "", instagramUrl: "", productId: "", active: true };
+const EMPTY_FORM: ReelForm = { title: "", caption: "", fragranceName: "", instagramUrl: "", productId: "", active: true };
 
 function toForm(entry: CmsEntry): ReelForm {
-  const d = entry.draft as Partial<ReelPayload> & { video?: { source?: string; key?: string; url?: string } };
+  // Older Reels may still carry a video/poster in storage: ignored here, dropped on the next save.
+  const d = entry.draft as Partial<ReelPayload>;
   return {
     title: d.title ?? "",
     caption: d.caption ?? "",
     fragranceName: d.fragranceName ?? "",
-    videoSource: d.video?.source === "url" ? "url" : "upload",
-    videoKey: d.video?.source === "upload" ? d.video.key ?? "" : "",
-    videoUrl: d.video?.source === "url" ? d.video.url ?? "" : "",
-    posterKey: d.poster?.key ?? "",
-    posterAlt: d.poster?.alt ?? "",
     instagramUrl: d.instagramUrl ?? "",
     productId: d.productId ?? "",
     active: entry.status === "PUBLISHED",
@@ -158,37 +146,28 @@ function toPayload(f: ReelForm) {
     title: f.title,
     caption: f.caption,
     fragranceName: f.fragranceName,
-    video: f.videoSource === "upload" ? { source: "upload", key: f.videoKey } : { source: "url", url: f.videoUrl },
-    poster: { key: f.posterKey, alt: f.posterAlt },
     instagramUrl: f.instagramUrl,
     ...(f.productId ? { productId: f.productId } : {}),
   };
 }
 
-/** Field errors keyed like the form (video.key → video, poster.alt → posterAlt, …). */
+/** Field errors keyed like the form (title, caption, fragranceName, instagramUrl, productId). */
 function formErrors(f: ReelForm): Record<string, string> {
   const parsed = reelPayloadSchema.safeParse(toPayload(f));
   if (parsed.success) return {};
   const out: Record<string, string> = {};
-  for (const issue of parsed.error.issues) {
-    const p = issue.path.join(".");
-    const key = p.startsWith("video") ? "video" : p === "poster.key" ? "poster" : p === "poster.alt" ? "posterAlt" : p;
-    out[key] ??= issue.message;
-  }
-  if (out.video && f.videoSource === "upload" && !f.videoKey) out.video = "Choose or upload a video";
-  if (out.poster && !f.posterKey) out.poster = "Choose or upload a poster image";
+  for (const issue of parsed.error.issues) out[issue.path.join(".")] ??= issue.message;
+  if (out.instagramUrl && !f.instagramUrl.trim()) out.instagramUrl = "Enter the Reel\u2019s Instagram link";
   return out;
 }
 
 function ReelEditor({
   entry,
-  library,
   products,
   onClose,
   onSaved,
 }: {
   entry: CmsEntry | null;
-  library: MediaLibraryState;
   products: ProductOption[];
   onClose: () => void;
   onSaved: (entry: CmsEntry, message: string) => void;
@@ -202,7 +181,6 @@ function ReelEditor({
   const errors = showErrors ? formErrors(form) : {};
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   useUnsavedChangesWarning(dirty);
-  const videoLimit = library.limits ? formatBytes(library.limits.videoBytes) : "4 MB";
 
   const save = async () => {
     setError(null);
@@ -243,6 +221,9 @@ function ReelEditor({
           <TextField id="reel-title" label="Title" required value={form.title} max={80} error={errors.title} onChange={(title) => set({ title })} placeholder="e.g. Black Velvet, after dark" />
           <TextField id="reel-caption" label="Caption" value={form.caption} max={200} multiline error={errors.caption} onChange={(caption) => set({ caption })} />
           <TextField id="reel-fragrance" label="Fragrance name" value={form.fragranceName} max={80} error={errors.fragranceName} onChange={(fragranceName) => set({ fragranceName })} help="Optional small label above the title." />
+        </div>
+
+        <div className="space-y-4">
           <TextField
             id="reel-instagram"
             label="Instagram link"
@@ -268,59 +249,6 @@ function ReelEditor({
             <span className="mt-1 block text-[12px] text-brand-text/55">Adds a “Shop” link under the Reel while the product is visible on the website.</span>
           </label>
         </div>
-
-        <div className="space-y-4">
-          <div>
-            <FilterTabs
-              label="Video source"
-              value={form.videoSource}
-              onChange={(videoSource) => set({ videoSource })}
-              options={[
-                { value: "upload", label: "Upload video" },
-                { value: "url", label: "Video link" },
-              ]}
-            />
-          </div>
-          {form.videoSource === "upload" ? (
-            <MediaField
-              id="reel-video"
-              label="Video"
-              kind="video"
-              required
-              folder="videos"
-              library={library}
-              value={form.videoKey || undefined}
-              error={errors.video}
-              help={`Vertical 9:16 MP4 or WebM, up to ${videoLimit}. Larger files: use a video link instead.`}
-              onChange={(key) => set({ videoKey: key ?? "" })}
-            />
-          ) : (
-            <TextField
-              id="reel-video-url"
-              label="Video link"
-              required
-              value={form.videoUrl}
-              max={500}
-              error={errors.video}
-              help="A direct https link to an MP4 or WebM file (not an Instagram page)."
-              onChange={(videoUrl) => set({ videoUrl })}
-            />
-          )}
-          <MediaField
-            id="reel-poster"
-            label="Poster image"
-            kind="image"
-            required
-            folder="general"
-            library={library}
-            value={form.posterKey || undefined}
-            error={errors.poster}
-            help="Shown before the video plays and while it loads. Vertical 9:16 works best (e.g. 1080×1920)."
-            onChange={(key, asset) => set({ posterKey: key ?? "", ...(key && !form.posterAlt && asset?.alt ? { posterAlt: asset.alt } : {}) })}
-          >
-            <TextField id="reel-poster-alt" label="Describe the poster image" required value={form.posterAlt} max={200} error={errors.posterAlt} onChange={(posterAlt) => set({ posterAlt })} />
-          </MediaField>
-        </div>
       </div>
 
       <div className="mt-6 flex flex-wrap justify-end gap-2.5 border-t border-[#efe6d4] pt-4">
@@ -337,10 +265,7 @@ function ReelEditor({
 
 /* ------------------------------------------------------------------- list --- */
 
-const posterUrl = (library: MediaLibraryState, key: string | undefined) => (key ? library.byKey.get(key)?.url ?? `${MEDIA_ROUTE}${key}` : undefined);
-
 export function ReelsManager() {
-  const library = useMediaLibrary();
   const { feedback, setFeedback, clear } = useFeedback();
   const [entries, setEntries] = useState<CmsEntry[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -407,7 +332,7 @@ export function ReelsManager() {
     try {
       await adminFetch(`/api/admin/cms/${REELS_MODULE.id}/${encodeURIComponent(deleting.id)}?version=${deleting.version}`, { method: "DELETE" });
       setEntries((list) => (list ?? []).filter((e) => e.id !== deleting.id));
-      setFeedback({ tone: "success", message: "Reel deleted. Its video and poster stay in the Media Library; delete them there if they are no longer needed." });
+      setFeedback({ tone: "success", message: "Reel deleted." });
       setDeleting(null);
     } catch (e) {
       setFeedback({ tone: "error", message: (e as Error).message });
@@ -423,7 +348,7 @@ export function ReelsManager() {
       <PageIntro
         eyebrow="Website"
         title="Instagram Reels"
-        description="Vertical videos in the “On Instagram” section of the homepage. Add Reels, choose their order, and switch them on or off. Changes appear on the website straight away."
+        description="Reels in the “On Instagram” section of the homepage, each opening on Instagram. Add Reels, choose their order, and switch them on or off. Changes appear on the website straight away."
         actions={
           editing === null ? (
             <button type="button" onClick={() => setEditing("new")} disabled={(entries?.length ?? 0) >= MAX_REELS} className={BTN_PRIMARY} data-action="add-reel">
@@ -433,13 +358,11 @@ export function ReelsManager() {
         }
       />
       <FeedbackBanner feedback={feedback} onDismiss={clear} />
-      {library.error ? <FeedbackBanner feedback={{ tone: "error", message: `Media Library: ${library.error}` }} onDismiss={() => void library.reload()} /> : null}
 
       {editing !== null ? (
         <ReelEditor
           key={editing === "new" ? "new" : editing.id}
           entry={editing === "new" ? null : editing}
-          library={library}
           products={products}
           onClose={() => setEditing(null)}
           onSaved={(item, message) => {
@@ -464,19 +387,18 @@ export function ReelsManager() {
           <Spinner label="Loading Reels…" />
         ) : sorted.length === 0 ? (
           <EmptyState icon={<Film className="size-6" strokeWidth={1.4} />} title="No Reels yet">
-            Add your first Reel: a vertical video, a poster image and its Instagram link. The homepage section appears once a Reel is active.
+            Add your first Reel: a title and its Instagram link. The homepage section appears once a Reel is active.
           </EmptyState>
         ) : (
           <ul className="divide-y divide-[#efe6d4]" data-reels-list>
             {sorted.map((entry, i) => {
               const d = entry.draft as Partial<ReelPayload>;
-              const thumb = posterUrl(library, d.poster?.key);
               const active = entry.status === "PUBLISHED";
               return (
                 <li key={entry.id} className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap" data-reel-row={entry.id}>
                   <span className="w-6 text-center text-[13px] font-semibold text-brand-text/50 tabular-nums" aria-label={`Position ${i + 1}`}>{i + 1}</span>
-                  <div className="relative h-[72px] w-[41px] shrink-0 overflow-hidden rounded-lg bg-brand-cream ring-1 ring-brand-gold/30">
-                    {thumb ? <Image src={thumb} alt="" fill sizes="41px" className="object-cover" /> : null}
+                  <div aria-hidden="true" className="relative flex h-[72px] w-[41px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-cream ring-1 ring-brand-gold/30">
+                    <InstagramGlyph className="size-4.5" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px] font-semibold text-brand-black">{d.title || "Untitled Reel"}</p>
@@ -518,7 +440,7 @@ export function ReelsManager() {
         onCancel={() => setDeleting(null)}
       >
         <p className="text-[13.5px]">
-          “{(deleting?.draft as Partial<ReelPayload> | undefined)?.title}” will be removed from the homepage and from this list. Its video and poster stay in the Media Library (other pages may use them).
+          “{(deleting?.draft as Partial<ReelPayload> | undefined)?.title}” will be removed from the homepage and from this list.
         </p>
       </ConfirmDialog>
     </div>

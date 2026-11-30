@@ -6,14 +6,15 @@
  *   "reels"          list: one entry per Reel. Publishing = Active, Deactivate =
  *                    Inactive; order is the CMS display order.
  *
- * Videos and posters are Media Library keys (so the Media Library's "where
- * used" check protects them from deletion). A video may instead be an https
- * MP4/WebM URL. Nothing is hard-coded on the homepage: with no active Reels
- * (or a deactivated section, or a database problem) the section is hidden.
+ * A Reel is text plus its Instagram link (and optionally a linked product): no
+ * video or poster is stored. The homepage shows a branded tile that opens the
+ * Reel on Instagram (no Instagram scripts or cookies on the site). Nothing is
+ * hard-coded on the homepage: with no active Reels (or a deactivated section,
+ * or a database problem) the section is hidden.
  */
 import { z } from "zod";
 import type { CmsModuleDefinition } from "../schemas";
-import { mediaKeySchema, optionalTextSchema } from "../fields";
+import { optionalTextSchema } from "../fields";
 import { idSchema } from "@/lib/db/schemas";
 
 export const MAX_REELS = 24;
@@ -42,43 +43,36 @@ export function isInstagramProfileUrl(value: string): boolean {
   }
 }
 
-/** A directly playable video file on a public https host (MP4 or WebM). */
-export function isSafeVideoUrl(value: string): boolean {
-  if (value.length > 500 || /\s/.test(value)) return false;
-  try {
-    const u = new URL(value);
-    if (u.protocol !== "https:" || u.username || u.password) return false;
-    if (/^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|\[)/.test(u.hostname) || !u.hostname.includes(".")) return false;
-    return /\.(mp4|webm)$/i.test(u.pathname);
-  } catch {
-    return false;
-  }
-}
+const reelUrlSchema = z.string().trim().max(300, "Instagram link must be 300 characters or fewer").refine(isInstagramReelUrl, "Use the Reel's Instagram link, for example https://www.instagram.com/reel/ABC123xyz/");
 
-const reelUrlSchema = z.string().trim().max(300).refine(isInstagramReelUrl, "Use the Reel's Instagram link, for example https://www.instagram.com/reel/ABC123xyz/");
+/**
+ * Fields Reels had before the form was simplified (an uploaded or linked video
+ * and a poster image). Stored Reels may still carry them: they are dropped when
+ * read, so those Reels stay valid, and disappear from the database the next
+ * time each Reel is saved or activated (the CMS stores the validated payload).
+ */
+const LEGACY_REEL_FIELDS = ["video", "poster"] as const;
+const withoutLegacyFields = (value: unknown) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const copy: Record<string, unknown> = { ...(value as Record<string, unknown>) };
+  for (const k of LEGACY_REEL_FIELDS) delete copy[k];
+  return copy;
+};
 
-export const reelVideoSchema = z.discriminatedUnion("source", [
-  z.object({ source: z.literal("upload"), key: mediaKeySchema("video") }).strict(),
-  z.object({ source: z.literal("url"), url: z.string().trim().refine(isSafeVideoUrl, "Use an https link to an MP4 or WebM video file") }).strict(),
-]);
-
-export const reelPayloadSchema = z
-  .object({
-    title: z.string().trim().min(1, "Enter a title").max(80, "Title must be 80 characters or fewer"),
-    caption: optionalTextSchema(200, "Caption"),
-    fragranceName: optionalTextSchema(80, "Fragrance name"),
-    video: reelVideoSchema,
-    poster: z
-      .object({
-        key: mediaKeySchema("image"),
-        alt: z.string().trim().min(1, "Describe the poster image for screen readers").max(200, "Alt text must be 200 characters or fewer"),
-      })
-      .strict(),
-    instagramUrl: reelUrlSchema,
-    /** Optional linked product (its web address); shown only while the product is active. */
-    productId: idSchema.optional(),
-  })
-  .strict();
+export const reelPayloadSchema = z.preprocess(
+  withoutLegacyFields,
+  z
+    .object({
+      title: z.string().trim().min(1, "Enter a title").max(80, "Title must be 80 characters or fewer"),
+      caption: optionalTextSchema(200, "Caption"),
+      /** Small label above the title. */
+      fragranceName: optionalTextSchema(80, "Fragrance name"),
+      instagramUrl: reelUrlSchema,
+      /** Optional linked product (its web address); a Shop link shows while the product is active. */
+      productId: idSchema.optional(),
+    })
+    .strict(),
+);
 export type ReelPayload = z.infer<typeof reelPayloadSchema>;
 export type ReelPayloadInput = z.input<typeof reelPayloadSchema>;
 
@@ -122,8 +116,6 @@ export interface ReelView {
   title: string;
   caption?: string;
   fragranceName?: string;
-  videoSrc: string;
-  poster: { src: string; alt: string };
   instagramUrl: string;
   /** Present only when the linked product is active on the storefront. */
   product?: { href: string; name: string };
@@ -150,7 +142,6 @@ interface PublishedLike<T> {
 export function resolveReelsSection(
   section: PublishedLike<unknown>,
   reels: PublishedLike<unknown>,
-  toUrl: (key: string) => string,
   activeProducts: ReadonlyMap<string, { href: string; name: string }>,
 ): ReelsSectionView | null {
   // Section record: published → use it; never published → defaults; deactivated → hidden.
@@ -172,8 +163,6 @@ export function resolveReelsSection(
       title: r.title,
       caption: r.caption,
       fragranceName: r.fragranceName,
-      videoSrc: r.video.source === "upload" ? toUrl(r.video.key) : r.video.url,
-      poster: { src: toUrl(r.poster.key), alt: r.poster.alt },
       instagramUrl: r.instagramUrl.trim(),
       product: r.productId ? activeProducts.get(r.productId) : undefined,
     });
