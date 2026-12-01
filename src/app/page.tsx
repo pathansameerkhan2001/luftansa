@@ -24,8 +24,8 @@ export default function Home() {
       <HomeCollections />
       <ExploreByNotes />
       <BestSellers />
-      <InstagramReels />
       <BrandStory />
+      <InstagramReels />
       <FaqSection />
     </main>
   );

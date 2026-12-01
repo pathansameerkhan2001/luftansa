@@ -89,7 +89,7 @@ console.log("4. Moving carousel: seamless, slow, pausable, accessible...");
 console.log("5. Homepage position and the collection panels' carousel...");
 {
   const home = read("src/app/page.tsx");
-  const order = ["<HeroSection />", "<HomeBenefits />", "<HomeCollections />", "<ExploreByNotes />", "<BestSellers />", "<InstagramReels />", "<BrandStory />", "<FaqSection />"].map((t) => home.indexOf(t));
+  const order = ["<HeroSection />", "<HomeBenefits />", "<HomeCollections />", "<ExploreByNotes />", "<BestSellers />", "<BrandStory />", "<InstagramReels />", "<FaqSection />"].map((t) => home.indexOf(t));
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), "homepage order unchanged");
   assert.equal(home.split("<ExploreByNotes").length - 1, 1, "no duplicate section");
   const carousel = read("src/components/collection/ProductCarousel.tsx");

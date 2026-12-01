@@ -45,7 +45,7 @@ export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) 
       className="relative w-full bg-brand-cream"
     >
       {/* Height: ~10% taller than before at every breakpoint; fixed boxes, so no layout shift. */}
-      <div className="relative aspect-[6/5] w-full overflow-hidden sm:aspect-[8/5] lg:aspect-auto lg:h-[clamp(528px,75vh,748px)]">
+      <div className="relative aspect-[6/5] w-full overflow-hidden sm:aspect-[8/5] lg:aspect-auto lg:h-[clamp(560px,79.5vh,793px)]">
         {slides.map((slide, i) => (
           <div
             key={slide.src + i}
