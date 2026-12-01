@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -11,13 +12,21 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 
 const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Rendered card widths (see the slide classes in ReelsCarousel), so the image loader picks a fitting size. */
+const THUMBNAIL_SIZES = "(min-width: 1280px) 264px, (min-width: 1024px) 250px, (min-width: 640px) 230px, (min-width: 480px) 44vw, 68vw";
+
 /**
- * One Reel: a branded Luftansa tile in the Reel's 9:16 frame that opens the
- * Reel on Instagram (new tab). No video, poster or Instagram script is loaded
- * on the site. Below it: fragrance label, title, caption and, when a product
- * is linked and visible, a Shop link.
+ * One Reel in the Reel's 9:16 frame, opening the Reel on Instagram (new tab):
+ * its custom thumbnail (resized by the site's own /media route) with a play
+ * icon, or else the branded Luftansa tile. The tile is always underneath, so
+ * a thumbnail that is still loading or fails to load never leaves a broken or
+ * empty frame. No video or Instagram script is loaded on the site. Below it:
+ * fragrance label, title, caption and, when a product is linked and visible,
+ * a Shop link.
  */
 function ReelCard({ reel }: { reel: ReelView }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const thumbnail = reel.thumbnail && reel.thumbnail.src !== failedSrc ? reel.thumbnail : undefined;
   return (
     <div className="flex h-full flex-col" data-reel={reel.id}>
       <a
@@ -27,6 +36,7 @@ function ReelCard({ reel }: { reel: ReelView }) {
         aria-label={`Watch "${reel.title}" on Instagram (opens in a new tab)`}
         className={`group relative block aspect-[9/16] overflow-hidden rounded-[22px] bg-[radial-gradient(120%_70%_at_50%_0%,#fffaf1_0%,var(--brand-cream)_55%,#ecdfc6_100%)] shadow-[0_18px_36px_-22px_rgba(60,45,20,0.55)] ring-1 ring-brand-gold/25 transition-[box-shadow,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:hover:-translate-y-1 hover:shadow-[0_26px_46px_-24px_rgba(60,45,20,0.6)] motion-reduce:transition-none ${FOCUS}`}
         data-reel-instagram
+        data-reel-thumbnail={thumbnail ? "custom" : "branded"}
       >
         {/* Fine inner gold frame and a soft glow behind the play button. */}
         <span aria-hidden="true" className="pointer-events-none absolute inset-2.5 rounded-[16px] ring-1 ring-brand-gold/35" />
@@ -49,6 +59,36 @@ function ReelCard({ reel }: { reel: ReelView }) {
           <span className="h-px w-10 bg-brand-gold" />
           <span className="text-[10.5px] font-semibold tracking-[0.24em] text-brand-black/80 uppercase">Watch on Instagram</span>
         </span>
+
+        {thumbnail ? (
+          <>
+            <Image
+              src={thumbnail.src}
+              alt=""
+              fill
+              sizes={THUMBNAIL_SIZES}
+              className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:group-hover:scale-[1.03]"
+              style={{ objectPosition: thumbnail.position }}
+              onError={() => setFailedSrc(thumbnail.src)}
+            />
+            {/* Soft scrims keep the badge and label legible on any photo; the inner gold frame stays on top. */}
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/55 to-transparent" />
+            <span aria-hidden="true" className="pointer-events-none absolute inset-2.5 rounded-[16px] ring-1 ring-white/30" />
+            <span aria-hidden="true" className="absolute top-3 right-3 inline-flex size-10 items-center justify-center rounded-full bg-white/85 shadow-sm ring-1 ring-brand-gold/40">
+              <InstagramGlyph className="size-5" />
+            </span>
+            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+              <span className="inline-flex size-14 items-center justify-center rounded-full bg-black/35 text-white ring-1 ring-white/60 backdrop-blur-[2px] transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-black/50 motion-safe:group-hover:scale-105">
+                <Play className="ml-0.5 size-5 fill-white" strokeWidth={1.5} />
+              </span>
+            </span>
+            <span aria-hidden="true" className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-2">
+              <span className="h-px w-10 bg-brand-gold" />
+              <span className="text-[10.5px] font-semibold tracking-[0.24em] text-white uppercase [text-shadow:0_1px_6px_rgba(0,0,0,0.45)]">Watch on Instagram</span>
+            </span>
+          </>
+        ) : null}
       </a>
 
       <div className="mt-3.5 flex flex-1 flex-col px-1">

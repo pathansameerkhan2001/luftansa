@@ -5,12 +5,18 @@
  *   - section text (CMS module "reels-section"; Hide/Show the whole section),
  *   - Reels (CMS list module "reels"): add, edit, order, activate/deactivate, delete.
  * Active = published; Inactive = deactivated (kept, not shown on the website).
- * A Reel is its title, caption, fragrance name, Instagram link and (optional)
- * linked product: the homepage shows a branded tile that opens it on Instagram.
+ * A Reel is its title, caption, fragrance name, Instagram link, (optional)
+ * linked product and (optional) thumbnail: the homepage shows the thumbnail,
+ * or a branded tile without one, opening the Reel on Instagram.
+ * Thumbnails come from the Media Library, which keeps files that are still in
+ * use from being deleted; removing or replacing a thumbnail only drops the
+ * reference, never the file.
  */
+import Image from "next/image";
 import { ArrowDown, ArrowUp, Clapperboard, Eye, EyeOff, Film, Pencil, Plus, Trash2, Type } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card, TextField } from "@/components/admin/cms/FormFields";
+import { FocalPointPicker, MediaField, useMediaLibrary, type MediaLibraryState } from "@/components/admin/cms/MediaPicker";
 import { InstagramGlyph } from "@/components/reels/InstagramGlyph";
 import { cmsApi, useCmsSingleton, useUnsavedChangesWarning, type CmsEntry } from "@/components/admin/cms/useCmsEntry";
 import {
@@ -19,6 +25,13 @@ import {
 import {
   MAX_REELS, REELS_MODULE, REELS_SECTION_DEFAULT, REELS_SECTION_MODULE, reelPayloadSchema, reelsSectionPayloadSchema, type ReelPayload,
 } from "@/lib/cms/modules/reels";
+import { CENTER_FOCAL, type FocalPoint } from "@/lib/cms/fields";
+
+/** Media Library folder for thumbnails uploaded from the Reel form (the same folder Reel posters used). */
+const THUMBNAIL_FOLDER = "general";
+
+/** Preview URL for a Media Library key (the library's URL when known, else the /media route). */
+const mediaUrl = (library: MediaLibraryState, key: string) => library.byKey.get(key)?.url ?? `/media/${key.split("/").map(encodeURIComponent).join("/")}`;
 
 type ProductOption = { id: string; name: string; status: string; productTypeId?: string };
 
@@ -123,10 +136,12 @@ interface ReelForm {
   fragranceName: string;
   instagramUrl: string;
   productId: string;
+  thumbnailKey: string;
+  thumbnailFocal: FocalPoint;
   active: boolean;
 }
 
-const EMPTY_FORM: ReelForm = { title: "", caption: "", fragranceName: "", instagramUrl: "", productId: "", active: true };
+const EMPTY_FORM: ReelForm = { title: "", caption: "", fragranceName: "", instagramUrl: "", productId: "", thumbnailKey: "", thumbnailFocal: CENTER_FOCAL, active: true };
 
 function toForm(entry: CmsEntry): ReelForm {
   // Older Reels may still carry a video/poster in storage: ignored here, dropped on the next save.
@@ -137,6 +152,8 @@ function toForm(entry: CmsEntry): ReelForm {
     fragranceName: d.fragranceName ?? "",
     instagramUrl: d.instagramUrl ?? "",
     productId: d.productId ?? "",
+    thumbnailKey: d.thumbnail?.key ?? "",
+    thumbnailFocal: d.thumbnail?.focal ?? CENTER_FOCAL,
     active: entry.status === "PUBLISHED",
   };
 }
@@ -148,26 +165,29 @@ function toPayload(f: ReelForm) {
     fragranceName: f.fragranceName,
     instagramUrl: f.instagramUrl,
     ...(f.productId ? { productId: f.productId } : {}),
+    ...(f.thumbnailKey ? { thumbnail: { key: f.thumbnailKey, focal: f.thumbnailFocal } } : {}),
   };
 }
 
-/** Field errors keyed like the form (title, caption, fragranceName, instagramUrl, productId). */
+/** Field errors keyed like the form (title, caption, fragranceName, instagramUrl, productId, thumbnail). */
 function formErrors(f: ReelForm): Record<string, string> {
   const parsed = reelPayloadSchema.safeParse(toPayload(f));
   if (parsed.success) return {};
   const out: Record<string, string> = {};
-  for (const issue of parsed.error.issues) out[issue.path.join(".")] ??= issue.message;
+  for (const issue of parsed.error.issues) out[issue.path[0] === "thumbnail" ? "thumbnail" : issue.path.join(".")] ??= issue.message;
   if (out.instagramUrl && !f.instagramUrl.trim()) out.instagramUrl = "Enter the Reel\u2019s Instagram link";
   return out;
 }
 
 function ReelEditor({
   entry,
+  library,
   products,
   onClose,
   onSaved,
 }: {
   entry: CmsEntry | null;
+  library: MediaLibraryState;
   products: ProductOption[];
   onClose: () => void;
   onSaved: (entry: CmsEntry, message: string) => void;
@@ -181,6 +201,7 @@ function ReelEditor({
   const errors = showErrors ? formErrors(form) : {};
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   useUnsavedChangesWarning(dirty);
+  const thumbnailAsset = form.thumbnailKey ? library.byKey.get(form.thumbnailKey) : undefined;
 
   const save = async () => {
     setError(null);
@@ -248,6 +269,31 @@ function ReelEditor({
             </select>
             <span className="mt-1 block text-[12px] text-brand-text/55">Adds a “Shop” link under the Reel while the product is visible on the website.</span>
           </label>
+          <MediaField
+            id="reel-thumbnail"
+            label="Thumbnail image"
+            kind="image"
+            folder={THUMBNAIL_FOLDER}
+            library={library}
+            value={form.thumbnailKey || undefined}
+            error={errors.thumbnail}
+            help="Optional cover for the Reel card. Vertical 9:16 works best (e.g. 1080×1920); JPEG, PNG or WebP. Without one, the branded Luftansa tile is shown."
+            onChange={(key) => set({ thumbnailKey: key ?? "", thumbnailFocal: key && key === form.thumbnailKey ? form.thumbnailFocal : CENTER_FOCAL })}
+          >
+            {form.thumbnailKey ? (
+              <>
+                <div className="flex items-start gap-3">
+                  <div className="relative aspect-[9/16] w-24 shrink-0 overflow-hidden rounded-xl bg-brand-cream ring-1 ring-brand-gold/30" data-thumbnail-preview>
+                    <Image src={thumbnailAsset?.url ?? mediaUrl(library, form.thumbnailKey)} alt="" fill sizes="96px" className="object-cover" style={{ objectPosition: `${form.thumbnailFocal.x}% ${form.thumbnailFocal.y}%` }} />
+                  </div>
+                  <p className="text-[12px] leading-snug text-brand-text/60">How the card crops it on the homepage (9:16). Move the focal point to keep the important part in view.</p>
+                </div>
+                {thumbnailAsset ? (
+                  <FocalPointPicker id="reel-thumbnail-focal" src={thumbnailAsset.url} label="Focal point (kept in view when the image is cropped)" value={form.thumbnailFocal} onChange={(thumbnailFocal) => set({ thumbnailFocal })} />
+                ) : null}
+              </>
+            ) : null}
+          </MediaField>
         </div>
       </div>
 
@@ -266,6 +312,7 @@ function ReelEditor({
 /* ------------------------------------------------------------------- list --- */
 
 export function ReelsManager() {
+  const library = useMediaLibrary();
   const { feedback, setFeedback, clear } = useFeedback();
   const [entries, setEntries] = useState<CmsEntry[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -358,11 +405,13 @@ export function ReelsManager() {
         }
       />
       <FeedbackBanner feedback={feedback} onDismiss={clear} />
+      {library.error ? <FeedbackBanner feedback={{ tone: "error", message: `Media Library: ${library.error}` }} onDismiss={() => void library.reload()} /> : null}
 
       {editing !== null ? (
         <ReelEditor
           key={editing === "new" ? "new" : editing.id}
           entry={editing === "new" ? null : editing}
+          library={library}
           products={products}
           onClose={() => setEditing(null)}
           onSaved={(item, message) => {
@@ -399,6 +448,9 @@ export function ReelsManager() {
                   <span className="w-6 text-center text-[13px] font-semibold text-brand-text/50 tabular-nums" aria-label={`Position ${i + 1}`}>{i + 1}</span>
                   <div aria-hidden="true" className="relative flex h-[72px] w-[41px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-cream ring-1 ring-brand-gold/30">
                     <InstagramGlyph className="size-4.5" />
+                    {d.thumbnail?.key ? (
+                      <Image src={mediaUrl(library, d.thumbnail.key)} alt="" fill sizes="41px" className="object-cover" style={d.thumbnail.focal ? { objectPosition: `${d.thumbnail.focal.x}% ${d.thumbnail.focal.y}%` } : undefined} />
+                    ) : null}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px] font-semibold text-brand-black">{d.title || "Untitled Reel"}</p>
@@ -441,6 +493,7 @@ export function ReelsManager() {
       >
         <p className="text-[13.5px]">
           “{(deleting?.draft as Partial<ReelPayload> | undefined)?.title}” will be removed from the homepage and from this list.
+          {(deleting?.draft as Partial<ReelPayload> | undefined)?.thumbnail ? " Its thumbnail stays in the Media Library (other pages may use it)." : null}
         </p>
       </ConfirmDialog>
     </div>

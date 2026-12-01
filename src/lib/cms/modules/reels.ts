@@ -6,15 +6,18 @@
  *   "reels"          list: one entry per Reel. Publishing = Active, Deactivate =
  *                    Inactive; order is the CMS display order.
  *
- * A Reel is text plus its Instagram link (and optionally a linked product): no
- * video or poster is stored. The homepage shows a branded tile that opens the
- * Reel on Instagram (no Instagram scripts or cookies on the site). Nothing is
+ * A Reel is text plus its Instagram link (and optionally a linked product and
+ * a custom thumbnail image): no video is stored. The homepage shows the
+ * thumbnail, or a branded tile without one, opening the Reel on Instagram (no
+ * Instagram scripts or cookies on the site). The thumbnail is a Media Library
+ * key, so the Media Library's "where used" check keeps it from being deleted
+ * while a Reel uses it; removing it from a Reel only drops the reference. Nothing is
  * hard-coded on the homepage: with no active Reels (or a deactivated section,
  * or a database problem) the section is hidden.
  */
 import { z } from "zod";
 import type { CmsModuleDefinition } from "../schemas";
-import { optionalTextSchema } from "../fields";
+import { CENTER_FOCAL, focalPointSchema, mediaKeySchema, optionalTextSchema, type FocalPoint } from "../fields";
 import { idSchema } from "@/lib/db/schemas";
 
 export const MAX_REELS = 24;
@@ -45,6 +48,15 @@ export function isInstagramProfileUrl(value: string): boolean {
 
 const reelUrlSchema = z.string().trim().max(300, "Instagram link must be 300 characters or fewer").refine(isInstagramReelUrl, "Use the Reel's Instagram link, for example https://www.instagram.com/reel/ABC123xyz/");
 
+/** Optional custom cover for the Reel card: a Media Library image and the part of it kept in view. */
+export const reelThumbnailSchema = z
+  .object({
+    key: mediaKeySchema("image"),
+    focal: focalPointSchema.default(CENTER_FOCAL),
+  })
+  .strict();
+export type ReelThumbnail = z.infer<typeof reelThumbnailSchema>;
+
 /**
  * Fields Reels had before the form was simplified (an uploaded or linked video
  * and a poster image). Stored Reels may still carry them: they are dropped when
@@ -70,6 +82,8 @@ export const reelPayloadSchema = z.preprocess(
       instagramUrl: reelUrlSchema,
       /** Optional linked product (its web address); a Shop link shows while the product is active. */
       productId: idSchema.optional(),
+      /** Optional custom cover image (Media Library key). Reels saved before it existed simply have none. */
+      thumbnail: reelThumbnailSchema.optional(),
     })
     .strict(),
 );
@@ -117,6 +131,8 @@ export interface ReelView {
   caption?: string;
   fragranceName?: string;
   instagramUrl: string;
+  /** Custom cover image; absent → the branded Luftansa tile. */
+  thumbnail?: { src: string; position: string };
   /** Present only when the linked product is active on the storefront. */
   product?: { href: string; name: string };
 }
@@ -133,6 +149,23 @@ interface PublishedLike<T> {
   items: readonly { id: string; payload: T }[];
 }
 
+const objectPosition = (f: FocalPoint) => `${f.x}% ${f.y}%`;
+
+/**
+ * A stored Reel as the homepage shows it. A thumbnail that is no longer valid
+ * (e.g. its key left the allowed media folders) is dropped so the Reel still
+ * shows with the branded tile, instead of the whole Reel disappearing.
+ */
+function parseReelForDisplay(payload: unknown): ReelPayload | null {
+  const parsed = reelPayloadSchema.safeParse(payload);
+  if (parsed.success) return parsed.data;
+  if (!payload || typeof payload !== "object" || !("thumbnail" in payload)) return null;
+  const rest: Record<string, unknown> = { ...(payload as Record<string, unknown>) };
+  delete rest.thumbnail;
+  const retry = reelPayloadSchema.safeParse(rest);
+  return retry.success ? retry.data : null;
+}
+
 /**
  * What the homepage shows (pure). null = hide the section:
  * - the section was deactivated (published once, now inactive),
@@ -143,6 +176,8 @@ export function resolveReelsSection(
   section: PublishedLike<unknown>,
   reels: PublishedLike<unknown>,
   activeProducts: ReadonlyMap<string, { href: string; name: string }>,
+  /** Resolves a Media Library key to its URL (getAssetUrl on the server). */
+  toUrl: (key: string) => string,
 ): ReelsSectionView | null {
   // Section record: published → use it; never published → defaults; deactivated → hidden.
   let sectionPayload: ReelsSectionPayload = REELS_SECTION_DEFAULT;
@@ -155,15 +190,15 @@ export function resolveReelsSection(
 
   const views: ReelView[] = [];
   for (const item of reels.items) {
-    const parsed = reelPayloadSchema.safeParse(item.payload);
-    if (!parsed.success) continue;
-    const r = parsed.data;
+    const r = parseReelForDisplay(item.payload);
+    if (!r) continue;
     views.push({
       id: item.id,
       title: r.title,
       caption: r.caption,
       fragranceName: r.fragranceName,
       instagramUrl: r.instagramUrl.trim(),
+      thumbnail: r.thumbnail ? { src: toUrl(r.thumbnail.key), position: objectPosition(r.thumbnail.focal) } : undefined,
       product: r.productId ? activeProducts.get(r.productId) : undefined,
     });
   }

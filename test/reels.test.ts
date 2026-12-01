@@ -8,7 +8,7 @@ import {
 } from "@/lib/cms/modules/reels";
 import { CMS_MODULES, getCmsModule } from "@/lib/cms/registry";
 import { resolvePublished } from "@/lib/cms/published";
-import { createEntry, deleteEntry, listEntries, publishEntry, reorderEntries, unpublishEntry } from "@/lib/cms/service";
+import { createEntry, deleteEntry, listEntries, publishEntry, reorderEntries, saveDraft, unpublishEntry } from "@/lib/cms/service";
 import { AuditService } from "@/lib/db/audit";
 import { Repository, ValidationError } from "@/lib/db/repository";
 import { findUsage } from "@/lib/media/library";
@@ -27,6 +27,8 @@ const reel = (title: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 const NO_PRODUCTS = new Map<string, { href: string; name: string }>();
+const toUrl = (key: string) => `/media/${key}`;
+const THUMB = "general/2026-12/black-velvet-cover.webp";
 
 console.log("1. Link validation...");
 {
@@ -61,6 +63,22 @@ console.log("2. Reel content validation...");
     ["unknown fields refused", { rating: 5 }],
   ];
   for (const [label, patch] of invalid) assert.ok(!reelPayloadSchema.safeParse(reel("T", patch)).success, label);
+  // Optional thumbnail: a Media Library image key; focal point defaults to the centre.
+  assert.deepEqual(reelPayloadSchema.parse(reel("T", { thumbnail: { key: THUMB } })).thumbnail, { key: THUMB, focal: { x: 50, y: 50 } }, "thumbnail with default focal");
+  assert.deepEqual(reelPayloadSchema.parse(reel("T", { thumbnail: { key: THUMB, focal: { x: 30, y: 20 } } })).thumbnail, { key: THUMB, focal: { x: 30, y: 20 } });
+  assert.ok(!("thumbnail" in reelPayloadSchema.parse(reel("T"))), "thumbnail optional");
+  const badThumbs: [string, unknown][] = [
+    ["key required", { key: "" }],
+    ["image only (no video)", { key: "videos/2026-11/clip.mp4" }],
+    ["image only (no svg/gif)", { key: "general/2026-12/x.svg" }],
+    ["allowed media folders only", { key: "secrets/2026-12/x.jpg" }],
+    ["no path traversal", { key: "general/../secrets/x.jpg" }],
+    ["no external URL", { key: "https://evil.example/x.jpg" }],
+    ["focal within 0–100", { key: THUMB, focal: { x: 120, y: 0 } }],
+    ["no raw image data", { key: THUMB, data: "iVBORw0KGgo=" }],
+    ["not a bare string", "data:image/png;base64,iVBORw0KGgo="],
+  ];
+  for (const [label, thumbnail] of badThumbs) assert.ok(!reelPayloadSchema.safeParse(reel("T", { thumbnail })).success, `thumbnail: ${label}`);
   // Reels saved before the simplification (with a video and poster) stay valid; those fields are dropped.
   const legacy = reelPayloadSchema.parse(reel("Old", LEGACY_MEDIA));
   assert.ok(!("video" in legacy) && !("poster" in legacy), "legacy video/poster dropped");
@@ -68,7 +86,7 @@ console.log("2. Reel content validation...");
   const noProfile = reelsSectionPayloadSchema.parse({ heading: "Moments", instagramProfileUrl: "" });
   assert.deepEqual([noProfile.heading, noProfile.instagramProfileUrl], ["Moments", undefined], "empty profile link is 'not set'");
   assert.ok(!reelsSectionPayloadSchema.safeParse({ heading: "", subtitle: "x" }).success, "heading required");
-  console.log("   ✓ five fields only: required title/link, lengths, Instagram link, optional product; legacy video/poster dropped");
+  console.log("   ✓ required title/link, lengths, Instagram link, optional product and thumbnail (image key only); legacy video/poster dropped");
 }
 
 console.log("3. What the homepage shows...");
@@ -77,23 +95,34 @@ console.log("3. What the homepage shows...");
   const fallbackSection = { source: "fallback" as const, items: [{ id: "default-0", payload: REELS_SECTION_DEFAULT }] };
   const reels = published([{ id: "r1", payload: reel("First", LEGACY_MEDIA) }, { id: "r2", payload: reel("Second", { productId: "black-velvet" }) }]);
 
-  const view = resolveReelsSection(fallbackSection, reels, new Map([["black-velvet", { href: "/products/black-velvet", name: "Black Velvet" }]]))!;
+  const view = resolveReelsSection(fallbackSection, reels, new Map([["black-velvet", { href: "/products/black-velvet", name: "Black Velvet" }]]), toUrl)!;
   assert.equal(view.heading, REELS_SECTION_DEFAULT.heading, "default text until the admin saves the section");
   assert.deepEqual(view.reels.map((r) => r.id), ["r1", "r2"], "CMS order kept; an older Reel with video/poster still shows");
-  assert.deepEqual(view.reels[0], { id: "r1", title: "First", caption: "A warm evening trail.", fragranceName: "Black Velvet", instagramUrl: "https://www.instagram.com/reel/C1a2B3c4D5e/", product: undefined }, "only the five fields reach the homepage");
+  assert.deepEqual(view.reels[0], { id: "r1", title: "First", caption: "A warm evening trail.", fragranceName: "Black Velvet", instagramUrl: "https://www.instagram.com/reel/C1a2B3c4D5e/", thumbnail: undefined, product: undefined }, "older Reels: no thumbnail, branded tile");
   assert.deepEqual(view.reels[1].product, { href: "/products/black-velvet", name: "Black Velvet" }, "linked active product: Shop link");
-  assert.equal(resolveReelsSection(fallbackSection, reels, NO_PRODUCTS)!.reels[1].product, undefined, "hidden/missing product: no Shop link");
+  assert.equal(resolveReelsSection(fallbackSection, reels, NO_PRODUCTS, toUrl)!.reels[1].product, undefined, "hidden/missing product: no Shop link");
 
-  const custom = resolveReelsSection(published([{ id: "main", payload: { heading: "The Fragrance Edit", subtitle: "Watch.", instagramProfileUrl: "https://www.instagram.com/luftansa/" } }]), reels, NO_PRODUCTS)!;
+  // Custom thumbnail: resolved to its media URL with the focal point as object-position.
+  const withThumb = resolveReelsSection(fallbackSection, published([
+    { id: "t1", payload: reel("Covered", { thumbnail: { key: THUMB, focal: { x: 40, y: 25 } } }) },
+    { id: "t2", payload: reel("Plain") },
+    { id: "t3", payload: reel("Broken cover", { thumbnail: { key: "secrets/x.jpg" } }) },
+  ]), NO_PRODUCTS, toUrl)!;
+  assert.deepEqual(withThumb.reels[0].thumbnail, { src: `/media/${THUMB}`, position: "40% 25%" }, "thumbnail shown");
+  assert.equal(withThumb.reels[1].thumbnail, undefined, "no thumbnail → branded tile");
+  assert.deepEqual([withThumb.reels[2].id, withThumb.reels[2].thumbnail], ["t3", undefined], "an invalid stored thumbnail falls back to the tile; the Reel stays");
+  assert.equal(withThumb.reels[0].instagramUrl, "https://www.instagram.com/reel/C1a2B3c4D5e/", "card still opens the Instagram Reel");
+
+  const custom = resolveReelsSection(published([{ id: "main", payload: { heading: "The Fragrance Edit", subtitle: "Watch.", instagramProfileUrl: "https://www.instagram.com/luftansa/" } }]), reels, NO_PRODUCTS, toUrl)!;
   assert.deepEqual([custom.heading, custom.subtitle, custom.instagramProfileUrl], ["The Fragrance Edit", "Watch.", "https://www.instagram.com/luftansa/"]);
 
-  assert.equal(resolveReelsSection(published([]), reels, NO_PRODUCTS), null, "section deactivated → hidden");
-  assert.equal(resolveReelsSection(fallbackSection, published([]), NO_PRODUCTS), null, "no active Reels → hidden");
-  assert.equal(resolveReelsSection(fallbackSection, { source: "fallback", items: [] }, NO_PRODUCTS), null, "database unavailable → hidden");
-  const broken = resolveReelsSection(fallbackSection, published([{ id: "bad", payload: { title: "x" } }, { id: "ok", payload: reel("Fine") }]), NO_PRODUCTS)!;
+  assert.equal(resolveReelsSection(published([]), reels, NO_PRODUCTS, toUrl), null, "section deactivated → hidden");
+  assert.equal(resolveReelsSection(fallbackSection, published([]), NO_PRODUCTS, toUrl), null, "no active Reels → hidden");
+  assert.equal(resolveReelsSection(fallbackSection, { source: "fallback", items: [] }, NO_PRODUCTS, toUrl), null, "database unavailable → hidden");
+  const broken = resolveReelsSection(fallbackSection, published([{ id: "bad", payload: { title: "x" } }, { id: "ok", payload: reel("Fine") }]), NO_PRODUCTS, toUrl)!;
   assert.deepEqual(broken.reels.map((r) => r.id), ["ok"], "invalid stored Reel skipped, never rendered broken");
-  assert.equal(resolveReelsSection(fallbackSection, published([{ id: "bad", payload: {} }]), NO_PRODUCTS), null, "only invalid Reels → hidden");
-  console.log("   ✓ default text, order, legacy Reels, five fields only, Shop link only when active; hidden when off, empty or failing");
+  assert.equal(resolveReelsSection(fallbackSection, published([{ id: "bad", payload: {} }]), NO_PRODUCTS, toUrl), null, "only invalid Reels → hidden");
+  console.log("   ✓ default text, order, legacy Reels, thumbnail or branded tile, Shop link only when active; hidden when off, empty or failing");
 }
 
 console.log("4. CMS workflow (create, activate, deactivate, order, delete)...");
@@ -133,6 +162,25 @@ await (async () => {
   const legacyNow = (await listEntries(repo, REELS_MODULE)).find((e) => e.id === legacy.id)!;
   await deleteEntry(ctx, REELS_MODULE, legacy.id, legacyNow.version);
 
+  // Thumbnail: stored as a key only; the Media Library reports it as used (so it cannot be deleted)
+  // while a Reel references it. Replacing or removing it only drops the reference; deleting the Reel
+  // never deletes the file.
+  const OTHER = "general/2026-12/other-cover.jpg";
+  let covered = await createEntry(ctx, REELS_MODULE, { draft: reel("Covered", { thumbnail: { key: THUMB } }) });
+  assert.deepEqual(covered.draft.thumbnail, { key: THUMB, focal: { x: 50, y: 50 } }, "key + focal stored, no binary");
+  assert.equal((await findUsage(repo, THUMB, CMS_MODULES)).length, 1, "thumbnail in use by the Reel");
+  covered = await publishEntry(ctx, REELS_MODULE, covered.id, covered.version);
+  covered = await saveDraft(ctx, REELS_MODULE, covered.id, reel("Covered", { thumbnail: { key: OTHER } }), covered.version);
+  assert.deepEqual((await findUsage(repo, THUMB, CMS_MODULES)).map((u) => u.field), ["Published content"], "replaced in the draft: old image still protected while published");
+  covered = await publishEntry(ctx, REELS_MODULE, covered.id, covered.version);
+  assert.deepEqual(await findUsage(repo, THUMB, CMS_MODULES), [], "after publishing the replacement the old image is free");
+  assert.equal((await findUsage(repo, OTHER, CMS_MODULES)).length, 1, "new image protected");
+  covered = await saveDraft(ctx, REELS_MODULE, covered.id, reel("Covered"), covered.version);
+  covered = await publishEntry(ctx, REELS_MODULE, covered.id, covered.version);
+  assert.ok(!("thumbnail" in covered.draft) && !("thumbnail" in (covered.published ?? {})), "thumbnail removed");
+  assert.deepEqual(await findUsage(repo, OTHER, CMS_MODULES), [], "removed thumbnail no longer reported as used");
+  await deleteEntry(ctx, REELS_MODULE, covered.id, covered.version);
+
   const current = (await listEntries(repo, REELS_MODULE)).find((e) => e.id === a.id)!;
   await deleteEntry(ctx, REELS_MODULE, a.id, current.version);
   assert.deepEqual((await listEntries(repo, REELS_MODULE)).map((e) => e.id), [b.id], "deleted");
@@ -144,12 +192,12 @@ await (async () => {
   await unpublishEntry(ctx, REELS_SECTION_MODULE, s.id, sp.version);
   const sectionAfter = resolvePublished(await listEntries(repo, REELS_SECTION_MODULE), [REELS_SECTION_DEFAULT], new Date());
   const reelsAfter = resolvePublished(await listEntries(repo, REELS_MODULE), [], new Date());
-  assert.equal(resolveReelsSection(sectionAfter, reelsAfter, NO_PRODUCTS), null, "hidden section stays hidden even with active Reels");
+  assert.equal(resolveReelsSection(sectionAfter, reelsAfter, NO_PRODUCTS, toUrl), null, "hidden section stays hidden even with active Reels");
 
   // Limit.
   for (let i = (await listEntries(repo, REELS_MODULE)).length; i < MAX_REELS; i++) await createEntry(ctx, REELS_MODULE, { draft: reel(`R${i}`) });
   await assert.rejects(() => createEntry(ctx, REELS_MODULE, { draft: reel("One too many") }), (e: unknown) => e instanceof ValidationError, `at most ${MAX_REELS}`);
-  console.log("   ✓ create/validate, activate/deactivate, reorder, delete, legacy media dropped, section hide, 24-Reel limit");
+  console.log("   ✓ create/validate, activate/deactivate, reorder, delete, thumbnail kept as a protected key (replace/remove free it), legacy media dropped, section hide, 24-Reel limit");
 })();
 
 console.log("--- Instagram Reels tests passed ---");

@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/motion/Reveal";
+import { getAssetUrl } from "@/lib/assets";
 import { loadPublished } from "@/lib/cms/loader";
 import { REELS_MODULE, REELS_SECTION_DEFAULT, REELS_SECTION_MODULE, resolveReelsSection, type ReelsSectionView } from "@/lib/cms/modules/reels";
 import { productHref } from "@/lib/routes";
@@ -18,7 +19,7 @@ async function loadReelsSection(): Promise<ReelsSectionView | null> {
       const href = productHref(p.slug);
       return href ? [[p.slug, { href, name: p.displayName }] as const] : [];
     }));
-    return resolveReelsSection(section, reels, active);
+    return resolveReelsSection(section, reels, active, getAssetUrl);
   } catch (e) {
     console.error("[reels] section could not be loaded; hidden:", (e as Error).message);
     return null;
