@@ -30,7 +30,7 @@ export function CollectionProductCard({ card, imageRatio, badgePosition }: { car
     <article className="group/card relative flex h-full flex-col" data-collection-card={card.slug}>
       <div
         data-carousel-media
-        className={`relative ${RATIO[imageRatio]} overflow-hidden rounded-[20px] bg-[radial-gradient(120%_85%_at_50%_38%,#ffffff_0%,var(--brand-ivory)_45%,#efe4cf_100%)] shadow-[0_14px_30px_-18px_rgba(60,40,15,0.45)] sm:rounded-[22px]`}
+        className={`relative ${RATIO[imageRatio]} overflow-hidden rounded-[20px] bg-[radial-gradient(120%_85%_at_50%_38%,#ffffff_0%,var(--brand-ivory)_45%,#efe4cf_100%)] shadow-[0_14px_30px_-18px_rgba(60,40,15,0.45)] transition-shadow duration-500 ease-luxe group-hover/card:shadow-[0_22px_40px_-20px_rgba(60,40,15,0.5)] sm:rounded-[22px]`}
       >
         {image ? (
           <ProductPhoto
@@ -39,7 +39,7 @@ export function CollectionProductCard({ card, imageRatio, badgePosition }: { car
             sizes="(min-width: 1280px) 22vw, (min-width: 640px) 45vw, 82vw"
             preset="card"
             objectPosition={image.objectPosition}
-            imageClassName="transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:scale-[1.035] motion-reduce:transition-none motion-reduce:group-hover/card:scale-100"
+            imageClassName="transition-[transform,opacity,translate,scale] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:scale-[1.035] motion-reduce:transition-none motion-reduce:group-hover/card:scale-100"
           />
         ) : (
           <div aria-hidden="true" className="absolute inset-0" data-card-placeholder>
@@ -113,7 +113,7 @@ export function CollectionProductCard({ card, imageRatio, badgePosition }: { car
         <div className="mt-auto pt-4">
           <Link
             href={href}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-black px-4 text-[15px] font-semibold text-white transition-colors duration-300 after:absolute after:inset-0 after:content-[''] hover:bg-[#3a3631] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold group-hover/card:bg-[#3a3631] motion-reduce:transition-none sm:min-h-12 sm:text-[16px]"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-black px-4 text-[15px] font-semibold text-white transition-[background-color,scale] duration-300 active:scale-[0.985] motion-reduce:active:scale-100 after:absolute after:inset-0 after:content-[''] hover:bg-[#3a3631] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold group-hover/card:bg-[#3a3631] motion-reduce:transition-none sm:min-h-12 sm:text-[16px]"
             data-card-link
           >
             View Details<span className="sr-only">: {title}</span>

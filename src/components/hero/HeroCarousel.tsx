@@ -103,7 +103,7 @@ export function HeroCarousel({ slides }: { slides: ResolvedHeroSlide[] }) {
                 {/* Text column */}
                 <div className="mx-auto flex w-full max-w-7xl px-5 sm:px-8 lg:min-h-[560px] lg:items-center xl:min-h-[600px]">
                   <div
-                    className={`w-full py-10 sm:py-14 lg:w-[48%] lg:py-20 lg:pr-12 xl:pr-16 transition-[opacity,transform] duration-[900ms] ease-out motion-reduce:transition-none ${
+                    className={`w-full py-10 sm:py-14 lg:w-[48%] lg:py-20 lg:pr-12 xl:pr-16 transition-[opacity,transform,translate,scale] duration-[900ms] ease-out motion-reduce:transition-none ${
                       isActive ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
                     }`}
                   >

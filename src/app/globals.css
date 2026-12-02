@@ -24,6 +24,44 @@
   --font-mono: var(--font-geist-mono);
   --font-serif: var(--font-cormorant), "Times New Roman", Georgia, serif;
 
+  /*
+   * Luftansa motion language (see src/components/motion/): slow, soft, organic.
+   * One easing family everywhere: "luxe" decelerates like silk settling;
+   * "drift" is the symmetric ease for gentle loops (hover, sway).
+   */
+  --ease-luxe: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-drift: cubic-bezier(0.45, 0.05, 0.35, 1);
+
+  --animate-dropdown-in: dropdown-in 260ms var(--ease-luxe);
+  --animate-panel-in: panel-in 320ms var(--ease-luxe);
+  --animate-dialog-in: dialog-in 420ms var(--ease-luxe);
+  /* A changed value (price, total) settles in: remount the element with a new key to replay it. */
+  --animate-value-in: value-in 420ms var(--ease-luxe);
+  @keyframes value-in {
+    from {
+      opacity: 0.25;
+      transform: translate3d(0, 4px, 0);
+    }
+  }
+  @keyframes dropdown-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -6px, 0);
+    }
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -4px, 0);
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: scale(0.985);
+    }
+  }
+
   /* Announcement ticker: track = two identical halves, so -50% loops seamlessly. */
   --animate-marquee: marquee 90s linear infinite;
   @keyframes marquee {
@@ -45,4 +83,100 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* ------------------------------------------------------------------------
+ * Hero: cinematic entrance (compositor-only: transform + opacity).
+ *
+ * The photograph is painted at once (never hidden, so LCP is not delayed)
+ * and settles from a slightly closer framing while a soft ivory light lifts
+ * off it, then a single warm sheen passes. While the brand intro covers the
+ * homepage (<html data-intro="play">) the entrance waits, paused, and starts
+ * as the intro leaves, so the visitor sees it rather than the intro hiding it.
+ * ---------------------------------------------------------------------- */
+.hero-cinematic {
+  animation: hero-settle 2.2s var(--ease-luxe) both;
+}
+.hero-light {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(105deg, transparent 30%, rgb(255 247 228 / 0.28) 48%, transparent 66%) no-repeat,
+    rgb(255 253 248 / 0.55);
+  background-size: 260% 100%, auto;
+  animation:
+    hero-light-lift 1.6s var(--ease-drift) 0.05s both,
+    hero-sheen 2.6s var(--ease-drift) 0.7s both;
+}
+.hero-rise {
+  animation: hero-rise 1.1s var(--ease-luxe) both;
+  animation-delay: var(--hero-delay, 0.5s);
+}
+/*
+ * Under the intro nothing can be left hidden, however late JavaScript removes
+ * the attribute: the veil is not shown at all (display returns afterwards and
+ * restarts its animation), text is simply visible, and only the image's
+ * settle waits (paused, it is the same composition 4.5% closer).
+ */
+html[data-intro="play"] .hero-cinematic {
+  animation-play-state: paused;
+}
+html[data-intro="play"] .hero-light {
+  display: none;
+}
+html[data-intro="play"] .hero-rise {
+  animation: none;
+}
+@keyframes hero-settle {
+  from {
+    transform: scale(1.045);
+  }
+}
+@keyframes hero-light-lift {
+  to {
+    background-color: rgb(255 253 248 / 0);
+  }
+}
+@keyframes hero-sheen {
+  from {
+    background-position: 130% 0, 0 0;
+  }
+  to {
+    background-position: -40% 0, 0 0;
+    opacity: 0;
+  }
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+}
+@media (max-width: 639px) {
+  /* Phones: a lighter settle (less to paint, no sheen). */
+  .hero-cinematic {
+    animation-duration: 1.6s;
+    animation-name: hero-settle-soft;
+  }
+  .hero-light {
+    animation: hero-light-lift 1.2s var(--ease-drift) both;
+  }
+  @keyframes hero-settle-soft {
+    from {
+      transform: scale(1.025);
+    }
+  }
+}
+
+/* Every decorative or entrance animation above is dropped for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-cinematic,
+  .hero-rise {
+    animation: none;
+  }
+  .hero-light {
+    display: none;
+  }
 }

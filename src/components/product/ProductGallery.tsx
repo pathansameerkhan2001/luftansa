@@ -194,7 +194,7 @@ export function ProductGallery({ name, images }: Pick<ProductDetailData, "name" 
               aria-label={`Show photo ${i + 1} of ${count}`}
               aria-current={i === active ? "true" : undefined}
               onClick={() => goTo(i)}
-              className={`relative aspect-square w-[68px] shrink-0 overflow-hidden rounded-xl bg-white transition-[box-shadow,opacity] sm:w-20 lg:w-full ${FOCUS} ${
+              className={`relative aspect-square w-[68px] shrink-0 overflow-hidden rounded-xl bg-white transition-[box-shadow,opacity] duration-300 ease-luxe sm:w-20 lg:w-full ${FOCUS} ${
                 i === active ? "ring-2 ring-brand-black" : "opacity-80 ring-1 ring-brand-gold/30 hover:opacity-100 hover:ring-brand-gold"
               }`}
             >
@@ -270,7 +270,7 @@ function ZoomViewer({
         if (count > 1 && e.key === "ArrowRight") step(1);
         if (count > 1 && e.key === "ArrowLeft") step(-1);
       }}
-      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-brand-ivory p-0 backdrop:bg-brand-black/60"
+      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-brand-ivory p-0 backdrop:bg-brand-black/60 motion-safe:animate-dialog-in"
     >
       <div className="relative h-full w-full">
         <div
@@ -291,7 +291,7 @@ function ZoomViewer({
             alt={img.alt}
             fill
             sizes="100vw"
-            className="object-contain p-4 transition-transform duration-200 ease-out select-none sm:p-12"
+            className="object-contain p-4 transition-transform duration-200 ease-out select-none motion-safe:animate-value-in sm:p-12"
             draggable={false}
             style={{ transform: zoom ? "scale(2.2)" : undefined, transformOrigin: zoom ? `${zoom.x}% ${zoom.y}%` : undefined }}
           />

@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import type { ReactNode } from "react";
+import { Reveal } from "@/components/motion/Reveal";
+import { REVEAL_CHILD, REVEAL_LINE, staggerDelay } from "@/components/motion/reveal-classes";
 import { InstagramGlyph } from "@/components/reels/InstagramGlyph";
 import { CONTACT, mailHref, SOCIAL_LINKS, STORE_NAME, telHref, whatsappHref } from "@/data/store";
 import { BRAND_ASSETS, getAssetUrl } from "@/lib/assets";
@@ -87,7 +89,7 @@ function LinkColumn({ title, links }: { title: string; links: FooterLink[] }) {
         {links.map((l) => (
           <li key={l.label}>
             {/* 40px rows: comfortable touch targets without looking spaced out. */}
-            <Link href={l.href} className={`inline-flex min-h-10 items-center ${LINK}`}>
+            <Link href={l.href} className={`inline-flex min-h-10 items-center transition-[color,translate] duration-300 hover:translate-x-0.5 motion-reduce:hover:translate-x-0 ${LINK}`}>
               {l.label}
             </Link>
           </li>
@@ -101,7 +103,7 @@ function FooterHeading({ children }: { children: ReactNode }) {
   return (
     <h2 className="text-[15px] font-semibold tracking-[0.02em] text-brand-black">
       {children}
-      <span aria-hidden="true" className="mt-2 block h-px w-8 bg-brand-gold" />
+      <span aria-hidden="true" className={`mt-2 block h-px w-8 origin-left bg-brand-gold ${REVEAL_LINE}`} />
     </h2>
   );
 }
@@ -143,7 +145,7 @@ function SocialLinks() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${i.label} (opens in a new tab)`}
-            className="inline-flex size-10 items-center justify-center rounded-full bg-brand-cream text-brand-black ring-1 ring-brand-gold/35 transition-colors hover:bg-brand-gold hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+            className="inline-flex size-10 items-center justify-center rounded-full bg-brand-cream text-brand-black ring-1 ring-brand-gold/35 transition-[background-color,color,translate] duration-300 hover:-translate-y-0.5 hover:bg-brand-gold hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold motion-reduce:hover:translate-y-0"
           >
             {i.icon}
           </a>
@@ -161,8 +163,8 @@ export async function SiteFooter() {
 
   return (
     <footer className="border-t border-brand-gold/25 bg-white text-brand-black">
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 pt-14 pb-10 sm:grid-cols-2 sm:px-8 sm:pt-16 lg:grid-cols-[1.5fr_1fr_1fr_0.9fr] lg:gap-12">
-        <div id="footer-contact" className="col-span-2 scroll-mt-6 lg:col-span-1">
+      <Reveal self={false} className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 pt-14 pb-10 sm:grid-cols-2 sm:px-8 sm:pt-16 lg:grid-cols-[1.5fr_1fr_1fr_0.9fr] lg:gap-12">
+        <div id="footer-contact" className={`col-span-2 scroll-mt-6 lg:col-span-1 ${REVEAL_CHILD}`}>
           <FooterLogo />
           <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-brand-text/75">
             Luftansa Fragrance Craft Hub brings together distinctive scents and thoughtful craftsmanship, created for every
@@ -197,17 +199,21 @@ export async function SiteFooter() {
           </address>
         </div>
 
-        <LinkColumn title="Explore" links={explore} />
-        <LinkColumn title="Customer Service" links={service} />
+        <div className={REVEAL_CHILD} style={staggerDelay(1, 110)}>
+          <LinkColumn title="Explore" links={explore} />
+        </div>
+        <div className={REVEAL_CHILD} style={staggerDelay(2, 110)}>
+          <LinkColumn title="Customer Service" links={service} />
+        </div>
 
-        <div className="col-span-2 sm:col-span-1">
+        <div className={`col-span-2 sm:col-span-1 ${REVEAL_CHILD}`} style={staggerDelay(3, 110)}>
           <FooterHeading>Follow Us</FooterHeading>
           <SocialLinks />
           <a href={whatsappHref()} target="_blank" rel="noopener noreferrer" className={`mt-4 inline-block ${LINK}`}>
             Chat with us on WhatsApp
           </a>
         </div>
-      </div>
+      </Reveal>
 
       <div className="border-t border-brand-gold/20">
         <p className="mx-auto max-w-7xl px-4 py-5 text-center text-[12.5px] text-brand-text/60 sm:px-8">

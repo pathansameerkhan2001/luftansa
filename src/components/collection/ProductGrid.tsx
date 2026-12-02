@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { Reveal } from "@/components/motion/Reveal";
 import { PerfumeBottleIcon } from "@/components/benefits/BenefitsStrip";
 import { RollOnBottleIcon } from "./icons";
 import { ProductCard, type ProductCardData } from "./ProductCard";
@@ -11,10 +12,13 @@ export const LISTING_IMAGE_SIZES = "(min-width: 1280px) 290px, (min-width: 1024p
 export function ProductGrid({ products, label }: { products: readonly ProductCardData[]; label: string }) {
   return (
     <ul className="mt-10 grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 sm:mt-12 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4" aria-label={label}>
-      {products.map((p) => (
-        <li key={p.slug} data-listing-product={p.slug}>
-          <ProductCard product={p} imageSizes={LISTING_IMAGE_SIZES} />
-        </li>
+      {/* Cards below the fold rise in as they arrive, staggered across a row (at most 4 steps). */}
+      {products.map((p, i) => (
+        <Reveal as="li" key={p.slug} delayMs={(i % 4) * 90}>
+          <div data-listing-product={p.slug} className="h-full">
+            <ProductCard product={p} imageSizes={LISTING_IMAGE_SIZES} />
+          </div>
+        </Reveal>
       ))}
     </ul>
   );

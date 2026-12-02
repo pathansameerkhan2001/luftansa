@@ -78,7 +78,7 @@ export function ProductCarousel({ label, children }: ProductCarouselProps) {
 
   const scrollable = pages > 1;
   const arrowClass =
-    "absolute z-10 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-brand-gold/40 bg-white text-brand-black shadow-[0_8px_20px_-8px_rgba(23,23,23,0.35)] transition-[opacity,background-color,transform] duration-200 hover:bg-brand-ivory active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none sm:size-12";
+    "absolute z-10 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-brand-gold/40 bg-white text-brand-black shadow-[0_8px_20px_-8px_rgba(23,23,23,0.35)] transition-[opacity,background-color,transform,translate,scale] duration-200 hover:bg-brand-ivory active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none sm:size-12";
   const arrowStyle = { top: arrowTop ?? "38%" };
 
   return (

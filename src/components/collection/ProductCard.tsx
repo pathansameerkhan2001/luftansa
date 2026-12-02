@@ -45,7 +45,7 @@ export function ProductCard({
 
   return (
     <article
-      className={`group relative flex h-full flex-col rounded-[22px] bg-white/85 p-2.5 shadow-[0_1px_2px_rgba(23,23,23,0.04),0_14px_30px_-14px_rgba(23,23,23,0.18)] ring-1 ring-brand-gold/15 transition-[box-shadow,transform] duration-300 sm:p-3 ${
+      className={`group relative flex h-full flex-col rounded-[22px] bg-white/85 p-2.5 shadow-[0_1px_2px_rgba(23,23,23,0.04),0_14px_30px_-14px_rgba(23,23,23,0.18)] ring-1 ring-brand-gold/15 transition-[box-shadow,transform,translate,scale] duration-500 ease-luxe sm:p-3 ${
         href
           ? "hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgba(23,23,23,0.05),0_22px_40px_-18px_rgba(60,45,20,0.32)] hover:ring-brand-gold/40 motion-reduce:hover:translate-y-0 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand-gold"
           : ""
@@ -64,7 +64,7 @@ export function ProductCard({
             sizes={imageSizes}
             preset="card"
             objectPosition={image.objectPosition}
-            imageClassName="transition-[transform,opacity] duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+            imageClassName="transition-[transform,opacity,translate,scale] duration-700 ease-luxe group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
         ) : (
           <div aria-hidden="true" className="absolute inset-0">
@@ -115,10 +115,10 @@ export function ProductCard({
           {href ? (
             <span
               aria-hidden="true"
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-brand-black px-4 text-[13px] font-medium tracking-[0.02em] text-brand-black transition-colors duration-200 group-hover:bg-brand-black group-hover:text-white"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-brand-black px-4 text-[13px] font-medium tracking-[0.02em] text-brand-black transition-colors duration-300 group-hover:bg-brand-black group-hover:text-white"
             >
               View Details
-              <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={1.75} />
+              <ArrowRight className="size-4 transition-transform duration-300 ease-luxe group-hover:translate-x-1 motion-reduce:transition-none" strokeWidth={1.75} />
             </span>
           ) : null}
         </div>

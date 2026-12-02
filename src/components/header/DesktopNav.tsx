@@ -8,7 +8,7 @@ import { isActiveItem, isActivePath, type NavItem, type NavLink } from "./nav-co
 
 const ITEM_CLASS = [
   "relative inline-flex items-center gap-1.5 py-1 text-[12px] font-medium uppercase tracking-[0.18em] text-brand-black transition-colors duration-200",
-  "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-center after:bg-brand-gold after:transition-transform after:duration-300 motion-reduce:after:transition-none",
+  "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-center after:bg-brand-gold after:transition-transform after:duration-500 after:ease-luxe motion-reduce:after:transition-none",
   "hover:text-brand-black focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-brand-gold",
 ].join(" ");
 
@@ -128,7 +128,7 @@ function NavDropdown({ label, items, pathname }: { label: string; items: readonl
         className={`${ITEM_CLASS} ${underline(active || open)}`}
       >
         {label}
-        <ChevronDown aria-hidden="true" className={`size-3.5 text-brand-gold transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} strokeWidth={1.75} />
+        <ChevronDown aria-hidden="true" className={`size-3.5 text-brand-gold transition-transform duration-300 ease-luxe motion-reduce:transition-none ${open ? "rotate-180" : ""}`} strokeWidth={1.75} />
       </button>
 
       {/* pt-4 is a hover bridge between the button and the panel. */}
@@ -137,7 +137,7 @@ function NavDropdown({ label, items, pathname }: { label: string; items: readonl
           id={panelId}
           aria-label={label}
           onKeyDown={onPanelKey}
-          className="min-w-[240px] border border-brand-gold/30 bg-brand-ivory py-2 shadow-[0_12px_32px_-12px_rgba(22,21,19,0.25)]"
+          className="min-w-[240px] border border-brand-gold/30 bg-brand-ivory py-2 shadow-[0_12px_32px_-12px_rgba(22,21,19,0.25)] motion-safe:animate-dropdown-in"
           data-nav-dropdown-panel
         >
           {items.map((item) => {
@@ -149,7 +149,7 @@ function NavDropdown({ label, items, pathname }: { label: string; items: readonl
                   data-nav-dropdown-link
                   aria-current={current ? "page" : undefined}
                   onClick={() => close()}
-                  className={`block px-5 py-3 text-[12px] font-medium whitespace-nowrap uppercase tracking-[0.16em] transition-colors hover:bg-brand-cream hover:text-brand-black focus-visible:bg-brand-cream focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-brand-gold ${
+                  className={`block px-5 py-3 text-[12px] font-medium whitespace-nowrap uppercase tracking-[0.16em] transition-colors duration-300 hover:bg-brand-cream hover:text-brand-black focus-visible:bg-brand-cream focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-brand-gold ${
                     current ? "text-brand-black" : "text-brand-text"
                   }`}
                 >

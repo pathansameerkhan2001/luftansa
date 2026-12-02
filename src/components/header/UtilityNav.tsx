@@ -23,9 +23,9 @@ export function UtilityNav() {
           prefetch={false}
           aria-label="Admin dashboard"
           title="Admin dashboard"
-          className="inline-flex size-10 items-center justify-center text-brand-text transition-colors duration-200 hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
+          className="group/icon inline-flex size-10 items-center justify-center text-brand-text transition-colors duration-300 hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
         >
-          <LayoutDashboard aria-hidden="true" className="size-5" strokeWidth={1.5} />
+          <LayoutDashboard aria-hidden="true" className="size-5 transition-transform duration-300 ease-luxe group-hover/icon:-translate-y-px motion-reduce:transition-none" strokeWidth={1.5} />
         </Link>
       </li>
       {/* On lg+ the inline search field in the logo row replaces this icon. */}
@@ -38,9 +38,9 @@ export function UtilityNav() {
             href={href}
             aria-label={label}
             title={label}
-            className="inline-flex size-10 items-center justify-center text-brand-text transition-colors duration-200 hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
+            className="group/icon inline-flex size-10 items-center justify-center text-brand-text transition-colors duration-300 hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
           >
-            <Icon aria-hidden="true" className="size-5" strokeWidth={1.5} />
+            <Icon aria-hidden="true" className="size-5 transition-transform duration-300 ease-luxe group-hover/icon:-translate-y-px motion-reduce:transition-none" strokeWidth={1.5} />
           </Link>
         </li>
       ))}

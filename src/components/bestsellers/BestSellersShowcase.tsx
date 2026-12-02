@@ -74,7 +74,7 @@ function BottleSelector({ item, sizeLabel, active, index, onSelect, buttonRef }:
       />
       {/* Body */}
       <span
-        className={`relative flex w-full flex-1 rounded-[12px] bg-[linear-gradient(90deg,#f1ede4_0%,#ffffff_30%,#fdfbf6_70%,#ebe6db_100%)] p-[11%] shadow-[0_14px_24px_-12px_rgba(60,45,20,0.35),0_2px_4px_rgba(60,45,20,0.08)] ring-1 transition-[box-shadow,transform] duration-300 group-hover:-translate-y-0.5 group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-brand-gold ${
+        className={`relative flex w-full flex-1 rounded-[12px] bg-[linear-gradient(90deg,#f1ede4_0%,#ffffff_30%,#fdfbf6_70%,#ebe6db_100%)] p-[11%] shadow-[0_14px_24px_-12px_rgba(60,45,20,0.35),0_2px_4px_rgba(60,45,20,0.08)] ring-1 transition-[box-shadow,transform,translate,scale] duration-300 group-hover:-translate-y-0.5 group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-brand-gold ${
           active ? "ring-brand-gold" : "ring-brand-gold/35"
         }`}
       >

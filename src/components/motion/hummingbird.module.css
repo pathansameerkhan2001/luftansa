@@ -1,0 +1,236 @@
+/*
+ * Signature hummingbird moment (see HummingbirdArt.tsx). Pure CSS, transform
+ * and opacity on the artwork; SVG strokes for the motion trails.
+ *
+ *   0.00–1.40s  botanicals grow upward from the hill (sliding veil)
+ *   0.20–2.40s  a soft gold orbit traces around the hill (from the film)
+ *   0.70–2.00s  the hummingbird, with its flower, settles in from above-right
+ *   1.40–3.40s  a scent trail rises from the flower and curls
+ *   2.00s →     while on screen: a calm hover (vertical only, so the flower
+ *               stem stays continuous) and a few fine particles drifting up,
+ *               with long pauses. Paused off screen; phones get no particles.
+ *
+ * States (data-state): pending (server HTML) → armed (below the fold,
+ * hidden) → play; or static (reduced motion: the composed artwork, still).
+ * Without JavaScript the pending artwork simply fades in after 2.5s.
+ */
+
+.root {
+  position: relative;
+  pointer-events: none;
+  user-select: none;
+  /* The window's own shape (see WINDOW in HummingbirdArt.tsx): no layout shift. */
+  aspect-ratio: 865 / 785;
+}
+
+.stage,
+.trails {
+  position: absolute;
+  inset: 0;
+}
+
+.stage {
+  overflow: hidden;
+  /* White paper → the section's ivory, black ink stays black (same as the header logo). */
+  mix-blend-mode: multiply;
+}
+
+.art,
+.layer,
+.move {
+  position: absolute;
+}
+
+.layer,
+.move {
+  inset: 0;
+}
+
+.art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.trails {
+  overflow: visible;
+}
+
+.orbit {
+  fill: none;
+  stroke: url(#hb-orbit-gradient);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.plume {
+  fill: none;
+  stroke: rgb(140 120 84 / 0.55);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.particle {
+  fill: rgb(150 125 80 / 0.7);
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.curtain {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10%;
+  height: 56%;
+  background: linear-gradient(to top, rgb(255 255 255 / 0), #fff 18%);
+  transform: translateY(-120%);
+}
+
+/* ---------------------------------------------------------------- states --- */
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .root[data-state="pending"] :is(.stage, .trails) {
+    animation: fadeIn 0.8s ease-out 2.5s both;
+  }
+}
+
+.root[data-state="armed"] :is(.stage, .trails) {
+  opacity: 0;
+}
+
+.root[data-state="play"] .curtain {
+  animation: curtain 1.4s cubic-bezier(0.45, 0.05, 0.25, 1) both;
+}
+
+.root[data-state="play"] .botanical {
+  animation: fadeIn 0.6s ease-out both;
+}
+
+.root[data-state="play"] .birdIn {
+  animation: birdIn 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
+}
+
+.root[data-state="play"] .birdHover {
+  animation: hover 4.8s cubic-bezier(0.45, 0.05, 0.35, 1) 2s infinite;
+}
+
+.root[data-state="play"] .orbit {
+  animation: draw 2.2s cubic-bezier(0.45, 0.05, 0.25, 1) 0.2s both;
+}
+
+.root[data-state="play"] .plume {
+  animation: draw 2s cubic-bezier(0.45, 0.05, 0.25, 1) 1.4s both;
+}
+
+.root[data-state="play"] .particle {
+  animation: drift 6.4s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+  animation-delay: calc(2.2s + var(--i) * 1.15s);
+}
+
+/*
+ * Off screen: the endless loops hold still (no work for the compositor). The
+ * one-shot entrance always runs to its end, so scrolling past quickly never
+ * leaves the artwork half-drawn.
+ */
+.root[data-inview="false"] :is(.birdHover, .particle) {
+  animation-play-state: paused;
+}
+
+/* Phones: the composition and its entrance stay; the particle loop goes. */
+@media (max-width: 639px) {
+  .particle {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root *,
+  .root[data-state] * {
+    animation: none !important;
+  }
+  .curtain,
+  .particle {
+    display: none;
+  }
+  .stage,
+  .trails {
+    opacity: 1 !important;
+  }
+}
+
+.root[data-state="static"] .curtain,
+.root[data-state="static"] .particle {
+  display: none;
+}
+
+/* ------------------------------------------------------------ keyframes --- */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes curtain {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(-120%);
+  }
+}
+
+@keyframes birdIn {
+  from {
+    opacity: 0;
+    transform: translate3d(3%, -4%, 0);
+  }
+}
+
+/* A hover with natural pauses: lift, hold, settle, hold. */
+@keyframes hover {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  30%,
+  45% {
+    transform: translate3d(0, -1.1%, 0);
+  }
+  70% {
+    transform: translate3d(0, 0.35%, 0);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.6);
+  }
+  18% {
+    opacity: 0.85;
+  }
+  55% {
+    opacity: 0;
+    transform: translate3d(6px, -34px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(6px, -34px, 0) scale(1);
+  }
+}

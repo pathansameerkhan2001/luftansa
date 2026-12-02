@@ -54,7 +54,7 @@ export function SearchToggle() {
       <div
         id={panelId}
         hidden={!open}
-        className="absolute inset-x-0 top-full z-30 border-b border-brand-gold/25 bg-brand-ivory"
+        className="absolute inset-x-0 top-full z-30 border-b border-brand-gold/25 bg-brand-ivory motion-safe:animate-panel-in"
       >
         <div className="mx-auto max-w-xl px-4 py-3 sm:px-6">
           {open && <SearchForm id={`${panelId}-input`} autoFocus />}

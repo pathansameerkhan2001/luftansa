@@ -56,7 +56,7 @@ function items({ whatsapp, instagram }: SocialAssistLinks, iconClass: string): I
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-brand-gold";
 const CIRCLE =
-  "inline-flex items-center justify-center rounded-full bg-brand-ivory/95 text-brand-black ring-1 ring-brand-gold/45 shadow-[0_10px_24px_-14px_rgba(60,45,20,0.55)] transition-[background-color,color,transform,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:bg-brand-black hover:text-brand-ivory hover:shadow-[0_14px_28px_-14px_rgba(23,23,23,0.6)] focus-visible:bg-brand-black focus-visible:text-brand-ivory motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+  "inline-flex items-center justify-center rounded-full bg-brand-ivory/95 text-brand-black ring-1 ring-brand-gold/45 shadow-[0_10px_24px_-14px_rgba(60,45,20,0.55)] transition-[background-color,color,transform,box-shadow,translate,scale] duration-300 ease-out hover:-translate-y-0.5 hover:bg-brand-black hover:text-brand-ivory hover:shadow-[0_14px_28px_-14px_rgba(23,23,23,0.6)] focus-visible:bg-brand-black focus-visible:text-brand-ivory motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
 /**
  * Floating social panel on the right edge of the product page. Shown only on
@@ -79,7 +79,7 @@ export function SocialPanel(links: SocialAssistLinks) {
             {/* Visual tooltip only (the link already has its accessible name). */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 right-full mr-3 -translate-y-1/2 translate-x-1 rounded-full bg-brand-black px-3 py-1.5 text-[11.5px] font-medium tracking-[0.04em] whitespace-nowrap text-brand-ivory opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100 motion-reduce:transition-none"
+              className="pointer-events-none absolute top-1/2 right-full mr-3 -translate-y-1/2 translate-x-1 rounded-full bg-brand-black px-3 py-1.5 text-[11.5px] font-medium tracking-[0.04em] whitespace-nowrap text-brand-ivory opacity-0 transition-[opacity,transform,translate,scale] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100 motion-reduce:transition-none"
             >
               {i.label}
             </span>

@@ -7,6 +7,9 @@ import type { HeroView } from "@/lib/cms/modules/hero";
 import { heroBoxAspect } from "./hero-sizing";
 import { HeroVideo } from "./HeroVideo";
 
+/** Cinematic entrance light (globals.css .hero-light): a soft ivory veil lifts and one warm sheen passes. Decorative. */
+const HeroLight = () => <div aria-hidden="true" className="hero-light" />;
+
 /** 1×1 transparent GIF: the <source> a <picture> resolves to on the breakpoint where it is hidden, so it downloads nothing real. */
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const PHONE = `(max-width: ${MOBILE_MAX_WIDTH_PX}px)`;
@@ -16,7 +19,7 @@ function HeroImage({ src, alt, position, hideOn, priority }: { src: string; alt:
   const { props } = getImageProps({ src, alt, fill: true, sizes: "100vw", quality: 80, priority });
   const img = (
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
-    <img {...props} alt={alt} className="object-cover" style={{ ...props.style, objectPosition: position }} />
+    <img {...props} alt={alt} className="hero-cinematic object-cover" style={{ ...props.style, objectPosition: position }} />
   );
   if (!hideOn) return img;
   // Art direction: on the other breakpoint this picture resolves to a blank GIF
@@ -51,7 +54,7 @@ function FittedHeroImage({ src, alt, hideOn, priority }: { src: string; alt: str
   const { props } = getImageProps({ src, alt, ...reserve, sizes: "100vw", quality: 80, priority });
   const img = (
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
-    <img {...props} alt={alt} className="relative block h-auto w-full object-contain object-center lg:max-h-[min(85vh,912px)]" />
+    <img {...props} alt={alt} className="hero-cinematic relative block h-auto w-full object-contain object-center lg:max-h-[min(85vh,912px)]" />
   );
   if (!hideOn) return img;
   return (
@@ -164,13 +167,14 @@ export function HeroBanner({
         <section aria-label="Luftansa Fragrances" className={`relative w-full bg-brand-cream ${className}`} data-hero="cms">
           <div className="@container relative w-full overflow-hidden">
             {sameImage ? (
-              <CroppedHeroImage src={desktop.imageSrc} alt={desktop.alt} aspect={aspects.desktop} positionClass="[object-position:var(--hero-pos-m)] sm:[object-position:var(--hero-pos-d)]" positionStyle={positions} priority={priority} />
+              <CroppedHeroImage src={desktop.imageSrc} alt={desktop.alt} aspect={aspects.desktop} positionClass="hero-cinematic [object-position:var(--hero-pos-m)] sm:[object-position:var(--hero-pos-d)]" positionStyle={positions} priority={priority} />
             ) : (
               <>
-                <CroppedHeroImage src={desktop.imageSrc} alt={desktop.alt} aspect={aspects.desktop} positionClass="" positionStyle={{ objectPosition: desktop.position }} hideOn="phone" priority={priority} />
-                <CroppedHeroImage src={mobile.imageSrc} alt={mobile.alt} aspect={mobileAspect} positionClass="" positionStyle={{ objectPosition: mobile.position }} hideOn="wider" priority={priority} />
+                <CroppedHeroImage src={desktop.imageSrc} alt={desktop.alt} aspect={aspects.desktop} positionClass="hero-cinematic" positionStyle={{ objectPosition: desktop.position }} hideOn="phone" priority={priority} />
+                <CroppedHeroImage src={mobile.imageSrc} alt={mobile.alt} aspect={mobileAspect} positionClass="hero-cinematic" positionStyle={{ objectPosition: mobile.position }} hideOn="wider" priority={priority} />
               </>
             )}
+            <HeroLight />
             {desktop.videoSrc || mobile.videoSrc ? (
               <HeroVideo desktopSrc={desktop.videoSrc} mobileSrc={mobile.videoSrc} desktopPosition={desktop.position} mobilePosition={mobile.position} />
             ) : null}
@@ -190,6 +194,7 @@ export function HeroBanner({
               <FittedHeroImage src={mobile.imageSrc} alt={mobile.alt} hideOn="wider" priority={priority} />
             </>
           )}
+          <HeroLight />
           {desktop.videoSrc || mobile.videoSrc ? (
             <HeroVideo desktopSrc={desktop.videoSrc} mobileSrc={mobile.videoSrc} desktopPosition={desktop.position} mobilePosition={mobile.position} />
           ) : null}
@@ -212,6 +217,7 @@ export function HeroBanner({
             <HeroImage src={mobile.imageSrc} alt={mobile.alt} position={mobile.position} hideOn="wider" priority={priority} />
           </>
         )}
+        <HeroLight />
 
         {desktop.videoSrc || mobile.videoSrc ? (
           <HeroVideo desktopSrc={desktop.videoSrc} mobileSrc={mobile.videoSrc} desktopPosition={desktop.position} mobilePosition={mobile.position} />
@@ -225,19 +231,20 @@ export function HeroBanner({
                 <div className="max-w-xl text-white">
                   {/* h2: the homepage has one stable h1 (src/app/page.tsx); hero slides rotate and may have no heading. */}
                   {heading ? (
-                    <h2 id="hero-heading" className="font-serif text-[30px] leading-[1.06] font-semibold text-balance sm:text-[44px] lg:text-[60px]">
+                    <h2 id="hero-heading" style={{ "--hero-delay": "0.45s" } as CSSProperties} className="hero-rise font-serif text-[30px] leading-[1.06] font-semibold text-balance sm:text-[44px] lg:text-[60px]">
                       {heading}
                     </h2>
                   ) : null}
-                  {subtitle ? <p className="mt-2.5 max-w-md text-[14.5px] leading-relaxed text-white/85 sm:mt-4 sm:text-[17px]">{subtitle}</p> : null}
+                  {subtitle ? <p style={{ "--hero-delay": "0.65s" } as CSSProperties} className="hero-rise mt-2.5 max-w-md text-[14.5px] leading-relaxed text-white/85 sm:mt-4 sm:text-[17px]">{subtitle}</p> : null}
                   {cta ? (
                     <Link
                       href={cta.href}
                       {...(internal ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-                      className="group mt-5 inline-flex h-11 items-center gap-2.5 rounded-full bg-brand-ivory px-6 text-[12.5px] font-semibold tracking-[0.16em] text-brand-black uppercase ring-1 ring-brand-gold/60 transition-colors hover:bg-brand-gold hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:mt-7 sm:h-12 sm:px-7"
+                      style={{ "--hero-delay": "0.85s" } as CSSProperties}
+                      className="hero-rise group mt-5 inline-flex h-11 items-center gap-2.5 rounded-full bg-brand-ivory px-6 text-[12.5px] font-semibold tracking-[0.16em] text-brand-black uppercase ring-1 ring-brand-gold/60 transition-[background-color,color,scale] duration-300 hover:bg-brand-gold hover:text-brand-black active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:mt-7 sm:h-12 sm:px-7"
                     >
                       {cta.label}
-                      <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
+                      <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-300 ease-luxe group-hover:translate-x-1 motion-reduce:transition-none" strokeWidth={1.75} />
                       {internal ? null : <span className="sr-only"> (opens in a new tab)</span>}
                     </Link>
                   ) : null}
@@ -254,5 +261,5 @@ export function HeroBanner({
 function HeroImageWithVar({ src, alt, priority }: { src: string; alt: string; priority: boolean }) {
   const { props } = getImageProps({ src, alt, fill: true, sizes: "100vw", quality: 80, priority });
   // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
-  return <img {...props} alt={alt} className="object-cover" />;
+  return <img {...props} alt={alt} className="hero-cinematic object-cover" />;
 }

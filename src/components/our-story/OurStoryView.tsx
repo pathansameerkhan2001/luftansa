@@ -1,16 +1,22 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
+import { HummingbirdSignature } from "@/components/motion/HummingbirdSignature";
 import { Reveal } from "@/components/motion/Reveal";
+import { REVEAL_CHILD, staggerDelay } from "@/components/motion/reveal-classes";
 import type { OurStoryView as View, StoryImageView } from "@/lib/cms/modules/our-story";
 
 /** Gold hairline used as a small editorial accent. */
-function Rule({ className = "" }: { className?: string }) {
-  return <span aria-hidden="true" className={`block h-px w-14 bg-brand-gold ${className}`} />;
+function Rule({ className = "", style }: { className?: string; style?: CSSProperties }) {
+  return <span aria-hidden="true" className={`block h-px w-14 bg-brand-gold ${className}`} style={style} />;
 }
 
-function Photo({ image, sizes, className, priority }: { image: StoryImageView; sizes: string; className: string; priority?: boolean }) {
+/** Load-time entrance for the page's first screen (CSS .hero-rise; static with reduced motion). */
+const enter = (delayS: number): CSSProperties => ({ "--hero-delay": `${delayS}s` }) as CSSProperties;
+
+function Photo({ image, sizes, className, priority, imageClassName = "" }: { image: StoryImageView; sizes: string; className: string; priority?: boolean; imageClassName?: string }) {
   return (
     <div className={`relative overflow-hidden bg-brand-cream ${className}`}>
-      <Image src={image.src} alt={image.alt} fill sizes={sizes} priority={priority} className="object-cover" style={{ objectPosition: image.position }} />
+      <Image src={image.src} alt={image.alt} fill sizes={sizes} priority={priority} className={`object-cover ${imageClassName}`} style={{ objectPosition: image.position }} />
     </div>
   );
 }
@@ -23,19 +29,25 @@ function Hero({ hero }: { hero: NonNullable<View["hero"]> }) {
     <section aria-labelledby="our-story-hero-heading" className="bg-[#f6f3ec]" data-story-hero>
       <div className={`mx-auto grid max-w-[1600px] ${image ? "lg:min-h-[640px] lg:grid-cols-2 xl:min-h-[720px]" : ""}`}>
         <div className={`flex flex-col justify-center px-5 py-14 sm:px-10 sm:py-20 lg:px-12 xl:px-16 2xl:px-24 ${image ? "" : "items-center text-center"}`}>
-          <Reveal>
-            <Rule className={image ? "" : "mx-auto"} />
+          <div>
+            {/* The brand's signature moment: the hummingbird at its flower, opening the story. */}
+            <HummingbirdSignature className={`mb-6 w-[170px] sm:mb-8 sm:w-[210px] ${image ? "" : "mx-auto"}`} sizes="(min-width: 640px) 290px, 240px" />
+            <Rule className={`hero-rise ${image ? "origin-left" : "mx-auto"}`} style={enter(0.15)} />
             <h1 id="our-story-hero-heading" className="mt-6 font-serif text-[40px] leading-[1.02] font-semibold tracking-[0.01em] text-brand-black uppercase min-[400px]:text-[46px] sm:text-[60px] lg:text-[48px] xl:text-[56px] 2xl:text-[72px]">
               {lines.map((line, i) => (
-                <span key={i} className="block" data-headline-line>
+                <span key={i} className="hero-rise block" style={enter(0.25 + Math.min(i, 4) * 0.12)} data-headline-line>
                   {line}
                 </span>
               ))}
             </h1>
-            {supporting ? <p className={`mt-6 max-w-md font-serif text-[18px] leading-relaxed text-brand-text/80 italic sm:text-[20px] ${image ? "" : "mx-auto"}`}>{supporting}</p> : null}
-          </Reveal>
+            {supporting ? (
+              <p className={`hero-rise mt-6 max-w-md font-serif text-[18px] leading-relaxed text-brand-text/80 italic sm:text-[20px] ${image ? "" : "mx-auto"}`} style={enter(0.35 + Math.min(lines.length, 4) * 0.12)}>
+                {supporting}
+              </p>
+            ) : null}
+          </div>
         </div>
-        {image ? <Photo image={image} priority sizes="(min-width: 1024px) 50vw, 100vw" className="aspect-[4/3] w-full sm:aspect-[16/10] lg:aspect-auto lg:h-full" /> : null}
+        {image ? <Photo image={image} priority sizes="(min-width: 1024px) 50vw, 100vw" className="aspect-[4/3] w-full sm:aspect-[16/10] lg:aspect-auto lg:h-full" imageClassName="hero-cinematic" /> : null}
       </div>
     </section>
   );
@@ -124,8 +136,8 @@ function Journey({ journey }: { journey: NonNullable<View["journey"]> }) {
             aria-label="Our journey, step by step"
             data-journey-track
           >
-            {steps.map((s) => (
-              <li key={s.number} className="flex w-[78%] max-w-[340px] shrink-0 snap-start flex-col sm:w-[44%] lg:w-auto lg:max-w-none" data-journey-step={s.number}>
+            {steps.map((s, i) => (
+              <li key={s.number} className={`flex w-[78%] max-w-[340px] shrink-0 snap-start flex-col sm:w-[44%] lg:w-auto lg:max-w-none ${REVEAL_CHILD}`} style={staggerDelay(i, 110, 4, 150)} data-journey-step={s.number}>
                 {s.image ? (
                   <Photo image={s.image} sizes="(min-width: 1024px) 19vw, (min-width: 640px) 44vw, 78vw" className="aspect-square w-full" />
                 ) : anyImage ? (

@@ -34,7 +34,7 @@ function ReelCard({ reel }: { reel: ReelView }) {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Watch "${reel.title}" on Instagram (opens in a new tab)`}
-        className={`group relative block aspect-[9/16] overflow-hidden rounded-[22px] bg-[radial-gradient(120%_70%_at_50%_0%,#fffaf1_0%,var(--brand-cream)_55%,#ecdfc6_100%)] shadow-[0_18px_36px_-22px_rgba(60,45,20,0.55)] ring-1 ring-brand-gold/25 transition-[box-shadow,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:hover:-translate-y-1 hover:shadow-[0_26px_46px_-24px_rgba(60,45,20,0.6)] motion-reduce:transition-none ${FOCUS}`}
+        className={`group relative block aspect-[9/16] overflow-hidden rounded-[22px] bg-[radial-gradient(120%_70%_at_50%_0%,#fffaf1_0%,var(--brand-cream)_55%,#ecdfc6_100%)] shadow-[0_18px_36px_-22px_rgba(60,45,20,0.55)] ring-1 ring-brand-gold/25 transition-[box-shadow,transform,translate,scale] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:hover:-translate-y-1 hover:shadow-[0_26px_46px_-24px_rgba(60,45,20,0.6)] motion-reduce:transition-none ${FOCUS}`}
         data-reel-instagram
         data-reel-thumbnail={thumbnail ? "custom" : "branded"}
       >
@@ -79,7 +79,7 @@ function ReelCard({ reel }: { reel: ReelView }) {
               <InstagramGlyph className="size-5" />
             </span>
             <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-              <span className="inline-flex size-14 items-center justify-center rounded-full bg-black/35 text-white ring-1 ring-white/60 backdrop-blur-[2px] transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-black/50 motion-safe:group-hover:scale-105">
+              <span className="inline-flex size-14 items-center justify-center rounded-full bg-black/35 text-white ring-1 ring-white/60 backdrop-blur-[2px] transition-[transform,background-color,translate,scale] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-black/50 motion-safe:group-hover:scale-105">
                 <Play className="ml-0.5 size-5 fill-white" strokeWidth={1.5} />
               </span>
             </span>
@@ -158,7 +158,7 @@ export function ReelsCarousel({ reels }: { reels: readonly ReelView[] }) {
   };
 
   const arrow =
-    "absolute top-[36%] z-30 hidden size-12 -translate-y-1/2 items-center justify-center rounded-full border border-brand-gold/60 bg-white/95 text-brand-black shadow-[0_8px_22px_-8px_rgba(23,23,23,0.3)] transition-[opacity,background-color,transform] duration-300 hover:bg-brand-ivory motion-safe:hover:scale-105 disabled:pointer-events-none disabled:opacity-0 sm:inline-flex " +
+    "absolute top-[36%] z-30 hidden size-12 -translate-y-1/2 items-center justify-center rounded-full border border-brand-gold/60 bg-white/95 text-brand-black shadow-[0_8px_22px_-8px_rgba(23,23,23,0.3)] transition-[opacity,background-color,transform,translate,scale] duration-300 hover:bg-brand-ivory motion-safe:hover:scale-105 disabled:pointer-events-none disabled:opacity-0 sm:inline-flex " +
     FOCUS;
 
   return (

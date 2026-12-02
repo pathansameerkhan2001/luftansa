@@ -295,7 +295,7 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
   };
 
   const arrowClass =
-    "absolute z-10 inline-flex size-12 -translate-y-1/2 items-center justify-center rounded-full border border-brand-gold/40 bg-white text-brand-black shadow-[0_8px_20px_-8px_rgba(23,23,23,0.35)] transition-[background-color,transform] duration-200 hover:bg-brand-ivory active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold motion-reduce:transition-none max-sm:hidden";
+    "absolute z-10 inline-flex size-12 -translate-y-1/2 items-center justify-center rounded-full border border-brand-gold/40 bg-white text-brand-black shadow-[0_8px_20px_-8px_rgba(23,23,23,0.35)] transition-[background-color,transform,translate,scale] duration-200 hover:bg-brand-ivory active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold motion-reduce:transition-none max-sm:hidden";
   const arrowStyle = { top: arrowTop ?? "38%" };
   const slides = (copy: 0 | 1) =>
     children.map((child, i) => (

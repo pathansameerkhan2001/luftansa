@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/motion/Reveal";
+import { REVEAL_CHILD, REVEAL_LINE } from "@/components/motion/reveal-classes";
 import { getAssetUrl } from "@/lib/assets";
 import { loadPublished } from "@/lib/cms/loader";
 import { REELS_MODULE, REELS_SECTION_DEFAULT, REELS_SECTION_MODULE, resolveReelsSection, type ReelsSectionView } from "@/lib/cms/modules/reels";
@@ -45,11 +46,11 @@ export async function InstagramReels() {
       <div className="relative mx-auto max-w-[1440px] px-4 pt-16 pb-16 sm:px-10 sm:pt-24 sm:pb-24">
         <Reveal className="mx-auto max-w-3xl text-center">
           <header>
-            <InstagramGlyph className="mx-auto size-9 sm:size-10" />
+            <InstagramGlyph className={`mx-auto size-9 sm:size-10 ${REVEAL_CHILD} delay-150`} />
             <div className="mt-3 flex items-center justify-center gap-4 sm:gap-6">
-              <span aria-hidden="true" className="h-px w-12 bg-gradient-to-r from-transparent to-brand-gold/80 min-[400px]:w-20 sm:w-40" />
+              <span aria-hidden="true" className={`h-px w-12 origin-right bg-gradient-to-r from-transparent to-brand-gold/80 min-[400px]:w-20 sm:w-40 ${REVEAL_LINE}`} />
               <p className="text-[11px] font-semibold tracking-[0.34em] whitespace-nowrap text-brand-black uppercase sm:text-[12px]">On Instagram</p>
-              <span aria-hidden="true" className="h-px w-12 bg-gradient-to-l from-transparent to-brand-gold/80 min-[400px]:w-20 sm:w-40" />
+              <span aria-hidden="true" className={`h-px w-12 origin-left bg-gradient-to-l from-transparent to-brand-gold/80 min-[400px]:w-20 sm:w-40 ${REVEAL_LINE}`} />
             </div>
             <h2
               id="reels-heading"
@@ -73,7 +74,7 @@ export async function InstagramReels() {
               href={view.instagramProfileUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-12 items-center gap-3 rounded-full bg-brand-black px-7 text-[14.5px] font-medium text-white ring-2 ring-brand-gold/70 transition-colors hover:bg-brand-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-gold"
+              className="inline-flex h-12 items-center gap-3 rounded-full bg-brand-black px-7 text-[14.5px] font-medium text-white ring-2 ring-brand-gold/70 transition-[background-color,box-shadow,scale] duration-300 hover:bg-brand-text hover:shadow-[0_14px_30px_-14px_rgba(60,45,20,0.6)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-gold"
               data-reels-profile
             >
               <InstagramGlyph mono className="size-5" />

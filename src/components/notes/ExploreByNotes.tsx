@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { Reveal } from "@/components/motion/Reveal";
+import { REVEAL_CHILD, REVEAL_LINE } from "@/components/motion/reveal-classes";
 import { LoopCarousel } from "@/components/collection/LoopCarousel";
 import { getAssetUrl } from "@/lib/assets";
 import { NOTE_CATEGORIES, type NoteCategory } from "@/data/note-categories";
@@ -125,32 +127,32 @@ export function ExploreByNotes({
   return (
     <section aria-labelledby="explore-notes-heading" className="overflow-x-clip bg-brand-cream" data-explore-notes={layout}>
       <div className="mx-auto max-w-[1600px] px-4 pt-6 pb-14 sm:px-8 sm:pt-8 sm:pb-20">
-        <header className="mx-auto max-w-3xl text-center">
-          <p className="flex items-center justify-center gap-2.5 text-[10px] font-medium tracking-[0.24em] whitespace-nowrap text-[#6b5328] uppercase min-[400px]:gap-3 min-[400px]:text-[11px] min-[400px]:tracking-[0.3em] sm:gap-5 sm:text-[13px] sm:tracking-[0.34em]">
-            <span aria-hidden="true" className="h-px w-6 shrink-0 bg-brand-gold/80 min-[400px]:w-12 sm:w-20" />
+        <Reveal as="header" self={false} className="mx-auto max-w-3xl text-center">
+          <p className={`${REVEAL_CHILD} flex items-center justify-center gap-2.5 text-[10px] font-medium tracking-[0.24em] whitespace-nowrap text-[#6b5328] uppercase min-[400px]:gap-3 min-[400px]:text-[11px] min-[400px]:tracking-[0.3em] sm:gap-5 sm:text-[13px] sm:tracking-[0.34em]`}>
+            <span aria-hidden="true" className={`h-px w-6 shrink-0 bg-brand-gold/80 min-[400px]:w-12 sm:w-20 ${REVEAL_LINE}`} />
             Explore our collections
-            <span aria-hidden="true" className="h-px w-6 shrink-0 bg-brand-gold/80 min-[400px]:w-12 sm:w-20" />
+            <span aria-hidden="true" className={`h-px w-6 shrink-0 bg-brand-gold/80 min-[400px]:w-12 sm:w-20 ${REVEAL_LINE}`} />
           </p>
           <Heading
             id="explore-notes-heading"
-            className="mt-2 font-serif text-[38px] leading-[1.05] font-semibold italic tracking-[-0.01em] text-brand-black min-[400px]:text-[42px] sm:text-[54px] lg:text-[62px]"
+            className={`${REVEAL_CHILD} mt-2 font-serif text-[38px] delay-100 leading-[1.05] font-semibold italic tracking-[-0.01em] text-brand-black min-[400px]:text-[42px] sm:text-[54px] lg:text-[62px]`}
           >
             Explore by Notes
           </Heading>
-          <p className="mx-auto mt-3 max-w-xl text-[14.5px] leading-relaxed text-pretty text-brand-text/80 sm:text-[16px]">
+          <p className={`${REVEAL_CHILD} mx-auto mt-3 max-w-xl text-[14.5px] leading-relaxed text-pretty text-brand-text/80 delay-200 sm:text-[16px]`}>
             Find your perfect fragrance from our curated note collections.
           </p>
-        </header>
+        </Reveal>
 
         {layout === "carousel" ? (
-          <div className="mt-9 sm:mt-12">
+          <Reveal className="mt-9 sm:mt-12" delayMs={150}>
             <LoopCarousel label="Fragrance note collections" controlNoun="collections" slideClassName={SLIDE}>
               {categories.map((category, i) => (
                 // Up to ~4.2 cards (five, partly) are in view when the carousel appears.
                 <NoteCard key={category.slug} category={category} sizes={CAROUSEL_SIZES} maxImageWidth={640} eager={i < 5} />
               ))}
             </LoopCarousel>
-          </div>
+          </Reveal>
         ) : (
           <ul className="mt-10 grid grid-cols-1 gap-6 sm:mt-14 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3 lg:gap-6">
             {categories.map((category) => (

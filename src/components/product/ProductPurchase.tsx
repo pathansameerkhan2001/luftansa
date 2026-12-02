@@ -82,7 +82,7 @@ function SizeSelector({
               aria-checked={isSelected}
               tabIndex={isSelected ? 0 : -1}
               onClick={() => onSelect(option.id)}
-              className={`relative flex min-h-[64px] min-w-0 flex-col items-center justify-center rounded-2xl px-1 py-2.5 leading-tight transition-[background-color,border-color,box-shadow] duration-200 ${FOCUS} ${
+              className={`relative flex min-h-[64px] min-w-0 flex-col items-center justify-center rounded-2xl px-1 py-2.5 leading-tight transition-[background-color,border-color,box-shadow,scale] duration-300 ease-luxe active:scale-[0.97] motion-reduce:active:scale-100 ${FOCUS} ${
                 isSelected
                   ? "border-2 border-brand-gold bg-[#1c1712] text-white shadow-[0_10px_22px_-12px_rgba(28,23,18,0.75)]"
                   : "border border-brand-gold/45 bg-white text-brand-black hover:border-brand-gold hover:bg-brand-ivory"
@@ -238,7 +238,7 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
 
       {selected ? (
         <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1" aria-live="polite">
-          <span className="font-sans text-[30px] leading-none font-bold tracking-[-0.01em] text-brand-black lining-nums sm:text-[32px]">
+          <span key={selected.priceInr} className="font-sans text-[30px] leading-none font-bold tracking-[-0.01em] text-brand-black lining-nums motion-safe:animate-value-in sm:text-[32px]">
             {formatInr(selected.priceInr)}
           </span>
           {selected.mrpInr ? (
@@ -284,7 +284,7 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   data-whatsapp-order
-                  className={`inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-xl bg-brand-black px-3 text-[15px] font-semibold text-white transition-colors hover:bg-brand-text ${FOCUS}`}
+                  className={`inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-xl bg-brand-black px-3 text-[15px] font-semibold text-white transition-[background-color,box-shadow,scale] duration-300 hover:bg-brand-text hover:shadow-[0_14px_28px_-16px_rgba(23,23,23,0.7)] active:scale-[0.98] motion-reduce:active:scale-100 ${FOCUS}`}
                 >
                   <MessageCircle aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
                   Order on WhatsApp
@@ -305,7 +305,7 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
             <span className="text-[13px] text-brand-text/75">
               Order total <span className="text-brand-text/55">({selected.label} × {quantity})</span>
             </span>
-            <span aria-live="polite" className="text-[17px] font-bold text-brand-black tabular-nums">
+            <span key={total} aria-live="polite" className="text-[17px] font-bold text-brand-black tabular-nums motion-safe:animate-value-in">
               {formatInr(total)}
             </span>
           </div>
@@ -341,7 +341,7 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
             <div
               aria-hidden={!showBar}
               inert={!showBar}
-              className={`fixed inset-x-0 bottom-0 z-30 border-t border-brand-gold/35 bg-brand-ivory/95 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-12px_28px_-18px_rgba(23,23,23,0.45)] backdrop-blur-md transition-transform duration-300 motion-reduce:transition-none lg:hidden ${
+              className={`fixed inset-x-0 bottom-0 z-30 border-t border-brand-gold/35 bg-brand-ivory/95 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-12px_28px_-18px_rgba(23,23,23,0.45)] backdrop-blur-md transition-transform duration-500 ease-luxe motion-reduce:transition-none lg:hidden ${
                 showBar ? "translate-y-0" : "translate-y-full"
               }`}
             >
@@ -356,7 +356,7 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
                   href={orderHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-black px-4 text-[14px] font-semibold text-white transition-colors hover:bg-brand-text ${FOCUS}`}
+                  className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-black px-4 text-[14px] font-semibold text-white transition-[background-color,scale] duration-300 hover:bg-brand-text active:scale-[0.98] motion-reduce:active:scale-100 ${FOCUS}`}
                 >
                   <MessageCircle aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
                   Order on WhatsApp

@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { revealClass, type RevealState } from "./reveal-classes";
 
-export type RevealState = "idle" | "hidden" | "shown";
+export { revealClass, type RevealState } from "./reveal-classes";
 
 /**
- * Scroll-reveal without an animation library (Phase 4).
+ * Scroll-reveal without an animation library: the one reveal system of the site.
  *
  * Content is visible by default (server HTML, no JavaScript, reduced motion,
  * or already on screen when the page loads). Only content that is still below
- * the fold after hydration is hidden, then revealed when it scrolls into view,
- * so nothing ever flashes and nothing can stay hidden. Only opacity and
- * transform change: no layout shift.
+ * the fold after hydration is hidden, then revealed once, when it scrolls into
+ * view (never again on later scrolls), so nothing ever flashes and nothing can
+ * stay hidden. Only opacity and transform change: no layout shift.
  */
 export function useReveal(ref: RefObject<HTMLElement | null>, threshold = 0.15): RevealState {
   const [state, setState] = useState<RevealState>("idle");
@@ -39,19 +40,30 @@ export function useReveal(ref: RefObject<HTMLElement | null>, threshold = 0.15):
   return state;
 }
 
-/** Classes for a revealing element (fade + gentle rise). */
-export function revealClass(state: RevealState): string {
-  if (state === "hidden") return "translate-y-6 opacity-0";
-  if (state === "shown") return "translate-y-0 opacity-100 transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)]";
-  return "";
-}
-
-export function Reveal({ children, className = "", delayMs = 0 }: { children: ReactNode; className?: string; delayMs?: number }) {
+export function Reveal({
+  children,
+  className = "",
+  delayMs = 0,
+  as: Tag = "div",
+  self = true,
+}: {
+  children: ReactNode;
+  className?: string;
+  delayMs?: number;
+  as?: "div" | "li" | "header";
+  /** false: the element itself stays put and only orchestrates its REVEAL_CHILD / REVEAL_LINE children. */
+  self?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const state = useReveal(ref);
   return (
-    <div ref={ref} className={`${className} ${revealClass(state)}`} style={state === "shown" && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined} data-reveal={state}>
+    <Tag
+      ref={ref as RefObject<never>}
+      className={`group/reveal ${className} ${self ? revealClass(state) : ""}`}
+      style={self && state === "shown" && delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
+      data-reveal={state}
+    >
       {children}
-    </div>
+    </Tag>
   );
 }

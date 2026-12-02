@@ -92,3 +92,6 @@ await jiti.import("./explore-notes.test.ts");
 
 console.log("\nLoading hero-features.test.ts via jiti...");
 await jiti.import("./hero-features.test.ts");
+
+console.log("\nLoading motion.test.ts via jiti...");
+await jiti.import("./motion.test.ts");
