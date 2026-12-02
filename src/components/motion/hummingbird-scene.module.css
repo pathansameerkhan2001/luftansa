@@ -1,0 +1,100 @@
+/*
+ * The flying hummingbird scene (HummingbirdScene.tsx). Layers are black ink on
+ * transparency, so they sit on any ivory or cream background as drawn.
+ *
+ * data-state: pending (server HTML) → armed (waiting below the fold) → play →
+ * done; or static (reduced motion). Without JavaScript the composed logo
+ * fades in after 2.5s and stays still.
+ */
+
+.root {
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  contain: layout paint;
+}
+
+/* Our Story band: the bird emerges from, and melts into, the band's edges. */
+.fadeEdges {
+  mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+}
+
+.scene,
+.bird,
+.part,
+.wing,
+.ghost,
+.fill {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+.bird {
+  will-change: transform;
+}
+
+.wing {
+  will-change: transform;
+}
+
+.ghost {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* Paper silhouette: the page's own colour inside an outline (mask = the silhouette). */
+.fill {
+  background: var(--hb-paper);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+/* The flowers grow up from the hill with a soft edge (--reveal: 0 → 1, set per frame). */
+.scene {
+  --reveal: 1;
+  mask-image: linear-gradient(to top, #000 40%, transparent 60%);
+  mask-size: 100% 250%;
+  mask-repeat: no-repeat;
+  mask-position: 0 calc(var(--reveal) * 100%);
+}
+
+/* Server HTML with scripting on: hold the stage empty until the flight starts (fallback: the still logo after 2.5s). */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .root[data-state="pending"] :is(.scene, .bird) {
+    animation: fallbackIn 0.8s ease-out 2.5s both;
+  }
+}
+
+.root[data-state="static"] .scene,
+.root:not([data-state]) .scene {
+  mask-image: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    mask-image: none;
+  }
+  .bird,
+  .wing {
+    transform: none !important;
+  }
+  .ghost {
+    display: none;
+  }
+}
+
+/* Phones: one trailing wing copy is enough. */
+@media (max-width: 639px) {
+  /* body, ghost, ghost: the second ghost is the third image */
+  .ghost:nth-of-type(3) {
+    display: none;
+  }
+}
+
+@keyframes fallbackIn {
+  from {
+    opacity: 0;
+  }
+}

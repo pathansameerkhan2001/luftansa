@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
-import { HummingbirdSignature } from "@/components/motion/HummingbirdSignature";
+import { HummingbirdScene } from "@/components/motion/HummingbirdScene";
 import { Reveal } from "@/components/motion/Reveal";
 import { REVEAL_CHILD, staggerDelay } from "@/components/motion/reveal-classes";
 import type { OurStoryView as View, StoryImageView } from "@/lib/cms/modules/our-story";
@@ -30,8 +30,8 @@ function Hero({ hero }: { hero: NonNullable<View["hero"]> }) {
       <div className={`mx-auto grid max-w-[1600px] ${image ? "lg:min-h-[640px] lg:grid-cols-2 xl:min-h-[720px]" : ""}`}>
         <div className={`flex flex-col justify-center px-5 py-14 sm:px-10 sm:py-20 lg:px-12 xl:px-16 2xl:px-24 ${image ? "" : "items-center text-center"}`}>
           <div>
-            {/* The brand's signature moment: the hummingbird at its flower, opening the story. */}
-            <HummingbirdSignature className={`mb-6 w-[170px] sm:mb-8 sm:w-[210px] ${image ? "" : "mx-auto"}`} sizes="(min-width: 640px) 290px, 240px" />
+            {/* The brand's signature moment, opening the story: the hummingbird flies in to its flower. */}
+            <HummingbirdScene view="band" fadeEdges paper="#f6f3ec" className={`mb-4 w-full max-w-[460px] sm:mb-6 sm:max-w-[540px] ${image ? "-ml-[6%]" : "mx-auto"}`} />
             <Rule className={`hero-rise ${image ? "origin-left" : "mx-auto"}`} style={enter(0.15)} />
             <h1 id="our-story-hero-heading" className="mt-6 font-serif text-[40px] leading-[1.02] font-semibold tracking-[0.01em] text-brand-black uppercase min-[400px]:text-[46px] sm:text-[60px] lg:text-[48px] xl:text-[56px] 2xl:text-[72px]">
               {lines.map((line, i) => (

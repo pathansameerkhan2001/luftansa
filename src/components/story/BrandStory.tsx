@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { getAssetUrl } from "@/lib/assets";
 import { loadPublished } from "@/lib/cms/loader";
 import { BRAND_STORY_DEFAULT, BRAND_STORY_MODULE, resolveBrandStory, type BrandStoryView as View } from "@/lib/cms/modules/brand-story";
-import { HummingbirdSignature } from "@/components/motion/HummingbirdSignature";
+import { HummingbirdScene } from "@/components/motion/HummingbirdScene";
 import { Reveal } from "@/components/motion/Reveal";
 import { REVEAL_LINE } from "@/components/motion/reveal-classes";
 
@@ -18,7 +18,7 @@ const BACKGROUND: Record<View["background"], string> = {
 const rise = (delay: string) =>
   `transition-[opacity,translate] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${delay} group-data-[reveal=hidden]/reveal:translate-y-4 group-data-[reveal=hidden]/reveal:opacity-0 motion-reduce:transition-none`;
 
-/** Portrait image in a fine gold frame or, when no image is set, the signature hummingbird in the ivory frame. */
+/** Portrait image in a fine gold frame or, when no image is set, the flying signature hummingbird in the ivory frame. */
 function StoryImage({ image }: { image?: View["image"] }) {
   return (
     <div
@@ -36,9 +36,7 @@ function StoryImage({ image }: { image?: View["image"] }) {
           data-story-image
         />
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center px-[9%]" data-story-signature>
-          <HummingbirdSignature className="w-full max-w-[420px]" sizes="(min-width: 1024px) 560px, 80vw" />
-        </div>
+        <HummingbirdScene view="frame" paper="#faf6ee" className="absolute inset-0" />
       )}
       {/* Inner gold line (decorative). */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-[18px] border border-brand-gold/30 sm:inset-4" />

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { DURATION, REPLAY_FROM, VIEWS, sampleFlight, wingTransform, wingTurn } from "@/components/motion/hummingbird-flight";
+import { HUMMINGBIRD_LAYERS } from "@/components/motion/hummingbird-layers.generated";
 import { REVEAL_CHILD, REVEAL_LINE, revealClass, staggerDelay } from "@/components/motion/reveal-classes";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -52,27 +54,59 @@ console.log("2. Transitions name the properties Tailwind v4 actually changes..."
   console.log("   ✓ no arbitrary transform transition that silently snaps hover lifts or zooms");
 }
 
-console.log("3. Signature hummingbird: the original logo, decorative, calm...");
+console.log("3. Signature hummingbird: flies in, feeds, flies away, rests as the logo...");
 {
-  const art = read("src/components/motion/HummingbirdArt.tsx");
-  const css = read("src/components/motion/hummingbird.module.css");
-  assert.match(art, /INTRO_LAYERS/, "animates the logo's own layers (same cut as the brand intro): nothing redrawn");
-  assert.match(read("src/components/motion/HummingbirdSignature.tsx"), /BRAND_ASSETS\.logo/, "official logo file");
-  assert.match(art, /aria-hidden="true"/, "hidden from assistive technology");
+  const scene = read("src/components/motion/HummingbirdScene.tsx");
+  const css = read("src/components/motion/hummingbird-scene.module.css");
+  // Layers are cut from the official logo by the generator; the manifest and the files agree.
+  assert.match(read("scripts/build-hummingbird-layers.mjs"), /\.local\/media\/logo\/logo\.jpeg/, "built from the official logo");
+  for (const [name, layer] of Object.entries(HUMMINGBIRD_LAYERS)) {
+    assert.match(layer.src, new RegExp(`^/images/hummingbird/${name}-[0-9a-f]{8}\\.webp$`));
+    assert.ok(statSync(path.join(ROOT, "public", layer.src)).size > 0, `${name} layer file exists`);
+  }
+  assert.deepEqual(Object.keys(HUMMINGBIRD_LAYERS).sort(), ["body", "bodyFill", "scene", "wing", "wingFill"], "scene, bird body and a separate wing (+ paper silhouettes)");
+
+  // The bird (body ∪ wing, source px) relative to a view, at a flight state.
+  const BIRD = { x0: HUMMINGBIRD_LAYERS.body.x, y0: HUMMINGBIRD_LAYERS.wing.y, x1: HUMMINGBIRD_LAYERS.wing.x + HUMMINGBIRD_LAYERS.wing.width, y1: HUMMINGBIRD_LAYERS.body.y + HUMMINGBIRD_LAYERS.body.height };
+  const outside = (f: { dx: number; dy: number }, v: { x: number; y: number; width: number; height: number }) =>
+    BIRD.x0 + f.dx > v.x + v.width || BIRD.x1 + f.dx < v.x || BIRD.y0 + f.dy > v.y + v.height || BIRD.y1 + f.dy < v.y;
+  for (const v of Object.values(VIEWS)) {
+    assert.ok(outside(sampleFlight(0), v), "enters from beyond the frame");
+    assert.ok(outside(sampleFlight(10.5), v), "has flown out of the frame before returning");
+    // Never teleports while it can be seen (the only jump is off screen, between leaving and returning).
+    let prev = sampleFlight(0);
+    for (let t = 1 / 60; t <= DURATION; t += 1 / 60) {
+      const f = sampleFlight(t);
+      // 100 source px in 1/60 s is a teleport; a fast exit moves ~40.
+      if (Math.hypot(f.dx - prev.dx, f.dy - prev.dy) > 100) assert.ok(outside(f, v) && outside(prev, v), `no visible jump at ${t.toFixed(2)}s`);
+      prev = f;
+    }
+  }
+  const feeding = sampleFlight(5.3);
+  assert.ok(Math.abs(feeding.dx) < 3 && Math.abs(feeding.dy) < 3, "feeds with its beak in the flower");
+  assert.ok(sampleFlight(2).beat >= 8 && sampleFlight(2).depth > 0.9, "wings beat in flight");
+  const end = sampleFlight(DURATION);
+  assert.deepEqual([end.dx, end.dy, end.rot, end.depth, end.reveal], [0, 0, 0, 0, 1], "ends exactly in the logo pose, wings at rest");
+  assert.equal(wingTransform(wingTurn(1.234, 0)), "none", "a wing at rest is untransformed");
+  const replay = sampleFlight(REPLAY_FROM);
+  assert.ok(Math.abs(replay.dx) + Math.abs(replay.dy) < 3, "replays start from the feeding pose (no jump from the logo)");
+  // The wing turns about its own hinge (orthographic): no stretching of the bird; uniform at any size.
+  assert.match(wingTransform(90), /^rotate\([\d.]+deg\) scaleY\(-?[\d.]+\) rotate\(-[\d.]+deg\)$/);
+  assert.doesNotMatch(scene, /scale\(/, "the body is moved and banked, never scaled");
+
+  assert.match(scene, /aria-hidden="true"/, "hidden from assistive technology");
   assert.match(css, /\.root \{[^}]*pointer-events: none;/, "never intercepts clicks");
-  assert.match(css, /aspect-ratio: 865 \/ 785;/, "space reserved: no layout shift");
+  assert.match(scene, /aspectRatio: `\$\{v\.width\} \/ \$\{v\.height\}`/, "space reserved: no layout shift");
+  assert.match(scene, /prefers-reduced-motion: reduce\)"\)\.matches[^]*setState\("static"\)/, "reduced motion: the still logo");
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
-  assert.match(art, /prefers-reduced-motion: reduce\)"\)\.matches/, "reduced motion: static composite");
-  assert.match(css, /\.root\[data-inview="false"\] :is\(\.birdHover, \.particle\)/, "loops pause off screen");
-  assert.match(css, /@media \(max-width: 639px\) \{\s*\.particle \{\s*display: none;/, "phones: no particle loop");
-  // Hover keyframes move vertically only, so the stem crossing the bird/botanical seam stays continuous.
-  const hover = css.match(/@keyframes hover \{([\s\S]*?)\n\}/)![1];
-  for (const [, x] of hover.matchAll(/translate3d\(([^,]+),/g)) assert.equal(x.trim(), "0", "no sideways drift");
-  assert.doesNotMatch(hover, /scale|rotate|skew/, "the bird is never distorted");
+  assert.match(scene, /IntersectionObserver/, "plays only on screen");
+  assert.match(scene, /cancelAnimationFrame/, "stops its loop off screen and when done");
+  assert.match(scene, /fallbackShown[^]*t = REPLAY_FROM/, "late hydration continues from the still logo instead of emptying the scene");
+  assert.doesNotMatch(walk("src/components/motion").map(read).join("\n"), /orbit|plume|particle/i, "no decorative trails");
   // Exactly two placements (plus the existing intro): Brand Story (when it has no photo) and the Our Story hero.
-  const uses = walk("src").filter((f) => f.endsWith(".tsx") && /<HummingbirdSignature\b/.test(read(f)));
+  const uses = walk("src").filter((f) => f.endsWith(".tsx") && /<HummingbirdScene\b/.test(read(f)));
   assert.deepEqual(uses.sort(), ["src/components/our-story/OurStoryView.tsx", "src/components/story/BrandStory.tsx"]);
-  console.log("   ✓ logo layers only, aria-hidden, no pointer events, reserved box, reduced motion, paused off screen, two placements");
+  console.log("   ✓ logo-derived layers with a separate wing, enters and leaves beyond the frame, no visible jumps, ends as the logo, accessible, two placements");
 }
 
 console.log("4. Hero entrance: never hides the hero, never fights the intro...");
