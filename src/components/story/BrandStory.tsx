@@ -90,7 +90,7 @@ export function BrandStoryView({ view }: { view: View }) {
         className={
           image
             ? "mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-8 sm:py-20 md:gap-12 lg:grid-cols-2 lg:gap-16 lg:py-24 xl:gap-20"
-            : "mx-auto max-w-3xl px-4 py-16 sm:px-8 sm:py-20 lg:py-24"
+            : "mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-16 lg:py-20"
         }
       >
         {image ? (
