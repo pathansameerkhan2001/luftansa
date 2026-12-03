@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { BIRD, BIRD_ORIGIN, BirdParts, paintWings, pct, restWings } from "./HummingbirdBird";
+import { BirdParts, paintWings, pct, restWings } from "./HummingbirdBird";
+import { BIRD_ART, artGeometry, type ArtName } from "./hummingbird-art";
 import { DURATION, REPLAY_FROM, VIEWS, boxStyle, sampleFlight, type View } from "./hummingbird-flight";
 import { HUMMINGBIRD_LAYERS as L } from "./hummingbird-layers.generated";
 import styles from "./hummingbird-scene.module.css";
@@ -14,7 +15,7 @@ type State = "pending" | "armed" | "play" | "done" | "static";
  *
  * Drawn from the official logo, cut into three layers (scene, body, wing; see
  * scripts/build-hummingbird-layers.mjs); the bird is the shared HummingbirdBird
- * (also used by the fly-bys, HummingbirdFlyby.tsx); choreography in
+ * (its wing beat is shared with the site-wide landing, HummingbirdPerch.tsx); choreography in
  * hummingbird-flight.ts.
  * One requestAnimationFrame loop moves three elements by transform only; it
  * runs while the scene is on screen, stops when the flight ends, and replays
@@ -26,14 +27,19 @@ export function HummingbirdScene({
   className = "",
   fadeEdges = false,
   paper = "var(--brand-ivory)",
+  art = "ink",
 }: {
   view?: keyof typeof VIEWS;
   className?: string;
   fadeEdges?: boolean;
   /** The background colour behind the bird: its body and wing are filled with it, so they hide what they pass in front of. */
   paper?: string;
+  /** The bird's drawing: the logo's line art, or the full-colour Luftansa hummingbird (same pose, same flight). */
+  art?: ArtName;
 }) {
   const v: View = VIEWS[view];
+  const BIRD = BIRD_ART[art].bird;
+  const BIRD_ORIGIN = artGeometry(BIRD_ART[art]).birdOrigin;
   const rootRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLImageElement>(null);
   const birdRef = useRef<HTMLDivElement>(null);
@@ -134,7 +140,7 @@ export function HummingbirdScene({
       io.disconnect();
       stop();
     };
-  }, []);
+  }, [BIRD]);
 
   const setWing = (i: number) => (el: HTMLElement | null) => {
     wingRefs.current[i] = el;
@@ -148,11 +154,12 @@ export function HummingbirdScene({
       style={{ aspectRatio: `${v.width} / ${v.height}`, "--hb-paper": paper } as CSSProperties}
       data-state={state}
       data-hummingbird={view}
+      data-art={art}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- static line-art layer from public/ */}
       <img ref={sceneRef} src={L.scene.src} alt="" draggable={false} decoding="async" className={styles.scene} style={boxStyle(L.scene, v)} />
       <div ref={birdRef} className={styles.bird} style={{ ...boxStyle(BIRD, v), transformOrigin: BIRD_ORIGIN }}>
-        <BirdParts setWing={setWing} />
+        <BirdParts setWing={setWing} art={art} />
       </div>
     </div>
   );

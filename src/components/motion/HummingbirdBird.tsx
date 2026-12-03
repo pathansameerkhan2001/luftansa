@@ -1,59 +1,74 @@
-import { BODY_PIVOT, boxStyle, wingTransform, wingTurn } from "./hummingbird-flight";
-import { BEAK_TIP, HUMMINGBIRD_LAYERS as L, WING_PIVOT } from "./hummingbird-layers.generated";
+import { boxStyle, wingTransform, wingTurn } from "./hummingbird-flight";
+import { BIRD_ART, artGeometry, type ArtName, type Box, type Layer } from "./hummingbird-art";
 import styles from "./hummingbird-scene.module.css";
 
 /**
- * The bird itself, shared by every placement (the Our Story scene and the
- * fly-bys): the official logo's body and wing layers, the wing beating on its
- * own hinge, faint trailing wing copies for the blur of a fast beat, and paper
- * silhouettes so the bird hides what it passes in front of.
+ * The bird of the Our Story scene (its wing beat and trailing copies are
+ * shared with the site-wide landing, HummingbirdPerch.tsx): a body layer and a separate wing that beats on its own hinge, faint
+ * trailing wing copies for the blur of a fast beat, and (line art) paper
+ * silhouettes so the bird hides what it passes in front of. Either drawing
+ * (hummingbird-art.ts): the logo's ink line art or the full-colour bird.
  */
 
-/** The bird's own box: body ∪ wing (source px). */
-export const BIRD = (() => {
-  const x = Math.min(L.body.x, L.wing.x), y = Math.min(L.body.y, L.wing.y);
-  return { x, y, width: Math.max(L.body.x + L.body.width, L.wing.x + L.wing.width) - x, height: Math.max(L.body.y + L.body.height, L.wing.y + L.wing.height) - y };
-})();
 export const pct = (n: number) => `${(n * 100).toFixed(4)}%`;
-/** The bird leans and bobs about its body's centre; the wing turns about its shoulder. */
-export const BIRD_ORIGIN = `${pct((BODY_PIVOT[0] - BIRD.x) / BIRD.width)} ${pct((BODY_PIVOT[1] - BIRD.y) / BIRD.height)}`;
-export const WING_ORIGIN = `${pct((WING_PIVOT[0] - L.wing.x) / L.wing.width)} ${pct((WING_PIVOT[1] - L.wing.y) / L.wing.height)}`;
-/** The beak tip within the bird's box (fractions): the point a fly-by steers. */
-export const BEAK = { x: (BEAK_TIP[0] - BIRD.x) / BIRD.width, y: (BEAK_TIP[1] - BIRD.y) / BIRD.height } as const;
+
+/** The logo (ink) bird's box, origins and beak: kept for the scene's line-art layout. */
+const INK = artGeometry(BIRD_ART.ink);
+export const BIRD = BIRD_ART.ink.bird;
+export const BIRD_ORIGIN = INK.birdOrigin;
+export const WING_ORIGIN = INK.wingOrigin;
+export const BEAK = INK.beak;
+
 /** Faint trailing copies of the wing (a few ms behind) read as the blur of a fast beat. */
 export const GHOSTS = [
   { lagS: 0.012, opacity: 0.32 },
   { lagS: 0.024, opacity: 0.14 },
 ];
 
-type Box = { x: number; y: number; width: number; height: number };
-
 /** The wing (index 0) and its trailing copies (1, 2): set by `setWing`, moved by `paintWings`. */
 export type WingRefs = (HTMLElement | null)[];
 
-/** Body, trailing wings and wing, laid out in the bird's box (place them in an element shaped like BIRD). */
-export function BirdParts({ setWing }: { setWing: (i: number) => (el: HTMLElement | null) => void }) {
+/** Body, trailing wings and wing, laid out in the bird's box (place them in an element shaped like the art's `bird` box). */
+export function BirdParts({ setWing, art = "ink" }: { setWing: (i: number) => (el: HTMLElement | null) => void; art?: ArtName }) {
+  const a = BIRD_ART[art];
+  const within = a.bird;
+  const { wingOrigin } = artGeometry(a);
   /** A paper silhouette (the area inside an outline), so the part hides what is behind it. */
-  const fill = (box: { src: string } & Box, within: Box) => (
-    <span className={styles.fill} style={{ ...boxStyle(box, within), maskImage: `url(${box.src})`, WebkitMaskImage: `url(${box.src})` }} />
+  const fill = (box: Layer, inBox: Box) => (
+    <span className={styles.fill} style={{ ...boxStyle(box, inBox), maskImage: `url(${box.src})`, WebkitMaskImage: `url(${box.src})` }} />
   );
-  // Faint trailing copies of the wing (outline only) read as the blur of a fast beat.
+  // Faint trailing copies of the wing read as the blur of a fast beat.
   const ghost = (i: number) => (
-    // eslint-disable-next-line @next/next/no-img-element -- static line-art layer from public/ (already sized; no loader needed)
-    <img key={i} ref={setWing(i)} src={L.wing.src} alt="" draggable={false} decoding="async" className={styles.ghost} style={{ ...boxStyle(L.wing, BIRD), transformOrigin: WING_ORIGIN }} />
+    // eslint-disable-next-line @next/next/no-img-element -- static artwork layer from public/ (already sized; no loader needed)
+    <img key={i} ref={setWing(i)} src={a.wing.src} alt="" draggable={false} decoding="async" className={styles.ghost} style={{ ...boxStyle(a.wing, within), transformOrigin: wingOrigin }} />
   );
-  return (
+  const body = (
     <>
-      {fill(L.bodyFill, BIRD)}
-      {/* eslint-disable-next-line @next/next/no-img-element -- static line-art layer from public/ */}
-      <img src={L.body.src} alt="" draggable={false} decoding="async" className={styles.part} style={boxStyle(L.body, BIRD)} />
+      {"bodyFill" in a ? fill(a.bodyFill, within) : null}
+      {/* eslint-disable-next-line @next/next/no-img-element -- static artwork layer from public/ */}
+      <img src={a.body.src} alt="" draggable={false} decoding="async" className={styles.part} style={boxStyle(a.body, within)} />
+    </>
+  );
+  const wing = (
+    <>
       {GHOSTS.map((_, i) => ghost(i + 1))}
       {/* The wing and its paper move as one. */}
-      <span ref={setWing(0)} className={styles.wing} style={{ ...boxStyle(L.wing, BIRD), transformOrigin: WING_ORIGIN }}>
-        {fill(L.wingFill, L.wing)}
-        {/* eslint-disable-next-line @next/next/no-img-element -- static line-art layer from public/ */}
-        <img src={L.wing.src} alt="" draggable={false} decoding="async" className={styles.part} style={{ left: 0, top: 0, width: "100%", height: "100%" }} />
+      <span ref={setWing(0)} className={styles.wing} style={{ ...boxStyle(a.wing, within), transformOrigin: wingOrigin }}>
+        {"wingFill" in a ? fill(a.wingFill, a.wing) : null}
+        {/* eslint-disable-next-line @next/next/no-img-element -- static artwork layer from public/ */}
+        <img src={a.wing.src} alt="" draggable={false} decoding="async" className={styles.part} style={{ left: 0, top: 0, width: "100%", height: "100%" }} />
       </span>
+    </>
+  );
+  return a.wingBehind ? (
+    <>
+      {wing}
+      {body}
+    </>
+  ) : (
+    <>
+      {body}
+      {wing}
     </>
   );
 }
@@ -74,7 +89,7 @@ export function paintWings(wings: WingRefs, phase: number, beat: number, depth: 
   });
 }
 
-/** Wings folded exactly as in the logo. */
+/** Wings folded exactly as drawn. */
 export function restWings(wings: WingRefs) {
   wings.forEach((w, i) => {
     if (!w) return;

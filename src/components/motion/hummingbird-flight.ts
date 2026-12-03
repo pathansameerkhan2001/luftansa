@@ -45,10 +45,10 @@ const easeInOut: Ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 
 const easeOut: Ease = (t) => 1 - (1 - t) ** 3;
 const easeIn: Ease = (t) => t * t * t;
 const smooth: Ease = (t) => t * t * (3 - 2 * t);
-/** The easings of the flight language, shared by every placement (scene and fly-bys). */
+/** The easings of the flight language, shared by every placement (the Our Story scene and the site-wide landing). */
 export const EASE = { linear, easeInOut, easeOut, easeIn } as const;
 
-/** One stretch of a flight. `P` is a point: source px here; frame/target-relative for the fly-bys (hummingbird-flybys.ts). */
+/** One stretch of a flight. `P` is a point (source px; offsets from the rest pose for the scene and the site-wide landing). */
 export interface Segment<P = Point> {
   /** Start and end, seconds. */
   t0: number;
@@ -138,9 +138,7 @@ const samePoint = (p: Point) => p;
 /**
  * The shared flight engine: where the bird is at time t (seconds, clamped to
  * the timeline), with its lean and wing beat. Hover bob is added from
- * `bobPhase`. `resolve` turns the timeline's points into positions (the fly-bys
- * resolve theirs against the page every frame, so the bird follows what it
- * hovers by as the page scrolls).
+ * `bobPhase`. `resolve` turns the timeline's points into positions.
  */
 export function sampleTimeline<P>(timeline: readonly Segment<P>[], t: number, bobPhase: number, resolve: (p: P) => Point): Motion {
   const time = Math.min(Math.max(t, 0), timeline[timeline.length - 1].t1);

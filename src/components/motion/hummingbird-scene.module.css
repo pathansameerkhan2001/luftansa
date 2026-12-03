@@ -87,55 +87,7 @@
 
 /* Phones: one trailing wing copy is enough. */
 @media (max-width: 639px) {
-  /* body, ghost, ghost: the second ghost is the third image */
-  .ghost:nth-of-type(3) {
-    display: none;
-  }
-}
-
-/*
- * Fly-bys (HummingbirdFlyby.tsx): a fixed layer over the page, clipped to the
- * fly-by's frame each frame; takes no space and no clicks; hidden unless flying.
- * Below the mobile menu, drawers and dialogs (z-40 and up).
- */
-.flyby {
-  position: fixed;
-  inset: 0;
-  z-index: 25;
-  overflow: hidden;
-  pointer-events: none;
-  user-select: none;
-  visibility: hidden;
-  contain: layout paint style;
-}
-
-.flyby[data-state="play"] {
-  visibility: visible;
-}
-
-.flyBird {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 48px;
-  will-change: transform;
-}
-
-/* White line art over photographs: the ink turned white, a soft shadow to lift it off bright areas, a faint tinted silhouette behind. */
-.light .flyBird {
-  filter: drop-shadow(0 1px 1px rgba(36, 26, 10, 0.55)) drop-shadow(0 2px 7px rgba(36, 26, 10, 0.28));
-}
-
-.light img {
-  filter: brightness(0) invert(1);
-}
-
-.light .fill {
-  background: rgba(40, 29, 12, 0.1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .flyby {
+  .ghost + .ghost {
     display: none;
   }
 }
@@ -143,5 +95,146 @@
 @keyframes fallbackIn {
   from {
     opacity: 0;
+  }
+}
+
+/*
+ * Site-wide landing (HummingbirdPerch.tsx): the branch in the header and the
+ * colour bird that lands on it. data-state: idle (server HTML: the branch
+ * alone, the bird hidden until placed beyond the screen's edge) → play →
+ * perched; or static (reduced motion). Without JavaScript: the still bird on
+ * its branch. Takes no clicks.
+ */
+.perch {
+  position: relative;
+  pointer-events: none;
+  user-select: none;
+}
+
+.perchBird,
+.perchFeet,
+.perchUpper,
+.perchHead,
+.perchFold {
+  position: absolute;
+  display: block;
+}
+
+.perchBird {
+  visibility: hidden;
+  will-change: transform;
+}
+
+.perch:is([data-state="play"], [data-state="perched"], [data-state="static"]) .perchBird {
+  visibility: visible;
+}
+
+/*
+ * Perched: a soft natural shadow so the bird reads on ivory, cream, gold and dark grounds alike. Not in flight:
+ * a filter would be repainted every frame as the wings beat (the bird is dark teal on ivory; it reads without one).
+ */
+.perch:is([data-state="perched"], [data-state="static"]) .perchBird {
+  filter: drop-shadow(0 1px 1.2px rgba(20, 14, 4, 0.3)) drop-shadow(0 5px 9px rgba(20, 14, 4, 0.18));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .perch[data-state="perched"] .perchBird {
+    animation: perchShadowIn 0.6s ease-out;
+  }
+}
+
+@keyframes perchShadowIn {
+  from {
+    filter: drop-shadow(0 1px 1.2px rgba(20, 14, 4, 0)) drop-shadow(0 5px 9px rgba(20, 14, 4, 0));
+  }
+}
+
+.flightWing {
+  will-change: transform, opacity;
+}
+
+/* Tucked in flight; the script lowers them for the landing. */
+.perchFeet {
+  opacity: 0;
+  transform: scaleY(0);
+}
+
+.perchFoldWing {
+  opacity: 0;
+}
+
+.perchUpper {
+  inset: 0;
+}
+
+/* Perched: breathing, a look about, a stir of the folded feathers. */
+@media (prefers-reduced-motion: no-preference) {
+  .perch[data-state="perched"] .perchUpper {
+    animation: perchBreathe 2.8s ease-in-out infinite;
+  }
+  .perch[data-state="perched"] .perchHead {
+    animation: perchLook 7.5s ease-in-out 0.6s infinite;
+  }
+  .perch[data-state="perched"] .perchFold {
+    animation: perchStir 4.6s ease-in-out 1.2s infinite;
+  }
+}
+
+@keyframes perchBreathe {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: scale(1.006, 1.016);
+  }
+}
+
+@keyframes perchLook {
+  0%,
+  30%,
+  100% {
+    transform: none;
+  }
+  38%,
+  52% {
+    transform: rotate(-6deg);
+  }
+  62%,
+  76% {
+    transform: rotate(4deg);
+  }
+  84% {
+    transform: none;
+  }
+}
+
+@keyframes perchStir {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: rotate(-1.6deg);
+  }
+  80% {
+    transform: rotate(0.6deg);
+  }
+}
+
+/* No JavaScript: the bird, still, on its branch. */
+@media (scripting: none) {
+  .perchBird {
+    visibility: visible;
+    filter: drop-shadow(0 1px 1.2px rgba(20, 14, 4, 0.3)) drop-shadow(0 5px 9px rgba(20, 14, 4, 0.18));
+  }
+  .flightWing {
+    display: none;
+  }
+  .perchFeet,
+  .perchFoldWing {
+    opacity: 1;
+    transform: none;
   }
 }

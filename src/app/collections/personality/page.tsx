@@ -30,7 +30,7 @@ export default async function PersonalityCollectionPage() {
     <PageFrame>
       <div data-collection-page="personality">
         <Breadcrumbs crumbs={[{ label: settings.heading }]} />
-        <PageHeader eyebrow="Find your signature" title={settings.heading} intro={settings.subtitle} hummingbird>
+        <PageHeader eyebrow="Find your signature" title={settings.heading} intro={settings.subtitle}>
           <ListingCount count={cards.length} />
         </PageHeader>
         {cards.length ? (

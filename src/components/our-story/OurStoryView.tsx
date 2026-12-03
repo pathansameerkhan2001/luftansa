@@ -31,7 +31,7 @@ function Hero({ hero }: { hero: NonNullable<View["hero"]> }) {
         <div className={`flex flex-col justify-center px-5 py-14 sm:px-10 sm:py-20 lg:px-12 xl:px-16 2xl:px-24 ${image ? "" : "items-center text-center"}`}>
           <div>
             {/* The brand's signature moment, opening the story: the hummingbird flies in to its flower. */}
-            <HummingbirdScene view="band" fadeEdges paper="#f6f3ec" className={`mb-4 w-full max-w-[460px] sm:mb-6 sm:max-w-[540px] ${image ? "-ml-[6%]" : "mx-auto"}`} />
+            <HummingbirdScene view="band" fadeEdges paper="#f6f3ec" art="colour" className={`mb-4 w-full max-w-[460px] sm:mb-6 sm:max-w-[540px] ${image ? "-ml-[6%]" : "mx-auto"}`} />
             <Rule className={`hero-rise ${image ? "origin-left" : "mx-auto"}`} style={enter(0.15)} />
             <h1 id="our-story-hero-heading" className="mt-6 font-serif text-[40px] leading-[1.02] font-semibold tracking-[0.01em] text-brand-black uppercase min-[400px]:text-[46px] sm:text-[60px] lg:text-[48px] xl:text-[56px] 2xl:text-[72px]">
               {lines.map((line, i) => (

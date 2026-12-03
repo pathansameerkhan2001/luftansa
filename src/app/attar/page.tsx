@@ -25,7 +25,7 @@ export default async function AttarPage() {
     <PageFrame>
       <div data-collection-page="attar">
         <Breadcrumbs crumbs={[{ label: "Attar" }]} />
-        <PageHeader eyebrow="Perfume oils" title="Attar" hummingbird>
+        <PageHeader eyebrow="Perfume oils" title="Attar">
           <ListingCount count={products.length} />
         </PageHeader>
         <ProductGrid products={products} label="Attar" />
