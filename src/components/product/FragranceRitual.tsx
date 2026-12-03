@@ -1,5 +1,4 @@
 import { Droplets, HeartPulse, Hourglass, SunDim, type LucideIcon } from "lucide-react";
-import { HummingbirdFlyby } from "@/components/motion/HummingbirdFlyby";
 import { Reveal } from "@/components/motion/Reveal";
 import { SocialAssistInline, type SocialAssistLinks } from "./SocialAssist";
 
@@ -39,8 +38,7 @@ const RITUAL: { Icon: LucideIcon; title: string; body: string }[] = [
  */
 export function FragranceRitual({ links }: { links: SocialAssistLinks }) {
   return (
-    <section aria-labelledby="ritual-heading" className="relative overflow-hidden bg-brand-cream" data-ritual-section data-hummingbird-frame="ritual">
-      <HummingbirdFlyby place="ritual" flight="hairline" paper="var(--brand-cream)" />
+    <section aria-labelledby="ritual-heading" className="relative overflow-hidden bg-brand-cream" data-ritual-section>
       {/* Soft gold glow at the top edge. */}
       <div
         aria-hidden="true"
@@ -51,7 +49,7 @@ export function FragranceRitual({ links }: { links: SocialAssistLinks }) {
           <p className="flex items-center justify-center gap-4 text-[11px] font-medium tracking-[0.32em] text-brand-black uppercase sm:text-[12px]">
             <span aria-hidden="true" className="h-px w-10 bg-brand-gold/70 sm:w-16" />
             Wear It Well
-            <span aria-hidden="true" className="h-px w-10 bg-brand-gold/70 sm:w-16" data-hummingbird-target="ritual" />
+            <span aria-hidden="true" className="h-px w-10 bg-brand-gold/70 sm:w-16" />
           </p>
           <h2 id="ritual-heading" className="mt-3 font-serif text-[34px] leading-[1.08] font-semibold text-balance text-brand-black italic sm:text-[46px]">
             The Art of Wearing Fragrance

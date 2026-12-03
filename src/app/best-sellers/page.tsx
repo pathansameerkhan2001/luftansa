@@ -20,7 +20,7 @@ export default async function BestSellersPage() {
     <PageFrame>
       <div data-collection-page="best-sellers">
         <Breadcrumbs crumbs={[{ label: "Best Sellers" }]} />
-        <PageHeader eyebrow="Most loved" title="Best Sellers" intro="The Luftansa fragrances our customers return to again and again." hummingbird>
+        <PageHeader eyebrow="Most loved" title="Best Sellers" intro="The Luftansa fragrances our customers return to again and again.">
           <ListingCount count={products.length} />
         </PageHeader>
         {products.length ? (

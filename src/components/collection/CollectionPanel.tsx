@@ -44,19 +44,16 @@ export function CollectionPanel({
   decorative,
   imageRatio,
   badgePosition,
-  hummingbirdTarget,
 }: {
   panel: CollectionPanelView;
   decorative: boolean;
   imageRatio: ImageRatio;
   badgePosition: BadgePosition;
-  /** Marks the wordmark's right line as the place a hummingbird fly-by visits (HomeCollections). */
-  hummingbirdTarget?: string;
 }) {
   const headingId = `${panel.anchor}-heading`;
   const lineClass = "h-px w-10 shrink-0 bg-brand-gold min-[400px]:w-14 sm:w-24 xl:w-20 2xl:w-28";
   const line = decorative ? <span aria-hidden="true" className={lineClass} /> : null;
-  const endLine = decorative ? <span aria-hidden="true" className={lineClass} data-hummingbird-target={hummingbirdTarget} /> : null;
+  const endLine = line;
 
   return (
     <section
