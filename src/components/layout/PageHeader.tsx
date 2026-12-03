@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FlourishIcon } from "@/components/collection/icons";
+import { BesideHeading } from "@/components/motion/BotanicalBranch";
 
 export interface Crumb {
   label: string;
@@ -39,10 +40,12 @@ export function Breadcrumbs({ crumbs }: { crumbs: readonly Crumb[] }) {
 /**
  * Storefront page header (same look as the Perfumes and Roll-On listings):
  * gold flourish, eyebrow between hairlines, italic serif title, introduction.
+ * `branch`: the side the hummingbird's flowering branch grows on (BesideHeading), or "none".
  */
-export function PageHeader({ eyebrow, title, intro, children }: { eyebrow: string; title: string; intro?: ReactNode; children?: ReactNode }) {
+export function PageHeader({ eyebrow, title, intro, children, branch = "right" }: { eyebrow: string; title: string; intro?: ReactNode; children?: ReactNode; branch?: "left" | "right" | "none" }) {
   return (
-    <header className="mx-auto mt-8 max-w-2xl text-center sm:mt-10">
+    <header className="relative mx-auto mt-8 max-w-2xl text-center sm:mt-10">
+      {branch !== "none" ? <BesideHeading side={branch} sprigSide="right" sprigBeside /> : null}
       <span aria-hidden="true" className="inline-flex text-brand-gold">
         <FlourishIcon className="size-9 sm:size-10" />
       </span>
@@ -61,7 +64,8 @@ export function PageHeader({ eyebrow, title, intro, children }: { eyebrow: strin
 /** Standard storefront page frame (cream background, consistent widths and spacing). */
 export function PageFrame({ children, className = "", width = "max-w-7xl" }: { children: ReactNode; className?: string; width?: string }) {
   return (
-    <main className={`bg-brand-cream ${className}`}>
+    // Clipped sideways: a flowering branch near the edge never widens the page.
+    <main className={`overflow-x-clip bg-brand-cream ${className}`}>
       <div className={`mx-auto ${width} px-4 pt-6 pb-16 sm:px-8 sm:pt-8 sm:pb-24`}>{children}</div>
     </main>
   );

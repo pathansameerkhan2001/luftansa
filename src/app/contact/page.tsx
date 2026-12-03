@@ -4,6 +4,7 @@ import { ArrowRight, Mail, MapPin, MessageCircle, Phone, type LucideIcon } from 
 import type { ReactNode } from "react";
 import { ContactComposer } from "@/components/contact/ContactComposer";
 import { Breadcrumbs, PageFrame, PageHeader } from "@/components/layout/PageHeader";
+import { BotanicalBranch } from "@/components/motion/BotanicalBranch";
 import { CONTACT, mailHref, STORE_NAME, telHref, whatsappHref } from "@/data/store";
 
 export const metadata: Metadata = {
@@ -44,7 +45,7 @@ export default function ContactPage() {
   return (
     <PageFrame width="max-w-6xl">
       <Breadcrumbs crumbs={[{ label: "Contact Us" }]} />
-      <PageHeader eyebrow="We are here to help" title="Contact Us" intro="Questions about a fragrance, an order or a gift? Our team is happy to help on WhatsApp, by phone or by email." />
+      <PageHeader branch="none" eyebrow="We are here to help" title="Contact Us" intro="Questions about a fragrance, an order or a gift? Our team is happy to help on WhatsApp, by phone or by email." />
 
       <div className="mt-10 grid grid-cols-1 gap-8 sm:mt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
         <section aria-labelledby="contact-channels">
@@ -72,7 +73,9 @@ export default function ContactPage() {
           </ul>
         </section>
 
-        <section aria-labelledby="contact-message" className="rounded-[22px] border border-brand-gold/30 bg-brand-ivory p-5 shadow-[0_18px_40px_-30px_rgba(60,45,20,0.45)] sm:p-8">
+        {/* The hummingbird's branch rests on the message card's top corner (clear of its heading and the form). */}
+        <section aria-labelledby="contact-message" className="relative rounded-[22px] border border-brand-gold/30 bg-brand-ivory p-5 shadow-[0_18px_40px_-30px_rgba(60,45,20,0.45)] sm:p-8">
+          <BotanicalBranch variant="sprig" mirror primary className="-top-[74px] -right-3 sm:-top-[104px] sm:-right-4 lg:-top-[128px]" />
           <h2 id="contact-message" className="font-serif text-[28px] leading-tight font-semibold text-brand-black sm:text-[32px]">
             Send us a message
           </h2>

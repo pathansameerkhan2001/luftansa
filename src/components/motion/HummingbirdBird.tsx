@@ -4,7 +4,7 @@ import styles from "./hummingbird-scene.module.css";
 
 /**
  * The bird of the Our Story scene (its wing beat and trailing copies are
- * shared with the site-wide landing, HummingbirdPerch.tsx): a body layer and a separate wing that beats on its own hinge, faint
+ * shared with the site-wide journey, HummingbirdJourney.tsx): a body layer and a separate wing that beats on its own hinge, faint
  * trailing wing copies for the blur of a fast beat, and (line art) paper
  * silhouettes so the bird hides what it passes in front of. Either drawing
  * (hummingbird-art.ts): the logo's ink line art or the full-colour bird.

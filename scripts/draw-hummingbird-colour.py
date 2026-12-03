@@ -119,6 +119,18 @@ tail_tips = "".join(
     f'<path d="M {x - 8:.1f} {y - 10:.1f} Q {x:.1f} {y + 1:.1f} {x + 6:.1f} {y - 9:.1f}" fill="none" stroke="url(#gold)" stroke-width="2.8" stroke-linecap="round"/>'
     for x, y in [(790, 918), (810, 936), (832, 950), (854, 954), (874, 938), (888, 910)])
 
+_rb = random.Random(11)  # its own generator: the rest of the drawing is unchanged
+_barbs = []
+for i in range(46):
+    t = i / 45
+    bx, by = 772 + 86 * t + _rb.uniform(-6, 6), 650 + 200 * t + _rb.uniform(-6, 6)
+    _barbs.append(f'<path d="M {bx:.1f} {by:.1f} q 5 6 7 13" stroke="#b8f3da" stroke-opacity="{_rb.uniform(0.18, 0.32):.2f}" stroke-width="1" stroke-linecap="round" fill="none"/>')
+for i in range(30):
+    t = i / 29
+    bx, by = 724 + 100 * t + _rb.uniform(-5, 5), 700 + 140 * t + _rb.uniform(-5, 5)
+    _barbs.append(f'<path d="M {bx:.1f} {by:.1f} q 4 5 5 11" stroke="#0e5a4e" stroke-opacity="{_rb.uniform(0.14, 0.24):.2f}" stroke-width="1" stroke-linecap="round" fill="none"/>')
+barbs = '<g clip-path="url(#bodyClip)">' + "".join(_barbs) + "</g>"
+
 body = f"""
 <defs>
   <clipPath id="bodyClip"><path d="{BODY_SHAPE}"/></clipPath>
@@ -134,6 +146,7 @@ body = f"""
 {scales('bodyClip', 676, 650, 820, 860, 8, '#a9c2b2', 0.18, 2.8)}
 <path d="{BODY_SHAPE}" fill="url(#underShade)" opacity="0.55"/>
 <path d="M 796 706 q 8 12 12 24 M 820 752 q 6 12 9 24" stroke="url(#gold)" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.85"/>
+{barbs}
 """
 # The head (crown, throat, eye, beak) is its own piece too, so the perched bird can turn its head (draw-hummingbird-perch.py).
 head = f"""<path d="{HEAD}" fill="url(#crown)"/>
@@ -142,12 +155,19 @@ head = f"""<path d="{HEAD}" fill="url(#crown)"/>
 {scales('gorgetClip', 660, 614, 756, 676, 4.6, '#e8fffb', 0.34, 1.8)}
 <path d="M 684 664 C 700 674, 724 676, 744 662" stroke="url(#gold)" stroke-width="2.2" stroke-linecap="round" fill="none"/>
 <path d="M 680 586 C 694 579, 716 578, 734 585" stroke="#c9fbe8" stroke-opacity="0.55" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<circle cx="701" cy="606" r="10.4" fill="#0b4a40" opacity="0.55"/>
 <circle cx="701" cy="606" r="8.6" fill="url(#gold)" opacity="0.8"/>
 <circle cx="701" cy="606" r="7" fill="#0c0a08"/>
+<circle cx="701" cy="606" r="4.2" fill="#2a1d12" opacity="0.9"/>
 <circle cx="703.6" cy="603.4" r="2.3" fill="#ffffff"/>
+<circle cx="698.4" cy="609" r="1" fill="#ffffff" opacity="0.7"/>
+<path d="{GORGET}" fill="none" stroke="#0b5e6e" stroke-opacity="0.35" stroke-width="1.2"/>
+<path d="M 694 640 q 8 -3 15 1 M 716 646 q 7 -2 13 2 M 700 655 q 6 -2 12 1" stroke="#e9fffb" stroke-opacity="0.75" stroke-width="1.6" stroke-linecap="round" fill="none"/>
 <ellipse cx="716" cy="610" rx="3.6" ry="2.4" fill="#fbf7ec" opacity="0.9" transform="rotate(20 716 610)"/>
 <path d="M 664 596 C 636 590, 600 586, 561 582 C 598 590, 634 600, 662 610 Z" fill="url(#beak)"/>
 <path d="M 656 598 C 630 594, 604 590, 578 587" stroke="#a08e72" stroke-opacity="0.5" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+<path d="M 660 603 C 632 597, 600 590, 566 583" stroke="#050403" stroke-opacity="0.55" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+<path d="M 652 594 q -6 -0.5 -10 0.4" stroke="#6d5d48" stroke-opacity="0.7" stroke-width="1.2" fill="none" stroke-linecap="round"/>
 """
 
 # ---- WING -------------------------------------------------------------------

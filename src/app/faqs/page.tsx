@@ -20,7 +20,7 @@ export default async function FaqsPage() {
   return (
     <PageFrame width="max-w-5xl">
       <Breadcrumbs crumbs={[{ label: "FAQs" }]} />
-      <PageHeader eyebrow="Help & guidance" title="Frequently Asked Questions" intro="Everything you need to know about our fragrances and how to order." />
+      <PageHeader branch="left" eyebrow="Help & guidance" title="Frequently Asked Questions" intro="Everything you need to know about our fragrances and how to order." />
 
       <section aria-label="Questions and answers" className="mt-10 rounded-[24px] bg-[#2b2a28] px-5 py-6 shadow-[0_24px_48px_-30px_rgba(23,23,23,0.6)] sm:mt-12 sm:px-10 sm:py-10">
         <FaqAccordion items={FAQS} />
