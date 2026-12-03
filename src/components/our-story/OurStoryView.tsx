@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
+import { BotanicalBranch } from "@/components/motion/BotanicalBranch";
 import { HummingbirdScene } from "@/components/motion/HummingbirdScene";
 import { Reveal } from "@/components/motion/Reveal";
 import { REVEAL_CHILD, staggerDelay } from "@/components/motion/reveal-classes";
@@ -58,13 +59,16 @@ function Hero({ hero }: { hero: NonNullable<View["hero"]> }) {
 function Why({ why }: { why: NonNullable<View["why"]> }) {
   const { title, heading, image, blocks, closing, attribution } = why;
   return (
-    <section aria-labelledby="our-story-why-heading" className="bg-brand-ivory" data-story-why>
+    <section aria-labelledby="our-story-why-heading" className="overflow-x-clip bg-brand-ivory" data-story-why>
       <div
         className={`mx-auto grid max-w-[1400px] gap-10 px-5 py-16 sm:px-10 sm:py-24 lg:gap-14 ${
           image ? "md:grid-cols-2 xl:grid-cols-[0.8fr_1.15fr_1.35fr] xl:items-center" : "lg:grid-cols-[0.8fr_1.6fr] lg:items-start"
         }`}
       >
-        <Reveal className={image ? "md:col-span-2 xl:col-span-1" : ""}>
+        <Reveal className={`relative ${image ? "md:col-span-2 xl:col-span-1" : ""}`}>
+          {/* The site-wide hummingbird's branch: below the heading on wide screens; above it, at the right, on phones. */}
+          <BotanicalBranch variant="spray" primary className={image ? "hidden" : "hidden lg:block top-[calc(100%+28px)] -left-4"} />
+          <BotanicalBranch variant="sprig" primary className={image ? "-top-16 right-0" : "-top-16 right-0 lg:hidden"} />
           <Rule />
           <h2 id="our-story-why-heading" className="mt-5 font-serif text-[40px] leading-[1.05] font-semibold text-brand-black sm:text-[48px] xl:text-[54px]">
             {title}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { BotanicalBranch } from "@/components/motion/BotanicalBranch";
 import { Reveal } from "@/components/motion/Reveal";
 import { PerfumeBottleIcon } from "@/components/benefits/BenefitsStrip";
 import { RollOnBottleIcon } from "./icons";
@@ -8,15 +9,26 @@ import { ProductCard, type ProductCardData } from "./ProductCard";
 
 export const LISTING_IMAGE_SIZES = "(min-width: 1280px) 290px, (min-width: 1024px) 30vw, (min-width: 480px) 45vw, 90vw";
 
+/**
+ * The hummingbird's branch in the middle of a grid: a sprig resting on the top-left corner of one card's
+ * photograph (low enough that the perched bird stays within the card, clear of the card above). Phones and
+ * tablets: the third card; desktop (three or four columns): the fifth, in the second row.
+ */
+const gridBranches = (n: number) => ({ small: n >= 3 ? 2 : -1, large: n >= 6 ? 4 : -1 });
+
 /** Product listing grid used by every listing page (one column on small phones, up to four on desktop). */
 export function ProductGrid({ products, label }: { products: readonly ProductCardData[]; label: string }) {
+  const at = gridBranches(products.length);
   return (
     <ul className="mt-10 grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 sm:mt-12 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4" aria-label={label}>
       {/* Cards below the fold rise in as they arrive, staggered across a row (at most 4 steps). */}
       {products.map((p, i) => (
         <Reveal as="li" key={p.slug} delayMs={(i % 4) * 90}>
-          <div data-listing-product={p.slug} className="h-full">
+          <div data-listing-product={p.slug} className="relative h-full">
             <ProductCard product={p} imageSizes={LISTING_IMAGE_SIZES} />
+            {i === at.small || i === at.large ? (
+              <BotanicalBranch variant="sprig" className={`top-14 left-1 lg:top-16 ${i === at.small && i === at.large ? "" : i === at.small ? "lg:hidden" : "hidden lg:block"}`} />
+            ) : null}
           </div>
         </Reveal>
       ))}

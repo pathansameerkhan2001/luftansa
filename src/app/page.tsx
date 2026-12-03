@@ -19,7 +19,7 @@ export default function Home() {
     <main>
       {/* One stable page heading: hero slides rotate and their headings are optional. */}
       <h1 className="sr-only">Luftansa Fragrance Craft Hub: luxury perfumes and roll-ons</h1>
-      {/* The hummingbird lands in the header (HummingbirdPerch, every public page); the Brand Story stays free of it. */}
+      {/* The site-wide hummingbird visits the collections and notes sections (BotanicalBranch); the Brand Story stays free of it. */}
       <HeroSection />
       <HomeBenefits />
       <HomeCollections />

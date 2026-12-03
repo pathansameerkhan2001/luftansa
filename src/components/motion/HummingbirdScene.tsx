@@ -15,7 +15,7 @@ type State = "pending" | "armed" | "play" | "done" | "static";
  *
  * Drawn from the official logo, cut into three layers (scene, body, wing; see
  * scripts/build-hummingbird-layers.mjs); the bird is the shared HummingbirdBird
- * (its wing beat is shared with the site-wide landing, HummingbirdPerch.tsx); choreography in
+ * (its wing beat is shared with the site-wide journey, HummingbirdJourney.tsx); choreography in
  * hummingbird-flight.ts.
  * One requestAnimationFrame loop moves three elements by transform only; it
  * runs while the scene is on screen, stops when the flight ends, and replays

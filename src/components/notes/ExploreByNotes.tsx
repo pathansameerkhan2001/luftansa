@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { BesideHeading } from "@/components/motion/BotanicalBranch";
 import { Reveal } from "@/components/motion/Reveal";
 import { REVEAL_CHILD, REVEAL_LINE } from "@/components/motion/reveal-classes";
 import { LoopCarousel } from "@/components/collection/LoopCarousel";
@@ -126,8 +127,9 @@ export function ExploreByNotes({
 
   return (
     <section aria-labelledby="explore-notes-heading" className="overflow-x-clip bg-brand-cream" data-explore-notes={layout}>
-      <div className="mx-auto max-w-[1600px] px-4 pt-6 pb-14 sm:px-8 sm:pt-8 sm:pb-20">
-        <Reveal as="header" self={false} className="mx-auto max-w-3xl text-center">
+      <div className="mx-auto max-w-[1600px] px-4 pt-14 pb-14 sm:px-8 sm:pt-16 sm:pb-20 xl:pt-8">
+        <Reveal as="header" self={false} className="relative mx-auto max-w-3xl text-center">
+          <BesideHeading side="right" top="high" />
           <p className={`${REVEAL_CHILD} flex items-center justify-center gap-2.5 text-[10px] font-medium tracking-[0.24em] whitespace-nowrap text-[#6b5328] uppercase min-[400px]:gap-3 min-[400px]:text-[11px] min-[400px]:tracking-[0.3em] sm:gap-5 sm:text-[13px] sm:tracking-[0.34em]`}>
             <span aria-hidden="true" className={`h-px w-6 shrink-0 bg-brand-gold/80 min-[400px]:w-12 sm:w-20 ${REVEAL_LINE}`} />
             Explore our collections

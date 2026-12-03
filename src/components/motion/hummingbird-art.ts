@@ -42,7 +42,7 @@ const union = (a: Box, b: Box): Box => {
   return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
 };
 
-const COLOUR_BODY: Layer = { src: "/images/hummingbird/colour-body-3061854d.svg", x: 556, y: 570, width: 340, height: 392 };
+const COLOUR_BODY: Layer = { src: "/images/hummingbird/colour-body-e2350df9.svg", x: 556, y: 570, width: 340, height: 392 };
 const COLOUR_WING: Layer = { src: "/images/hummingbird/colour-wing-67f89200.svg", x: 752, y: 508, width: 276, height: 222 };
 
 export const BIRD_ART = {

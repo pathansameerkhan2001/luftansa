@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/footer/SiteFooter";
 import { SiteHeader } from "@/components/header/SiteHeader";
 import { BrandIntro } from "@/components/intro/BrandIntro";
 import { StorefrontChrome } from "@/components/layout/StorefrontChrome";
+import { HummingbirdJourney } from "@/components/motion/HummingbirdJourney";
 
 // Geist + Geist Mono are self-hosted via Vercel's official `geist` package
 // (SIL OFL 1.1). They expose --font-geist-sans / --font-geist-mono.
@@ -66,8 +67,10 @@ export default function RootLayout({
         <StorefrontChrome>
           <SiteHeader />
         </StorefrontChrome>
-        <div id="main-content" tabIndex={-1} className="outline-none">
+        {/* The page content; the site-wide hummingbird journey flies over it (never over the header or footer). */}
+        <div id="main-content" tabIndex={-1} className="relative outline-none">
           {children}
+          <HummingbirdJourney />
         </div>
         <StorefrontChrome>
           <SiteFooter />

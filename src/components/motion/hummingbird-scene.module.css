@@ -99,19 +99,23 @@
 }
 
 /*
- * Site-wide landing (HummingbirdPerch.tsx): the branch in the header and the
- * colour bird that lands on it. data-state: idle (server HTML: the branch
- * alone, the bird hidden until placed beyond the screen's edge) → play →
- * perched; or static (reduced motion). Without JavaScript: the still bird on
- * its branch. Takes no clicks.
+ * Site-wide hummingbird journey (HummingbirdJourney.tsx): one colour bird in a
+ * layer over the page content (below the header, above the footer), flying
+ * between the flowering branches the pages place (BotanicalBranch.tsx).
+ * data-state: idle (hidden; server HTML) → fly → perched / visit. Takes no
+ * clicks; clipped to the content, so it never widens the page.
  */
-.perch {
-  position: relative;
+.journey {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  overflow: clip;
   pointer-events: none;
   user-select: none;
 }
 
-.perchBird,
+.jBird,
+.jFace,
 .perchFeet,
 .perchUpper,
 .perchHead,
@@ -120,12 +124,19 @@
   display: block;
 }
 
-.perchBird {
+.jBird {
+  left: 0;
+  top: 0;
   visibility: hidden;
   will-change: transform;
 }
 
-.perch:is([data-state="play"], [data-state="perched"], [data-state="static"]) .perchBird {
+.jFace {
+  inset: 0;
+  will-change: transform;
+}
+
+.journey:is([data-state="fly"], [data-state="perched"], [data-state="visit"]) .jBird {
   visibility: visible;
 }
 
@@ -133,12 +144,13 @@
  * Perched: a soft natural shadow so the bird reads on ivory, cream, gold and dark grounds alike. Not in flight:
  * a filter would be repainted every frame as the wings beat (the bird is dark teal on ivory; it reads without one).
  */
-.perch:is([data-state="perched"], [data-state="static"]) .perchBird {
+.journey[data-state="perched"] .jBird,
+.staticBird {
   filter: drop-shadow(0 1px 1.2px rgba(20, 14, 4, 0.3)) drop-shadow(0 5px 9px rgba(20, 14, 4, 0.18));
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .perch[data-state="perched"] .perchBird {
+  .journey[data-state="perched"] .jBird {
     animation: perchShadowIn 0.6s ease-out;
   }
 }
@@ -153,7 +165,7 @@
   will-change: transform, opacity;
 }
 
-/* Tucked in flight; the script lowers them for the landing. */
+/* Tucked in flight; lowered for the landing. */
 .perchFeet {
   opacity: 0;
   transform: scaleY(0);
@@ -169,13 +181,13 @@
 
 /* Perched: breathing, a look about, a stir of the folded feathers. */
 @media (prefers-reduced-motion: no-preference) {
-  .perch[data-state="perched"] .perchUpper {
+  .journey[data-state="perched"] .perchUpper {
     animation: perchBreathe 2.8s ease-in-out infinite;
   }
-  .perch[data-state="perched"] .perchHead {
+  .journey[data-state="perched"] .perchHead {
     animation: perchLook 7.5s ease-in-out 0.6s infinite;
   }
-  .perch[data-state="perched"] .perchFold {
+  .journey[data-state="perched"] .perchFold {
     animation: perchStir 4.6s ease-in-out 1.2s infinite;
   }
 }
@@ -223,18 +235,55 @@
   }
 }
 
-/* No JavaScript: the bird, still, on its branch. */
+/*
+ * A flowering branch (BotanicalBranch.tsx): decorative, placed in a page's open space. Sized from the one
+ * bird scale per screen size (--hb-scale: px per source px), so every branch and the bird match.
+ */
+.branch {
+  --hb-scale: 0.19;
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  width: calc(var(--hb-w) * var(--hb-scale) * 1px);
+}
+
+@media (min-width: 640px) {
+  .branch {
+    --hb-scale: 0.24;
+  }
+}
+
+@media (min-width: 1024px) {
+  .branch {
+    --hb-scale: 0.3;
+  }
+}
+
+.branch[data-hb-mirror] {
+  transform: scaleX(-1);
+}
+
+.branch > img,
+.staticBird,
+.staticBird > img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+/* The still bird on a page's main branch: shown only where the journey cannot play (reduced motion, no JavaScript). */
+.staticBird {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staticBird {
+    display: block;
+  }
+}
+
 @media (scripting: none) {
-  .perchBird {
-    visibility: visible;
-    filter: drop-shadow(0 1px 1.2px rgba(20, 14, 4, 0.3)) drop-shadow(0 5px 9px rgba(20, 14, 4, 0.18));
-  }
-  .flightWing {
-    display: none;
-  }
-  .perchFeet,
-  .perchFoldWing {
-    opacity: 1;
-    transform: none;
+  .staticBird {
+    display: block;
   }
 }

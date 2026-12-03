@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DURATION, REPLAY_FROM, VIEWS, sampleFlight, sampleTimeline, wingTransform, wingTurn } from "@/components/motion/hummingbird-flight";
-import { COMPOSITION, GRIPS, PERCH_ART, PERCH_BIRD, PERCH_DURATION, TOUCH_DOWN, perchExtras, perchFrames, perchTimeline, startOffset } from "@/components/motion/hummingbird-perch";
+import { DURATION, REPLAY_FROM, VIEWS, sampleFlight, wingTransform, wingTurn } from "@/components/motion/hummingbird-flight";
+import { BIRD, BIRD_PARTS, BRANCHES, GRIPS, SCALE, beakAt, entryPose, exitPose, feedPose, isPrivatePath, legBoxes, legFrames, legOverlap, perchPose, planLeg } from "@/components/motion/hummingbird-journey";
 import { BIRD_ART } from "@/components/motion/hummingbird-art";
 import { HUMMINGBIRD_LAYERS } from "@/components/motion/hummingbird-layers.generated";
 import { REVEAL_CHILD, REVEAL_LINE, revealClass, staggerDelay } from "@/components/motion/reveal-classes";
@@ -132,115 +132,143 @@ console.log("3b. The colour hummingbird: its own artwork, the logo's pose...");
   console.log("   ✓ emerald, turquoise and gold vector layers in the logo's pose (same beak and hinge)");
 }
 
-console.log("3c. Site-wide landing: the colour bird flies in and lands on its branch, on every public page...");
+console.log("3c. Site-wide journey: one colour bird flies between flowering branches in the content of every public page...");
 {
-  const perch = read("src/components/motion/HummingbirdPerch.tsx");
+  const journey = read("src/components/motion/HummingbirdJourney.tsx");
+  const branchTsx = read("src/components/motion/BotanicalBranch.tsx");
   const css = read("src/components/motion/hummingbird-scene.module.css");
 
-  // Artwork: lean vectors in the colour bird's source-pixel space, drawn by a script in the repository.
-  for (const [name, layer] of Object.entries(PERCH_ART)) {
+  // Artwork: lean vectors in the bird's source-pixel space, drawn by scripts in the repository.
+  for (const [name, layer] of [...Object.entries(BIRD_PARTS), ...Object.entries(BRANCHES)]) {
     assert.match(layer.src, /^\/images\/hummingbird\/colour-[a-z-]+-[0-9a-f]{8}\.svg$/, name);
     const svg = read(path.join("public", layer.src));
     assert.match(svg, new RegExp(`viewBox="${layer.x} ${layer.y} ${layer.width} ${layer.height}"`), `${name}: drawn in the bird's own space`);
-    assert.ok(svg.length < 100_000, `${name}: lean vector artwork`);
+    assert.ok(svg.length < 120_000, `${name}: lean vector artwork`);
   }
-  assert.ok(read("scripts/draw-hummingbird-perch.py").includes("def twig_at"), "feet placed from the twig's own centre line");
-  for (const colour of ["#1d815f", "#dcae5a"]) assert.ok(read(path.join("public", PERCH_ART.branch.src)).includes(colour), `branch uses ${colour}`);
-  assert.deepEqual(PERCH_ART.flightWing, BIRD_ART.colour.wing, "the same colour bird as Our Story (one design)");
-  // The perched bird (body, head, folded wing, feet) sits inside the composition, and the feet grip the twig.
-  const inside = (b: { x: number; y: number; width: number; height: number }, o: typeof COMPOSITION) => b.x >= o.x && b.y >= o.y && b.x + b.width <= o.x + o.width && b.y + b.height <= o.y + o.height;
-  for (const part of [PERCH_ART.body, PERCH_ART.head, PERCH_ART.fold, PERCH_ART.feet]) assert.ok(inside(part, COMPOSITION) && inside(part, PERCH_BIRD));
-  assert.ok(PERCH_BIRD.y >= COMPOSITION.y - 15 && PERCH_BIRD.y + PERCH_BIRD.height <= COMPOSITION.y + COMPOSITION.height, "even the raised wing stays (almost) within the band's height");
-  for (const [x, y] of GRIPS) assert.ok(x > PERCH_ART.feet.x && x < PERCH_ART.feet.x + PERCH_ART.feet.width && y > PERCH_ART.feet.y && y < PERCH_ART.feet.y + PERCH_ART.feet.height, "grips inside the feet drawing");
+  const drawing = read("scripts/draw-botanical-branches.py");
+  assert.match(drawing, /PERCH_STEM = P\["stem_svg"\]/, "every branch ends in the twig the bird's feet were drawn on");
+  for (const [name, b] of Object.entries(BRANCHES)) {
+    const svg = read(path.join("public", b.src));
+    // One amber heart per blossom: the spray carries at least 24, the phone sprig at least 12.
+    assert.ok((svg.match(/fill="url\(#heart\)"/g) ?? []).length >= (name === "spray" ? 24 : 12), `${name}: full of blossoms`);
+    assert.ok(svg.includes("#1d815f") && svg.includes("#ecc87e"), `${name}: emerald leaves, gold and ivory blossoms`);
+    // The perched bird's feet grip the twig inside the branch drawing; the feeding blossom is in the drawing too.
+    for (const [x, y] of GRIPS) assert.ok(x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height, `${name}: the twig under the feet is drawn`);
+    assert.ok(b.feed[0] > b.x && b.feed[1] > b.y && b.feed[1] < BIRD.y + 200, `${name}: the feeding blossom is in open air above the twig`);
+  }
+  assert.ok(BRANCHES.spray.width * SCALE.desktop >= 330, "desktop branch is large (≥330px)");
+  assert.ok(BIRD.height * SCALE.desktop >= 130 && BIRD.height * SCALE.phone >= 75, "a clearly visible bird on every screen");
+  assert.deepEqual(BIRD_PARTS.flightWing, BIRD_ART.colour.wing, "the same colour bird as Our Story (one design)");
 
-  // Choreography at real sizes: 1440 (desktop), 1024, 768, 390 and 320 (phones).
-  for (const [vw, left, width] of [[1440, 112, 178], [1024, 24, 178], [768, 24, 151], [390, 16, 124], [320, 16, 99]] as const) {
-    const scale = width / COMPOSITION.width;
-    const tl = perchTimeline(startOffset(vw, left, width));
-    const at = (t: number) => sampleTimeline(tl, t, 0, (p) => p);
-    // Starts wholly beyond the right edge of the screen (enters from the right).
-    const birdLeftPx = (m: { x: number }) => left + (PERCH_BIRD.x - COMPOSITION.x + m.x) * scale;
-    assert.ok(birdLeftPx(at(0)) > vw, `${vw}px: starts beyond the right edge`);
-    let prev = at(0);
-    for (let t = 1 / 60; t <= PERCH_DURATION; t += 1 / 60) {
-      const m = at(t);
-      assert.ok(Math.hypot(m.x - prev.x, m.y - prev.y) * scale < 30, `${vw}px: no jump at ${t.toFixed(2)}s`);
-      assert.ok(m.x >= -1, `${vw}px: flies right to left, never past the branch`);
-      // Never hangs still in the air: wherever it is off the twig, the wings beat.
-      if (m.x > 2 || m.y < -2) assert.ok(m.beat >= 7 && m.depth >= 0.7, `${vw}px: wings beating while airborne (${t.toFixed(2)}s)`);
-      // Stays in the header's logo band: the raised wing never far above it, the tail never far below.
-      assert.ok((PERCH_BIRD.y + m.y - COMPOSITION.y) * scale > -14 && (PERCH_BIRD.y + PERCH_BIRD.height + m.y - COMPOSITION.y - COMPOSITION.height) * scale < 16, `${vw}px: within the band (${t.toFixed(2)}s)`);
-      prev = m;
-    }
-    // Slows as it nears the branch.
-    const speed = (t: number) => Math.hypot(at(t + 0.05).x - at(t).x, at(t + 0.05).y - at(t).y);
-    assert.ok(speed(0.1) > 4 * speed(3.0), `${vw}px: brakes before landing`);
-    // Smooth at 60 frames a second: never more than 12px between frames (the whole flight, as the browser plays it).
-    const frames = perchFrames(startOffset(vw, left, width), scale, 60, [0.012, 0.024]);
+  // Placing the bird: on a branch (feet on the twig, mirrored for a mirrored branch) and feeding at its blossom.
+  const rect = { left: 100, top: 400, width: BRANCHES.spray.width * 0.3, height: BRANCHES.spray.height * 0.3 };
+  const p = perchPose("spray", rect, false, 0.3), pm = perchPose("spray", rect, true, 0.3);
+  const gripX = (pose: typeof p) => pose.x + (pose.face === 1 ? GRIPS[0][0] - BIRD.x : BIRD.x + BIRD.width - GRIPS[0][0]) * 0.3;
+  assert.ok(Math.abs(gripX(p) - (rect.left + (GRIPS[0][0] - BRANCHES.spray.x) * 0.3)) < 0.01, "feet on the twig");
+  assert.ok(Math.abs(gripX(pm) - (rect.left + rect.width - (GRIPS[0][0] - BRANCHES.spray.x) * 0.3)) < 0.01, "feet on the twig of a mirrored branch");
+  assert.equal(p.face, 1);
+  assert.equal(pm.face, -1, "a mirrored branch: perched facing right");
+  const feed = feedPose("spray", rect, false, 0.3);
+  const beakX = feed.x + (BIRD_ART.colour.beak[0] - BIRD.x) * 0.3, beakY = feed.y + (BIRD_ART.colour.beak[1] - BIRD.y) * 0.3;
+  assert.ok(Math.abs(beakX - (rect.left + (BRANCHES.spray.feed[0] + 30 - BRANCHES.spray.x) * 0.3)) < 0.01 && Math.abs(beakY - (rect.top + (BRANCHES.spray.feed[1] - BRANCHES.spray.y) * 0.3)) < 0.01, "feeds with its beak at the blossom's edge");
+  assert.ok(Math.hypot(feed.x - p.x, feed.y - p.y) > 10, "the blossom is apart from the perch (it hops from one to the other)");
+
+  // Legs: start where it is, end exactly at the perch, wings folded and feet down; smooth; wings beating in the air.
+  const scale = 0.3;
+  const from = entryPose(1440, p.y, scale);
+  for (const bulge of [-0.3, 0.3]) {
+    const plan = planLeg({ from, to: { kind: "perch", pose: p, feed }, scale, bulge, lift: 0.1 });
+    const f = legFrames(plan, 60, scale, [0.012, 0.024]);
+    assert.ok(f[0].x >= 1440, "arrives from beyond the right edge");
+    const last = f.at(-1)!;
+    assert.deepEqual([Math.round(last.x * 100) / 100, Math.round(last.y * 100) / 100, last.feet, last.fold, last.rot], [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, 1, 1, 0], "lands exactly on the twig: feet down, wings folded");
     let worst = 0;
-    for (let i = 1; i < frames.length; i++) worst = Math.max(worst, Math.hypot(frames[i].x - frames[i - 1].x, frames[i].y - frames[i - 1].y));
-    assert.ok(worst <= 12, `${vw}px: at most 12px a frame at 60fps (${worst.toFixed(1)}px)`);
-    assert.equal(frames.at(-1)!.t, PERCH_DURATION, "the last keyframe is the landing itself");
+    for (let i = 1; i < f.length; i++) worst = Math.max(worst, Math.hypot(f[i].x - f[i - 1].x, f[i].y - f[i - 1].y));
+    assert.ok(worst <= 13, `smooth: at most 13px a frame at 60fps (${worst.toFixed(1)})`);
+    for (const fr of f) if (fr.fold === 0 && fr.feet === 0) assert.ok(fr.blur || fr.wing > 0 || fr.t < 0.05, "wings beat while it flies");
+    assert.ok(f.some((fr) => fr.t > 1 && Math.abs(fr.x - feed.x) < 6 && Math.abs(fr.y - feed.y) < 6), "it feeds at the blossom on the way");
   }
-  // The wing beat is continuous: its phase is integrated over the changing beat (no hitch as it slows).
-  const wingFrames = perchFrames(3000, 0.27, 240, []);
-  for (let i = 1; i < wingFrames.length; i++) assert.ok(Math.abs(wingFrames[i].wing - wingFrames[i - 1].wing) < 40, `wing moves continuously (${wingFrames[i].t.toFixed(3)}s)`);
-  assert.ok(wingFrames.some((f) => f.wing > 120) && wingFrames.some((f) => f.t > 0.1 && f.t < TOUCH_DOWN && f.wing < 10), "full wing strokes in flight");
-  const end = sampleTimeline(perchTimeline(3000), PERCH_DURATION, 0, (p) => p);
-  assert.deepEqual([end.x, end.y, end.rot, end.depth], [0, 0, 0, 0], "lands exactly on the twig, wings still");
-  assert.deepEqual(perchExtras(0), { feet: 0, fold: 0 }, "feet tucked, wing raised in flight");
-  assert.equal(perchExtras(TOUCH_DOWN).feet, 1, "feet down before it touches the twig");
-  assert.equal(perchExtras(TOUCH_DOWN).fold, 0, "wings fold only after landing");
-  assert.deepEqual(perchExtras(PERCH_DURATION), { feet: 1, fold: 1 }, "ends gripping, wings folded");
+  // From one branch to another: wings open, lifts off, turns to face the way it flies, lands facing the new branch's way.
+  const relocate = legFrames(planLeg({ from: { ...pm, perched: true }, to: { kind: "perch", pose: p, feed }, scale, bulge: 0.15, lift: 0.1 }), 60, scale, []);
+  assert.equal(relocate[0].fold, 1, "starts perched, wings folded");
+  assert.ok(relocate.some((fr) => fr.face > -0.99 && fr.face < 0.99), "turns about its body, never flips");
+  assert.equal(relocate.at(-1)!.face, 1);
+  // A visit hovers (never folds, never lands).
+  const visit = legFrames(planLeg({ from: { ...p, perched: true }, to: { kind: "visit", pose: beakAt([400, 300], scale, -1) }, scale, bulge: 0.15, lift: 0.1 }), 60, scale, []);
+  assert.ok(visit.at(-1)!.fold === 0 && visit.at(-1)!.feet === 0 && visit.at(-1)!.face === -1, "a visit ends hovering");
+  // Darting off the page (no clear way across a row of cards): ends exactly beyond the edge, never stopping or turning on screen.
+  const out = exitPose(1440, p.y, scale, "right");
+  const gone = legFrames(planLeg({ from: { ...p, perched: true }, to: { kind: "exit", pose: out }, scale, bulge: 0, lift: 0.06 }), 60, scale, []);
+  assert.ok(gone.at(-1)!.x >= 1440 && Math.abs(gone.at(-1)!.y - out.y) < 2 && gone.at(-1)!.fold === 0, "an exit leg ends beyond the edge, still flying");
+  assert.ok(entryPose(1440, 300, scale, "left").x + BIRD.width * scale <= 0 && entryPose(1440, 300, scale, "left").face === -1, "it can come back in from the left, facing right");
+  // Keeping clear: of two curves, the scored overlap prefers the one that misses a heading.
+  const planA = planLeg({ from, to: { kind: "perch", pose: p, feed }, scale, bulge: -0.3, lift: 0.06 });
+  const boxes = legBoxes(planA, scale);
+  const mid = boxes[Math.floor(boxes.length / 2)];
+  assert.ok(legOverlap(planA, scale, [mid]) > 0 && legOverlap(planA, scale, [{ left: -9999, top: -9999, width: 10, height: 10 }]) === 0, "overlap scoring sees what the bird crosses");
 
-  // Lifecycle: every load, refresh and navigation; no once-only flag; clean loop; reduced motion; never admin.
-  assert.match(perch, /\}, \[pathname, admin\]\);/, "a fresh landing on every page (client-side navigation included)");
-  assert.doesNotMatch(perch, /sessionStorage|localStorage|oncePerSession/, "never suppressed because the visitor saw it before");
-  assert.match(perch, /stop\(\); \/\/ no stale or duplicate animations/, "animations are cancelled when the page changes (no duplicates)");
-  assert.doesNotMatch(perch, /requestAnimationFrame/, "no script frame loop: the browser plays the flight");
-  assert.equal((perch.match(/\.animate\(/g) ?? []).length, 5, "Web Animations (compositor): bird, feet, fold, wing, trailing wing");
-  for (const m of perch.matchAll(/\(p\) => \(\{ (\w+):[^\n]*?(?:, (\w+):)?/g)) {
-    for (const prop of [m[1], m[2]].filter(Boolean)) assert.ok(["transform", "opacity", "offset"].includes(prop), `keyframes animate ${prop}: transform and opacity only (compositor)`);
-  }
-  assert.match(perch, /typeof bird\.animate !== "function"\) return perch\("perched"\)/, "no Web Animations: simply perched");
-  assert.match(perch, /prefers-reduced-motion: reduce\)"\)\.matches\) \{\s*perch\("static"\);/, "reduced motion: the still bird on its branch");
-  assert.match(perch, /if \(admin\) return null;/, "never in admin (admin previews render the header)");
-  assert.match(perch, /data-intro/, "waits for the homepage logo intro");
-  assert.match(perch, /IntersectionObserver/, "starts when the branch is on screen");
-  assert.match(perch, /fill: "both"/, "the first keyframe (beyond the edge) holds before the flight starts (no flash)");
-  assert.ok(perch.indexOf("anims = [") < perch.indexOf('setState("play")'), "animations exist before the bird is shown");
-  assert.match(perch, /aria-hidden="true"/);
-  assert.match(perch, /aspectRatio: `\$\{COMPOSITION\.width\} \/ \$\{COMPOSITION\.height\}`/, "space reserved: no layout shift");
-  assert.match(css, /\.perch \{[^}]*pointer-events: none;/, "never takes a click");
-  assert.match(css, /\.perchBird \{[^}]*visibility: hidden;/, "server HTML: the branch alone until the bird is placed");
-  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.perch\[data-state="perched"\] \.perchUpper \{\s*animation: perchBreathe/, "perched: breathing (only with motion allowed)");
-  assert.match(css, /\.perch\[data-state="perched"\] \.perchHead \{\s*animation: perchLook/, "perched: looks about");
-  assert.match(css, /@media \(scripting: none\)/, "no JavaScript: the still bird on its branch");
-  assert.doesNotMatch(css.match(/\.perchBird \{[^}]*\}/)![0], /filter/, "no shadow filter in flight (repainted every frame)");
-  assert.match(css, /\.perch:is\(\[data-state="perched"\], \[data-state="static"\]\) \.perchBird \{\s*filter: drop-shadow/, "shadow once perched");
+  // The controller: one bird, Web Animations (compositor), clean lifecycle, never admin, reduced motion respected.
+  assert.equal((journey.match(/\.animate\(/g) ?? []).length, 6, "bird, facing, feet, fold, wing, trailing wing");
+  assert.doesNotMatch(journey, /requestAnimationFrame|sessionStorage|localStorage/, "no script frame loop; never suppressed once seen");
+  assert.match(journey, /\}, \[pathname, admin\]\);/, "a fresh journey on every page");
+  assert.match(journey, /io\.disconnect\(\);[\s\S]*window\.removeEventListener\("resize", onResize\);[\s\S]*stop\(\); \/\/ no stale or duplicate animations/, "cleans up observers, listeners, timers and animations");
+  assert.match(journey, /prefers-reduced-motion: reduce\)"\)\.matches\) return;/, "reduced motion: no flight");
+  assert.match(journey, /if \(admin\) return null;/);
+  assert.match(journey, /legOverlap\(plan, scale, avoid\)/, "every flight keeps clearest of protected content");
+  assert.match(journey, /const PROTECTED = "h1, h2, h3, button, input, select, textarea, form, nav, \[role='radiogroup'\], \[data-hb-avoid\]";/);
+  assert.match(journey, /aria-hidden="true"/);
+  assert.match(css, /\.journey \{[^}]*position: absolute;[^}]*inset: 0;[^}]*overflow: clip;[^}]*pointer-events: none;/, "over the content only, clipped, never a click");
+  assert.match(css, /\.jBird \{[^}]*visibility: hidden;/, "hidden until it flies");
+  assert.doesNotMatch(css.match(/\.jBird \{[^}]*\}/)![0], /filter/, "no shadow filter in flight");
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.staticBird \{\s*display: block;/, "reduced motion: the still bird on the main branch");
+  assert.match(css, /@media \(scripting: none\) \{\s*\.staticBird \{\s*display: block;/, "no JavaScript: the still bird on the main branch");
+  assert.match(branchTsx, /if \(isPrivatePath\(pathname\)\) return null;/, "branches never on private routes (admin, previews, account)");
+  assert.match(journey, /const admin = isPrivatePath\(pathname\);/);
+  for (const path of ["/admin", "/admin/login", "/admin/products", "/admin/preview/policies/terms", "/account", "/account/orders"]) assert.ok(isPrivatePath(path), `${path}: no bird`);
+  for (const path of ["/", "/perfumes", "/products/black-velvet", "/our-story", "/contact", "/administrator", "/accounts-faq"]) assert.ok(!isPrivatePath(path), `${path}: public`);
+  // Its own pace for as long as the page is open; after a visit it always flies home (never hovers with still wings).
+  assert.match(journey, /const wander = \(\) =>[\s\S]*wander\(\);\s*\}, 5000 \+ Math\.random\(\) \* 4000\);/);
+  // Visits only while a branch is on screen; then home to the nearest VISIBLE branch (never a distant off-screen one).
+  assert.match(journey, /const visit = \(spot: HTMLElement\) => \{\s*if \(visibleBranches\(\)\.length === 0\) return false;/);
+  assert.match(journey, /const seen = visibleBranches\(\);/);
+  assert.match(journey, /const target = visibleBranches\(\)\[0\];/, "it only flies to branches whose perch the visitor can see");
+  // Strict clearance: only curves with no overlap (measured on breadcrumbs' and headings' words, with air around).
+  assert.match(journey, /const clear = scored\.filter\(\(x\) => x\.overlap === 0\);/);
+  assert.match(journey, /const TEXTUAL = "nav, h1, h2, h3";/);
+  assert.match(journey, /const CLEARANCE = 10;/);
+  assert.match(journey, /el\.closest<HTMLElement>\("\[data-carousel\]"\)/, "sliding carousels: their whole title and price rows are kept clear");
+  // Explicit events for verification: depart, visit, perch.
+  assert.match(journey, /new CustomEvent\("hummingbird:journey"/);
+  for (const t of ['"depart", spot', '"visit", spot', '"depart", target', '"perch", target']) assert.ok(journey.includes(`emit(${t}`), t);
+  assert.match(journey, /ro\.disconnect\(\);/, "the layout observer is cleaned up");
+  assert.match(branchTsx, /aria-hidden="true"/);
 
-  // One shared component in the header, so every public page (and every new one) inherits it.
-  const uses = walk("src").filter((f) => f.endsWith(".tsx") && /<HummingbirdPerch\b/.test(read(f)));
-  assert.deepEqual(uses, ["src/components/header/BrandLogo.tsx"]);
-  assert.match(read("src/components/header/SiteHeader.tsx"), /<BrandLogo \/>/);
-  assert.match(read("src/app/layout.tsx"), /<StorefrontChrome>\s*<SiteHeader \/>/, "root layout: every storefront route; hidden in /admin");
-  const logo = read("src/components/header/BrandLogo.tsx");
-  assert.match(logo, /className="overflow-x-clip bg-brand-ivory"/, "the bird enters from beyond the screen without widening the page");
-  // It flies behind the logo and the search field: they sit above the bird, on the header's ivory.
-  assert.match(logo, /<div className="relative z-0 flex min-w-0 items-center">\s*<HummingbirdPerch/);
-  assert.match(logo, /const ABOVE_BIRD =\s*"relative z-\[1\] before:pointer-events-none before:absolute before:-inset-x-2\.5 before:-z-10 before:bg-\[linear-gradient\(to_right,transparent,var\(--brand-ivory\)_10px,var\(--brand-ivory\)_calc\(100%_-_10px\),transparent\)\]"/, "an ivory backing above the bird, feathered over 10px");
-  assert.match(logo, /className=\{`\$\{ABOVE_BIRD_SIDES\} block focus-visible/, "logo above the bird");
-  assert.match(logo, /className=\{`\$\{ABOVE_BIRD_ALL_SIDES\} hidden w-\[200px\]/, "search field above the bird");
-  assert.match(logo, /const ABOVE_BIRD_SIDES = `\$\{ABOVE_BIRD\} before:inset-y-0`;/, "nothing reaches over the announcement bar");
-  // Phones: at least 14px of air beside the logo, the bird kept large (narrower side padding below 400px).
-  assert.match(logo, /<HummingbirdPerch className="w-\[min\(100%_-_14px,124px\)\] sm:w-\[min\(100%_-_16px,151px\)\] lg:w-\[min\(100%,178px\)\]" \/>/);
-  assert.match(logo, /px-3 py-1\.5 min-\[400px\]:px-4/);
-  // One bird design and one sequence: no per-page fly-bys left; never the Brand Story, gallery or purchase area.
-  assert.ok(!walk("src").some((f) => /HummingbirdFlyby|hummingbird-flybys/.test(f) || /HummingbirdFlyby|data-hummingbird-(target|frame)/.test(read(f))), "no per-page fly-bys");
-  for (const f of ["src/components/story/BrandStory.tsx", "src/components/product/ProductGallery.tsx", "src/components/product/ProductPurchase.tsx", "src/components/product/ProductPhoto.tsx"]) {
-    assert.doesNotMatch(read(f), /hummingbird/i, `${f}: no hummingbird`);
+  // One controller, in the root layout over the page content; the header is the original (no bird).
+  const layout = read("src/app/layout.tsx");
+  assert.match(layout, /<div id="main-content" tabIndex=\{-1\} className="relative outline-none">\s*\{children\}\s*<HummingbirdJourney \/>/);
+  assert.deepEqual(walk("src").filter((f) => f.endsWith(".tsx") && /<HummingbirdJourney\b/.test(read(f))), ["src/app/layout.tsx"]);
+  assert.doesNotMatch(read("src/components/header/BrandLogo.tsx") + read("src/components/header/SiteHeader.tsx"), /Hummingbird|BotanicalBranch|data-hb/, "the header is free of the bird");
+  assert.ok(!walk("src").some((f) => /HummingbirdPerch|HummingbirdFlyby|hummingbird-perch\.ts|hummingbird-flybys/.test(f)), "no older controllers left");
+
+  // Branches in the content of the pages (shared page header, homepage sections, product sections, Our Story, search).
+  assert.match(read("src/components/layout/PageHeader.tsx"), /\{branch !== "none" \? <BesideHeading side=\{branch\} sprigSide="right" sprigBeside \/> : null\}/);
+  for (const f of ["src/components/collection/HomeCollections.tsx", "src/components/notes/ExploreByNotes.tsx", "src/components/product/FragranceRitual.tsx", "src/components/product/RelatedFragrances.tsx", "src/components/our-story/OurStoryView.tsx", "src/app/search/page.tsx", "src/app/contact/page.tsx"]) {
+    assert.match(read(f), /<(BotanicalBranch|BesideHeading)\b/, `${f}: a flowering branch`);
   }
-  console.log("   ✓ one colour bird and branch in the header of every public page; enters from the right, brakes, lands with its feet on the twig, folds its wings; replays on every page; still with reduced motion; never admin");
+  assert.match(read("src/app/products/[slug]/page.tsx"), /data-hb-visit="inside-top-right" data-hb-product=\{data\.slug\}/, "the bird visits the product photograph");
+  assert.match(read("src/app/products/[slug]/page.tsx"), /<div className="min-w-0" data-hb-avoid>\s*<ProductPurchase/, "never over the name, price, sizes or order button");
+  assert.match(read("src/components/collection/ProductCard.tsx"), /data-hb-avoid>/, "never over a card's name or price");
+  // Mid-page branches: one in each product grid (phones and tablets: third card; desktop: fifth), and on the product photograph.
+  const grid = read("src/components/collection/ProductGrid.tsx");
+  assert.match(grid, /const gridBranches = \(n: number\) => \(\{ small: n >= 3 \? 2 : -1, large: n >= 6 \? 4 : -1 \}\);/);
+  assert.match(grid, /<BotanicalBranch variant="sprig"/);
+  const product = read("src/app/products/[slug]/page.tsx");
+  assert.equal((product.match(/<BotanicalBranch variant="sprig"/g) ?? []).length, 2, "product photograph: one sprig per layout (sticky desktop gallery: placed in the grid)");
+  assert.match(read("src/app/not-found.tsx"), /<BesideHeading side="right" \/>/, "the 404 page has a branch too");
+  // Never the Brand Story, gallery code, purchase code; never admin.
+  for (const f of ["src/components/story/BrandStory.tsx", "src/components/product/ProductGallery.tsx", "src/components/product/ProductPurchase.tsx"]) assert.doesNotMatch(read(f), /hummingbird|BotanicalBranch|data-hb/i, `${f}: untouched`);
+  assert.ok(!walk("src/app/admin").some((f) => /BotanicalBranch|HummingbirdJourney|BesideHeading/.test(read(f))), "admin pages place no branch");
+  console.log("   ✓ large flowering branches in each page's content; one bird arrives, feeds, perches, flies between them and visits product photographs, keeping clear of text and controls; smooth, compositor-played; still with reduced motion; never admin or Brand Story");
 }
 
 console.log("3d. Homepage: Brand Story then Reels on the same ivory share one gap...");

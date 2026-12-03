@@ -53,8 +53,11 @@ export function ProductCard({
     >
       {/* Photograph: fixed 4:5 frame. ProductPhoto makes the bottle prominent
           without cropping or stretching it, whatever the photo's shape. */}
+      {/* data-hb-visit: a flower point the site-wide hummingbird may hover by (over the photograph, never the text). */}
       <div
         data-carousel-media
+        data-hb-visit
+        data-hb-product={product.slug}
         className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[radial-gradient(120%_85%_at_50%_38%,#ffffff_0%,var(--brand-ivory)_45%,var(--brand-cream)_100%)]"
       >
         {image ? (
@@ -81,7 +84,7 @@ export function ProductCard({
       </div>
 
       {/* Details */}
-      <div className="flex flex-1 flex-col px-1.5 pt-4 pb-1.5 sm:px-2.5 sm:pt-5">
+      <div className="flex flex-1 flex-col px-1.5 pt-4 pb-1.5 sm:px-2.5 sm:pt-5" data-hb-avoid>
         <h3 className="font-serif lining-nums text-[22px] leading-tight font-semibold text-brand-black sm:text-[24px]">
           {href ? (
             // Stretched link: the whole card is clickable, with one tab stop.

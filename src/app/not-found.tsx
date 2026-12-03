@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { PerfumeBottleIcon } from "@/components/benefits/BenefitsStrip";
 import { PillLink } from "@/components/collection/ProductGrid";
+import { BesideHeading } from "@/components/motion/BotanicalBranch";
 import { STORE_NAME } from "@/data/store";
 
 export const metadata: Metadata = { title: `Page not found | ${STORE_NAME}`, robots: { index: false } };
@@ -10,9 +11,12 @@ export const metadata: Metadata = { title: `Page not found | ${STORE_NAME}`, rob
 /** Site-wide 404: on brand, with search and the main destinations. */
 export default function NotFound() {
   return (
-    <main className="bg-brand-ivory">
+    <main className="overflow-x-clip bg-brand-ivory">
       <div className="mx-auto flex max-w-xl flex-col items-center px-4 py-16 text-center sm:py-24">
-        <PerfumeBottleIcon aria-hidden="true" className="size-16 text-brand-gold/70" strokeWidth={0.75} />
+        <div className="relative flex w-full flex-col items-center">
+          <BesideHeading side="right" />
+          <PerfumeBottleIcon aria-hidden="true" className="size-16 text-brand-gold/70" strokeWidth={0.75} />
+        </div>
         <p className="mt-6 text-[11px] font-medium tracking-[0.32em] text-brand-text/60 uppercase">Error 404</p>
         <h1 className="mt-3 font-serif text-[36px] leading-tight font-semibold text-brand-black italic sm:text-[46px]">Page not found</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-brand-text/75">The page you are looking for may have moved, or the link may be incorrect.</p>
