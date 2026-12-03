@@ -1,4 +1,5 @@
 import { ProductCard, type ProductCardData } from "@/components/collection/ProductCard";
+import { HummingbirdFlyby } from "@/components/motion/HummingbirdFlyby";
 
 /**
  * Related fragrances: same collection first, then the same category (see
@@ -8,13 +9,14 @@ export function RelatedFragrances({ products }: { products: readonly ProductCard
   if (products.length === 0) return null;
 
   return (
-    <section aria-labelledby="related-heading" className="bg-brand-ivory">
+    <section aria-labelledby="related-heading" className="bg-brand-ivory" data-hummingbird-frame="related">
+      <HummingbirdFlyby place="related" flight="hairline" paper="var(--brand-ivory)" />
       <div className="mx-auto max-w-[1320px] px-4 py-14 sm:px-8 sm:py-20">
         <header className="text-center">
           <p className="flex items-center justify-center gap-4 text-[11px] font-medium tracking-[0.32em] text-brand-black uppercase sm:text-[12px]">
             <span aria-hidden="true" className="h-px w-10 bg-brand-gold/70 sm:w-16" />
             You May Also Love
-            <span aria-hidden="true" className="h-px w-10 bg-brand-gold/70 sm:w-16" />
+            <span aria-hidden="true" className="h-px w-10 bg-brand-gold/70 sm:w-16" data-hummingbird-target="related" />
           </p>
           <h2 id="related-heading" className="mt-3 font-serif text-[34px] leading-[1.08] font-semibold italic text-brand-black sm:text-[46px]">
             Related Fragrances

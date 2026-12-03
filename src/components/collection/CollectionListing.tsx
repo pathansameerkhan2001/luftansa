@@ -16,7 +16,7 @@ export function CollectionListing({ collection, products }: { collection: Pick<N
     <PageFrame>
       <div data-collection-page={collection.slug}>
         <Breadcrumbs crumbs={[{ label: collection.name }]} />
-        <PageHeader eyebrow="Collection" title={collection.name} intro={collection.description}>
+        <PageHeader eyebrow="Collection" title={collection.name} intro={collection.description} hummingbird>
           <ListingCount count={products.length} noun="product" />
         </PageHeader>
 

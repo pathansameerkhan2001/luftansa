@@ -39,9 +39,24 @@ function ViewAllLink({ href, label, panel }: { href: string; label: string; pane
  * Luftansa wordmark between thin gold lines, the uppercase serif heading, an
  * italic subtitle, a View All link and the panel's own product carousel.
  */
-export function CollectionPanel({ panel, decorative, imageRatio, badgePosition }: { panel: CollectionPanelView; decorative: boolean; imageRatio: ImageRatio; badgePosition: BadgePosition }) {
+export function CollectionPanel({
+  panel,
+  decorative,
+  imageRatio,
+  badgePosition,
+  hummingbirdTarget,
+}: {
+  panel: CollectionPanelView;
+  decorative: boolean;
+  imageRatio: ImageRatio;
+  badgePosition: BadgePosition;
+  /** Marks the wordmark's right line as the place a hummingbird fly-by visits (HomeCollections). */
+  hummingbirdTarget?: string;
+}) {
   const headingId = `${panel.anchor}-heading`;
-  const line = decorative ? <span aria-hidden="true" className="h-px w-10 shrink-0 bg-brand-gold min-[400px]:w-14 sm:w-24 xl:w-20 2xl:w-28" /> : null;
+  const lineClass = "h-px w-10 shrink-0 bg-brand-gold min-[400px]:w-14 sm:w-24 xl:w-20 2xl:w-28";
+  const line = decorative ? <span aria-hidden="true" className={lineClass} /> : null;
+  const endLine = decorative ? <span aria-hidden="true" className={lineClass} data-hummingbird-target={hummingbirdTarget} /> : null;
 
   return (
     <section
@@ -57,7 +72,7 @@ export function CollectionPanel({ panel, decorative, imageRatio, badgePosition }
             <span aria-hidden="true" className="font-serif text-[36px] leading-none font-semibold text-brand-black italic [-webkit-text-stroke:0.9px_currentColor] sm:text-[46px] sm:[-webkit-text-stroke:1.1px_currentColor] 2xl:text-[50px]">
               Luftansa
             </span>
-            {line}
+            {endLine}
           </div>
         ) : null}
         <h2

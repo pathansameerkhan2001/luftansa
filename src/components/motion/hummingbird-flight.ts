@@ -39,19 +39,22 @@ export const WING_AXIS_DEG = 57;
 /** Furthest the wing turns about its axis (180 = full downstroke). */
 export const WING_SWEEP_DEG = 150;
 
-type Ease = (t: number) => number;
+export type Ease = (t: number) => number;
 const linear: Ease = (t) => t;
 const easeInOut: Ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const easeOut: Ease = (t) => 1 - (1 - t) ** 3;
 const easeIn: Ease = (t) => t * t * t;
 const smooth: Ease = (t) => t * t * (3 - 2 * t);
+/** The easings of the flight language, shared by every placement (scene and fly-bys). */
+export const EASE = { linear, easeInOut, easeOut, easeIn } as const;
 
-interface Segment {
+/** One stretch of a flight. `P` is a point: source px here; frame/target-relative for the fly-bys (hummingbird-flybys.ts). */
+export interface Segment<P = Point> {
   /** Start and end, seconds. */
   t0: number;
   t1: number;
-  /** Bird offset: straight (ease between two points) or along a cubic Bézier. */
-  path: readonly [Point, Point] | readonly [Point, Point, Point, Point];
+  /** Bird position: straight (ease between two points) or along a cubic Bézier. */
+  path: readonly [P, P] | readonly [P, P, P, P];
   ease: Ease;
   /** Lean, degrees (negative: body more horizontal, beak lower; positive: upright, beak up). */
   rot: readonly [number, number];
@@ -121,22 +124,46 @@ export interface FlightState {
   reveal: number;
 }
 
-/** Where the bird is at time t (seconds; clamped to the timeline). Hover bob is added from `bobPhase`. */
-export function sampleFlight(t: number, bobPhase = 0): FlightState {
-  const time = Math.min(Math.max(t, 0), DURATION);
-  const seg = TIMELINE.find((s) => time <= s.t1) ?? TIMELINE[TIMELINE.length - 1];
+/** The bird's motion at one instant of any timeline: position (the timeline's units), lean, wing beat. */
+export interface Motion {
+  x: number;
+  y: number;
+  rot: number;
+  beat: number;
+  depth: number;
+}
+
+const samePoint = (p: Point) => p;
+
+/**
+ * The shared flight engine: where the bird is at time t (seconds, clamped to
+ * the timeline), with its lean and wing beat. Hover bob is added from
+ * `bobPhase`. `resolve` turns the timeline's points into positions (the fly-bys
+ * resolve theirs against the page every frame, so the bird follows what it
+ * hovers by as the page scrolls).
+ */
+export function sampleTimeline<P>(timeline: readonly Segment<P>[], t: number, bobPhase: number, resolve: (p: P) => Point): Motion {
+  const time = Math.min(Math.max(t, 0), timeline[timeline.length - 1].t1);
+  const seg = timeline.find((s) => time <= s.t1) ?? timeline[timeline.length - 1];
   const k = seg.t1 > seg.t0 ? (time - seg.t0) / (seg.t1 - seg.t0) : 1;
-  const [x, y] = pointOn(seg.path, seg.ease(k));
+  const path = seg.path.map(resolve) as unknown as Segment["path"];
+  const [x, y] = pointOn(path, seg.ease(k));
   const s = smooth(k);
   const bob = lerp(seg.bob[0], seg.bob[1], s);
   return {
-    dx: x + bob * 0.35 * Math.sin(bobPhase * 0.5),
-    dy: y + bob * Math.sin(bobPhase),
+    x: x + bob * 0.35 * Math.sin(bobPhase * 0.5),
+    y: y + bob * Math.sin(bobPhase),
     rot: lerp(seg.rot[0], seg.rot[1], s) + bob * 0.3 * Math.sin(bobPhase + 0.8),
     beat: lerp(seg.beat[0], seg.beat[1], s),
     depth: lerp(seg.depth[0], seg.depth[1], s),
-    reveal: smooth(Math.min(1, time / REVEAL_END)),
   };
+}
+
+/** Where the bird is at time t (seconds; clamped to the timeline). Hover bob is added from `bobPhase`. */
+export function sampleFlight(t: number, bobPhase = 0): FlightState {
+  const time = Math.min(Math.max(t, 0), DURATION);
+  const m = sampleTimeline(TIMELINE, time, bobPhase, samePoint);
+  return { dx: m.x, dy: m.y, rot: m.rot, beat: m.beat, depth: m.depth, reveal: smooth(Math.min(1, time / REVEAL_END)) };
 }
 
 /** Wing angle about its hinge for a beat phase (radians) and depth: 0 at the top of the stroke (the logo's pose). */

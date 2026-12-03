@@ -180,3 +180,18 @@ html[data-intro="play"] .hero-rise {
     display: none;
   }
 }
+
+/*
+ * Homepage: Brand Story followed by Instagram Reels on the same ivory reads as
+ * one block, so their two section paddings (80px + 96px on desktop) stacked
+ * into one large blank gap. When they meet on the same background, Reels
+ * keeps a shorter top padding (unlayered, so it wins over its utilities).
+ */
+[data-brand-story].bg-brand-ivory + [data-reels-section] > div:not([aria-hidden]) {
+  padding-top: 2.5rem;
+}
+@media (min-width: 40rem) {
+  [data-brand-story].bg-brand-ivory + [data-reels-section] > div:not([aria-hidden]) {
+    padding-top: 3rem;
+  }
+}

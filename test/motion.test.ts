@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DURATION, REPLAY_FROM, VIEWS, sampleFlight, wingTransform, wingTurn } from "@/components/motion/hummingbird-flight";
+import { DURATION, REPLAY_FROM, VIEWS, sampleFlight, sampleTimeline, wingTransform, wingTurn } from "@/components/motion/hummingbird-flight";
+import { FLYBYS, birdWidthFor, flybyDuration, resolvePoint } from "@/components/motion/hummingbird-flybys";
 import { HUMMINGBIRD_LAYERS } from "@/components/motion/hummingbird-layers.generated";
 import { REVEAL_CHILD, REVEAL_LINE, revealClass, staggerDelay } from "@/components/motion/reveal-classes";
 
@@ -103,11 +104,78 @@ console.log("3. Signature hummingbird: flies in, feeds, flies away, rests as the
   assert.match(scene, /cancelAnimationFrame/, "stops its loop off screen and when done");
   assert.match(scene, /fallbackShown[^]*t = REPLAY_FROM/, "late hydration continues from the still logo instead of emptying the scene");
   assert.doesNotMatch(walk("src/components/motion").map(read).join("\n"), /orbit|plume|particle/i, "no decorative trails");
-  // One placement (plus the existing intro): the Our Story hero. Never on the homepage Brand Story.
+  // The full scene (flowers, feeding, logo pose): the Our Story hero only. Never on the homepage Brand Story.
   const uses = walk("src").filter((f) => f.endsWith(".tsx") && /<HummingbirdScene\b/.test(read(f)));
   assert.deepEqual(uses.sort(), ["src/components/our-story/OurStoryView.tsx"]);
-  assert.doesNotMatch(read("src/components/story/BrandStory.tsx"), /Hummingbird/, "homepage Brand Story has no hummingbird");
-  console.log("   ✓ logo-derived layers with a separate wing, enters and leaves beyond the frame, no visible jumps, ends as the logo, accessible, Our Story only");
+  assert.doesNotMatch(read("src/components/story/BrandStory.tsx"), /Hummingbird|data-hummingbird/, "homepage Brand Story has no hummingbird");
+  // The scene and the fly-bys draw the same bird (one wing beat, one set of layers).
+  assert.match(scene, /<BirdParts setWing=\{setWing\} \/>/);
+  assert.match(scene, /paintWings\(wingRefs\.current, phase, f\.beat, f\.depth\)/);
+  console.log("   ✓ logo-derived layers with a separate wing, enters and leaves beyond the frame, no visible jumps, ends as the logo, accessible, scene on Our Story only");
+}
+
+console.log("3b. Hummingbird fly-bys: same flight language, each placement wired, never on Brand Story...");
+{
+  const flyby = read("src/components/motion/HummingbirdFlyby.tsx");
+  // Same engine as the scene.
+  assert.match(flyby, /sampleTimeline\(f\.timeline/);
+  assert.match(flyby, /<BirdParts setWing=\{setWing\} \/>/);
+  assert.match(flyby, /paintWings\(wingRefs\.current/);
+  // Accessible, no clicks, no layout, reduced motion, once.
+  assert.match(flyby, /aria-hidden="true"/);
+  assert.match(flyby, /prefers-reduced-motion: reduce\)"\)\.matches/);
+  assert.match(flyby, /data-intro/, "waits for the homepage intro");
+  assert.match(flyby, /if \(started \|\| ended\) return;/, "flies once: never restarts on scroll");
+  const css = read("src/components/motion/hummingbird-scene.module.css");
+  assert.match(css, /\.flyby \{[^}]*position: fixed;[^}]*pointer-events: none;[^}]*visibility: hidden;/, "fixed layer: takes no space, never a click, hidden unless flying");
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.flyby \{\s*display: none;/);
+
+  // Every fly-by flight: enters from beyond its frame's right edge, leaves through its frame's top edge, never jumps.
+  // As on the pages: the target sits about 120px below its frame's top (page breadcrumb, section padding).
+  const frame = { left: 0, top: 0, width: 1440, height: 900 };
+  const target = { left: 860, top: 120, width: 60, height: 40 };
+  for (const [name, f] of Object.entries(FLYBYS)) {
+    const bw = birdWidthFor(f, 1440);
+    const at = (t: number) => sampleTimeline(f.timeline, t, 0, (p) => resolvePoint(p, frame, target, bw));
+    assert.ok(at(0).x >= frame.width, `${name}: starts beyond the right edge`);
+    assert.ok(at(flybyDuration(f)).y <= frame.top - 0.5 * bw, `${name}: ends beyond the top edge`);
+    let prev = at(0);
+    for (let t = 1 / 60; t <= flybyDuration(f); t += 1 / 60) {
+      const m = at(t);
+      assert.ok(Math.hypot(m.x - prev.x, m.y - prev.y) < 0.9 * bw, `${name}: no jump at ${t.toFixed(2)}s`);
+      assert.ok(m.beat >= 8 && m.depth > 0.8, `${name}: wings always beating (never a still bird)`);
+      prev = m;
+    }
+  }
+
+  // Placements: hero, homepage collections, collection pages, product Ritual and Related. Not Brand Story, not the purchase area.
+  const flybyUses = walk("src").filter((f) => f.endsWith(".tsx") && /<HummingbirdFlyby\b/.test(read(f))).sort();
+  assert.deepEqual(flybyUses, [
+    "src/app/page.tsx",
+    "src/components/collection/HomeCollections.tsx",
+    "src/components/layout/PageHeader.tsx",
+    "src/components/product/FragranceRitual.tsx",
+    "src/components/product/RelatedFragrances.tsx",
+  ]);
+  assert.match(read("src/app/page.tsx"), /<HummingbirdFlyby place="hero" flight="hero" tone="light" oncePerSession \/>/, "hero: white line art, once per session");
+  for (const f of ["src/components/collection/SectionListing.tsx", "src/components/collection/CollectionListing.tsx", "src/app/attar/page.tsx", "src/app/collections/personality/page.tsx", "src/app/best-sellers/page.tsx"]) {
+    assert.match(read(f), /<PageHeader [^>]*hummingbird>/, `${f}: collection page visited by the hummingbird`);
+  }
+  for (const f of ["src/app/contact/page.tsx", "src/app/faqs/page.tsx", "src/components/policies/PolicyPage.tsx"]) {
+    assert.doesNotMatch(read(f), /hummingbird/, `${f}: not a collection page`);
+  }
+  for (const f of ["src/components/product/ProductGallery.tsx", "src/components/product/ProductPurchase.tsx", "src/components/product/ProductPhoto.tsx"]) {
+    assert.doesNotMatch(read(f), /hummingbird/i, `${f}: never near the gallery or purchase area`);
+  }
+  console.log("   ✓ shared engine and bird, enters right and leaves top, never jumps, wings always beating, wired to hero, collections and product sections only");
+}
+
+console.log("3c. Homepage: Brand Story then Reels on the same ivory share one gap...");
+{
+  const css = read("src/app/globals.css");
+  assert.match(css, /\[data-brand-story\]\.bg-brand-ivory \+ \[data-reels-section\] > div:not\(\[aria-hidden\]\) \{\s*padding-top: 2\.5rem;/);
+  assert.match(read("src/components/reels/InstagramReels.tsx"), /<section aria-labelledby="reels-heading" className="relative overflow-hidden bg-brand-ivory" data-reels-section>/);
+  console.log("   ✓ Reels top padding shortened only where it follows an ivory Brand Story");
 }
 
 console.log("4. Hero entrance: never hides the hero, never fights the intro...");

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FlourishIcon } from "@/components/collection/icons";
+import { HummingbirdFlyby } from "@/components/motion/HummingbirdFlyby";
 
 export interface Crumb {
   label: string;
@@ -39,13 +40,15 @@ export function Breadcrumbs({ crumbs }: { crumbs: readonly Crumb[] }) {
 /**
  * Storefront page header (same look as the Perfumes and Roll-On listings):
  * gold flourish, eyebrow between hairlines, italic serif title, introduction.
+ * `hummingbird` (collection pages): the signature hummingbird visits the flourish once.
  */
-export function PageHeader({ eyebrow, title, intro, children }: { eyebrow: string; title: string; intro?: ReactNode; children?: ReactNode }) {
+export function PageHeader({ eyebrow, title, intro, children, hummingbird = false }: { eyebrow: string; title: string; intro?: ReactNode; children?: ReactNode; hummingbird?: boolean }) {
   return (
     <header className="mx-auto mt-8 max-w-2xl text-center sm:mt-10">
-      <span aria-hidden="true" className="inline-flex text-brand-gold">
+      <span aria-hidden="true" className="inline-flex text-brand-gold" data-hummingbird-target={hummingbird ? "listing" : undefined}>
         <FlourishIcon className="size-9 sm:size-10" />
       </span>
+      {hummingbird ? <HummingbirdFlyby place="listing" flight="flourish" paper="var(--brand-cream)" /> : null}
       <p className="mt-3 flex items-center justify-center gap-3 text-[11px] font-medium tracking-[0.24em] text-brand-black uppercase min-[400px]:gap-4 min-[400px]:tracking-[0.32em] sm:gap-6 sm:text-[12px]">
         <span aria-hidden="true" className="h-px w-6 shrink-0 bg-brand-gold/70 min-[400px]:w-10 sm:w-20" />
         <span className="min-w-0 text-balance">{eyebrow}</span>

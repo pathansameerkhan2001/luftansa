@@ -93,6 +93,53 @@
   }
 }
 
+/*
+ * Fly-bys (HummingbirdFlyby.tsx): a fixed layer over the page, clipped to the
+ * fly-by's frame each frame; takes no space and no clicks; hidden unless flying.
+ * Below the mobile menu, drawers and dialogs (z-40 and up).
+ */
+.flyby {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  visibility: hidden;
+  contain: layout paint style;
+}
+
+.flyby[data-state="play"] {
+  visibility: visible;
+}
+
+.flyBird {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 48px;
+  will-change: transform;
+}
+
+/* White line art over photographs: the ink turned white, a soft shadow to lift it off bright areas, a faint tinted silhouette behind. */
+.light .flyBird {
+  filter: drop-shadow(0 1px 1px rgba(36, 26, 10, 0.55)) drop-shadow(0 2px 7px rgba(36, 26, 10, 0.28));
+}
+
+.light img {
+  filter: brightness(0) invert(1);
+}
+
+.light .fill {
+  background: rgba(40, 29, 12, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flyby {
+    display: none;
+  }
+}
+
 @keyframes fallbackIn {
   from {
     opacity: 0;
