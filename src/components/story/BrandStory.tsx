@@ -4,7 +4,6 @@ import { ArrowRight } from "lucide-react";
 import { getAssetUrl } from "@/lib/assets";
 import { loadPublished } from "@/lib/cms/loader";
 import { BRAND_STORY_DEFAULT, BRAND_STORY_MODULE, resolveBrandStory, type BrandStoryView as View } from "@/lib/cms/modules/brand-story";
-import { HummingbirdScene } from "@/components/motion/HummingbirdScene";
 import { Reveal } from "@/components/motion/Reveal";
 import { REVEAL_LINE } from "@/components/motion/reveal-classes";
 
@@ -18,26 +17,22 @@ const BACKGROUND: Record<View["background"], string> = {
 const rise = (delay: string) =>
   `transition-[opacity,translate] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${delay} group-data-[reveal=hidden]/reveal:translate-y-4 group-data-[reveal=hidden]/reveal:opacity-0 motion-reduce:transition-none`;
 
-/** Portrait image in a fine gold frame or, when no image is set, the flying signature hummingbird in the ivory frame. */
-function StoryImage({ image }: { image?: View["image"] }) {
+/** Portrait image in a fine gold frame. */
+function StoryImage({ image }: { image: NonNullable<View["image"]> }) {
   return (
     <div
       data-story-frame
       className="group/img relative aspect-[4/5] w-full overflow-hidden rounded-[24px] border border-brand-gold/50 bg-[radial-gradient(120%_90%_at_50%_40%,#fffdf8_0%,#f8f3e8_65%,#f1e8d7_100%)] transition-[clip-path] duration-[1200ms] ease-[cubic-bezier(0.22,0.8,0.3,1)] [clip-path:inset(0_0_0_0_round_24px)] group-data-[reveal=hidden]/reveal:[clip-path:inset(0_0_100%_0_round_24px)] motion-reduce:transition-none"
     >
-      {image ? (
-        <Image
-          src={image.src}
-          alt={image.alt}
-          fill
-          sizes="(min-width: 1280px) 560px, (min-width: 1024px) 46vw, (min-width: 640px) 560px, 92vw"
-          className="object-cover transition-[transform,opacity,translate,scale] duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[reveal=hidden]/reveal:scale-[1.04] group-data-[reveal=hidden]/reveal:opacity-0 motion-safe:group-hover/img:scale-[1.03]"
-          style={{ objectPosition: image.position }}
-          data-story-image
-        />
-      ) : (
-        <HummingbirdScene view="frame" paper="#faf6ee" className="absolute inset-0" />
-      )}
+      <Image
+        src={image.src}
+        alt={image.alt}
+        fill
+        sizes="(min-width: 1280px) 560px, (min-width: 1024px) 46vw, (min-width: 640px) 560px, 92vw"
+        className="object-cover transition-[transform,opacity,translate,scale] duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[reveal=hidden]/reveal:scale-[1.04] group-data-[reveal=hidden]/reveal:opacity-0 motion-safe:group-hover/img:scale-[1.03]"
+        style={{ objectPosition: image.position }}
+        data-story-image
+      />
       {/* Inner gold line (decorative). */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-[18px] border border-brand-gold/30 sm:inset-4" />
     </div>
@@ -76,17 +71,35 @@ function StoryCta({ cta }: { cta: NonNullable<View["cta"]> }) {
   );
 }
 
-/** "Our Brand / The Luftansa Story" split section (used by the homepage and the admin preview). */
+/**
+ * "Our Brand / The Luftansa Story" section (used by the homepage and the admin preview):
+ * a photo + text split when a photo is set, otherwise a centred text-only story (no illustration).
+ */
 export function BrandStoryView({ view }: { view: View }) {
   const imageRight = view.imagePosition === "right";
+  const image = view.image;
   return (
-    <section aria-labelledby="brand-story-heading" className={BACKGROUND[view.background]} data-brand-story data-image-position={view.imagePosition}>
-      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-8 sm:py-20 md:gap-12 lg:grid-cols-2 lg:gap-16 lg:py-24 xl:gap-20">
-        <Reveal self={false} className={`mx-auto w-full max-w-[560px] lg:max-w-none ${imageRight ? "lg:order-2" : ""}`}>
-          <StoryImage image={view.image} />
-        </Reveal>
+    <section
+      aria-labelledby="brand-story-heading"
+      className={BACKGROUND[view.background]}
+      data-brand-story
+      data-image-position={view.imagePosition}
+      data-story-layout={image ? "split" : "text"}
+    >
+      <div
+        className={
+          image
+            ? "mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-8 sm:py-20 md:gap-12 lg:grid-cols-2 lg:gap-16 lg:py-24 xl:gap-20"
+            : "mx-auto max-w-3xl px-4 py-16 sm:px-8 sm:py-20 lg:py-24"
+        }
+      >
+        {image ? (
+          <Reveal self={false} className={`mx-auto w-full max-w-[560px] lg:max-w-none ${imageRight ? "lg:order-2" : ""}`}>
+            <StoryImage image={image} />
+          </Reveal>
+        ) : null}
 
-        <Reveal self={false} className={`mx-auto max-w-xl text-center lg:mx-0 lg:justify-self-center ${imageRight ? "lg:order-1" : ""}`}>
+        <Reveal self={false} className={`mx-auto max-w-xl text-center ${image ? `lg:mx-0 lg:justify-self-center ${imageRight ? "lg:order-1" : ""}` : "sm:max-w-2xl"}`}>
           <p className={`flex items-center justify-center gap-4 text-[11px] font-semibold tracking-[0.34em] text-brand-black uppercase sm:text-[12px] ${rise("delay-100")}`}>
             <span aria-hidden="true" className={`h-px w-10 origin-right bg-brand-gold/70 sm:w-14 ${REVEAL_LINE}`} />
             {view.eyebrow}

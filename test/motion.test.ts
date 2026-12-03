@@ -103,10 +103,11 @@ console.log("3. Signature hummingbird: flies in, feeds, flies away, rests as the
   assert.match(scene, /cancelAnimationFrame/, "stops its loop off screen and when done");
   assert.match(scene, /fallbackShown[^]*t = REPLAY_FROM/, "late hydration continues from the still logo instead of emptying the scene");
   assert.doesNotMatch(walk("src/components/motion").map(read).join("\n"), /orbit|plume|particle/i, "no decorative trails");
-  // Exactly two placements (plus the existing intro): Brand Story (when it has no photo) and the Our Story hero.
+  // One placement (plus the existing intro): the Our Story hero. Never on the homepage Brand Story.
   const uses = walk("src").filter((f) => f.endsWith(".tsx") && /<HummingbirdScene\b/.test(read(f)));
-  assert.deepEqual(uses.sort(), ["src/components/our-story/OurStoryView.tsx", "src/components/story/BrandStory.tsx"]);
-  console.log("   ✓ logo-derived layers with a separate wing, enters and leaves beyond the frame, no visible jumps, ends as the logo, accessible, two placements");
+  assert.deepEqual(uses.sort(), ["src/components/our-story/OurStoryView.tsx"]);
+  assert.doesNotMatch(read("src/components/story/BrandStory.tsx"), /Hummingbird/, "homepage Brand Story has no hummingbird");
+  console.log("   ✓ logo-derived layers with a separate wing, enters and leaves beyond the frame, no visible jumps, ends as the logo, accessible, Our Story only");
 }
 
 console.log("4. Hero entrance: never hides the hero, never fights the intro...");
