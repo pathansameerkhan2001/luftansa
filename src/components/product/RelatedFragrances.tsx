@@ -12,7 +12,7 @@ export function RelatedFragrances({ products }: { products: readonly ProductCard
     <section aria-labelledby="related-heading" className="overflow-x-clip bg-brand-ivory">
       <div className="mx-auto max-w-[1320px] px-4 py-14 sm:px-8 sm:py-20">
         <header className="relative mx-auto max-w-2xl text-center">
-          <BesideHeading side="left" primary={false} top="high" />
+          <BesideHeading primary={false} top="high" />
           <p className="flex items-center justify-center gap-4 text-[11px] font-medium tracking-[0.32em] text-brand-black uppercase sm:text-[12px]">
             <span aria-hidden="true" className="h-px w-10 bg-brand-gold/70 sm:w-16" />
             You May Also Love

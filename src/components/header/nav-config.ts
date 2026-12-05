@@ -25,12 +25,8 @@ export function buildPrimaryNav(collections: NavCollectionsMenu | null): NavItem
   ];
 }
 
-/**
- * The header cart icon stays hidden until an online cart and checkout exist
- * (ordering is currently done on WhatsApp from each product page). Set to true
- * only once /cart is a working page.
- */
-export const SHOW_CART_ICON = false;
+/** Header shopping bag icon: links to the working /cart page (online checkout + WhatsApp ordering). */
+export const SHOW_CART_ICON = true;
 
 /** The wishlist icon stays hidden until /wishlist is a working page (it would otherwise lead to a missing page). */
 export const SHOW_WISHLIST_ICON = false;

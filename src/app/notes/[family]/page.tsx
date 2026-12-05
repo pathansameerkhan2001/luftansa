@@ -35,7 +35,7 @@ export default async function NoteFamilyPage({ params }: { params: Promise<{ fam
     <PageFrame>
       <div data-collection-page={`notes-${category.slug}`}>
         <Breadcrumbs crumbs={[{ label: "Explore by Notes", href: "/notes" }, { label: category.title }]} />
-        <PageHeader eyebrow={category.label} title={category.title} intro={category.description} branch="left">
+        <PageHeader eyebrow={category.label} title={category.title} intro={category.description}>
           <ListingCount count={products.length} />
         </PageHeader>
 

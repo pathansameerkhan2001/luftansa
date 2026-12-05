@@ -24,7 +24,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <main className="overflow-x-clip bg-brand-cream" data-search-page>
       <div className="mx-auto max-w-7xl px-4 pt-8 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
         <div className="relative mx-auto max-w-2xl">
-          <BesideHeading side="right" top="tight" />
+          <BesideHeading top="tight" sprigClass="-top-1.5 -left-[52px] sm:-top-1 sm:-left-[60px]" />
           <h1 className="text-center font-serif text-[36px] leading-tight font-semibold text-brand-black italic sm:text-[48px]">Search</h1>
         </div>
         <form role="search" action="/search" method="get" className="mx-auto mt-6 max-w-xl">

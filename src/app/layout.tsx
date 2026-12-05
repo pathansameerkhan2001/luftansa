@@ -3,6 +3,7 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import localFont from "next/font/local";
 import "./globals.css";
+import { CartBridge } from "@/components/cart/CartBridge";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { SiteHeader } from "@/components/header/SiteHeader";
 import { BrandIntro } from "@/components/intro/BrandIntro";
@@ -74,6 +75,8 @@ export default function RootLayout({
         </div>
         <StorefrontChrome>
           <SiteFooter />
+          {/* Shopping bag: receives "add to bag" events and confirms them. */}
+          <CartBridge />
         </StorefrontChrome>
       </body>
     </html>

@@ -1,9 +1,10 @@
 /**
- * Browser events for the future cart / wishlist integration.
+ * Browser events for the cart / wishlist integration.
  *
- * No cart or wishlist backend exists yet. Purchase controls dispatch these
- * events so an integration can subscribe without touching the UI components:
+ * Purchase controls dispatch these events; the shopping bag
+ * (src/components/cart/CartBridge.tsx) subscribes to ADD_TO_CART_EVENT:
  *   window.addEventListener(ADD_TO_CART_EVENT, (e) => cart.add(e.detail));
+ * Prices in these events are for display only; checkout re-prices on the server.
  */
 export const ADD_TO_CART_EVENT = "luftansa:add-to-cart";
 export const WISHLIST_EVENT = "luftansa:wishlist";
@@ -17,6 +18,10 @@ export interface AddToCartDetail {
   priceInr: number;
   /** Defaults to 1. */
   quantity?: number;
+  /** Highest quantity allowed for this size (stock / per-line limit). */
+  maxQuantity?: number;
+  /** Product photo for the bag. */
+  image?: { src: string; alt: string };
 }
 
 export function dispatchAddToCart(detail: AddToCartDetail) {

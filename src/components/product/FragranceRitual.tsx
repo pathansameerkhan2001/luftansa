@@ -45,9 +45,10 @@ export function FragranceRitual({ links }: { links: SocialAssistLinks }) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(70%_100%_at_50%_0%,rgba(198,167,106,0.16),rgba(198,167,106,0)_72%)]"
       />
-      <div className="relative mx-auto max-w-[1200px] px-4 py-16 sm:px-8 sm:py-24">
+      <div className="relative mx-auto max-w-[1200px] px-4 pt-20 pb-16 sm:px-8 sm:py-24">
         <Reveal className="relative mx-auto max-w-2xl text-center">
-          <BesideHeading side="right" top="high" />
+          {/* Phones: the sprig inside the section's top padding (the section clips at its edge), above the eyebrow. */}
+          <BesideHeading top="high" sprigClass="-top-16 -left-3 sm:-top-[76px] sm:-left-2" />
           <p className="flex items-center justify-center gap-4 text-[11px] font-medium tracking-[0.32em] text-brand-black uppercase sm:text-[12px]">
             <span aria-hidden="true" className="h-px w-10 bg-brand-gold/70 sm:w-16" />
             Wear It Well

@@ -95,3 +95,6 @@ await jiti.import("./hero-features.test.ts");
 
 console.log("\nLoading motion.test.ts via jiti...");
 await jiti.import("./motion.test.ts");
+
+console.log("\nLoading checkout.test.ts via jiti...");
+await jiti.import("./checkout.test.ts");

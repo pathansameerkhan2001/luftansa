@@ -153,9 +153,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           {/*
             The hummingbird's branch on the photograph's top-left corner (low enough that the perched bird stays on
             the photo, clear of the breadcrumb). Desktop: placed in the grid, not in the sticky gallery, so the
-            bird and its branch always move together.
+            bird and its branch always move together; drawn above the (positioned) gallery that follows it.
           */}
-          <BotanicalBranch variant="sprig" className="top-20 left-1 hidden lg:block" />
+          <BotanicalBranch variant="sprig" className="top-20 left-1 z-[5] hidden lg:block" />
           {/* Stacked (below lg): the gallery is capped at 600px wide and centred, so the
               order controls stay close on tablets. */}
           {/* The hummingbird visits the photograph (hovering inside its top-right corner, over the image). */}

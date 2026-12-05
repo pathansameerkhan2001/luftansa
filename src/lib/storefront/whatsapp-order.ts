@@ -44,3 +44,64 @@ export function buildWhatsAppOrderMessage(order: WhatsAppOrderInput): string {
 export function whatsAppOrderHref(order: WhatsAppOrderInput): string {
   return whatsappHref(buildWhatsAppOrderMessage(order));
 }
+
+/* -------------------------------------------------------------------------- */
+/* Checkout: whole bag + delivery details ("Order on WhatsApp" at checkout)   */
+/* -------------------------------------------------------------------------- */
+
+export interface WhatsAppCartLine {
+  productName: string;
+  productId: string;
+  variantId: string;
+  sizeLabel: string;
+  unitPriceInr: number;
+  quantity: number;
+}
+
+export interface WhatsAppCartOrder {
+  /** Saved enquiry reference (absent only when it could not be saved). */
+  reference?: string;
+  lines: readonly WhatsAppCartLine[];
+  subtotalInr: number;
+  deliveryInr: number;
+  totalInr: number;
+  customer: {
+    name: string;
+    phone: string;
+    email: string;
+    addressLine1: string;
+    addressLine2?: string;
+    city: string;
+    state: string;
+    pincode: string;
+  };
+}
+
+/** Prefilled message for a whole bag. Clearly not a payment: the store confirms the order. */
+export function buildWhatsAppCartMessage(order: WhatsAppCartOrder): string {
+  const c = order.customer;
+  const items = order.lines.map((l, i) => {
+    const qty = Math.max(1, Math.floor(l.quantity));
+    return `${i + 1}. ${l.productName} – ${l.sizeLabel} × ${qty} = ${formatInr(l.unitPriceInr * qty)} (${l.productId} / ${l.variantId})`;
+  });
+  return [
+    "Hello Luftansa, I would like to place an order:",
+    ...(order.reference ? [`Order reference: ${order.reference}`] : []),
+    "",
+    ...items,
+    "",
+    `Subtotal: ${formatInr(order.subtotalInr)}`,
+    `Delivery: ${order.deliveryInr === 0 ? "Free" : formatInr(order.deliveryInr)}`,
+    `Total: ${formatInr(order.totalInr)}`,
+    "",
+    "Deliver to:",
+    c.name,
+    `Mobile: ${c.phone}`,
+    `Email: ${c.email}`,
+    c.addressLine1,
+    ...(c.addressLine2 ? [c.addressLine2] : []),
+    `${c.city}, ${c.state} – ${c.pincode}`,
+    "",
+    "Please confirm availability and payment. (Not paid online.)",
+  ].join("\n");
+}
