@@ -8,7 +8,7 @@ import { Breadcrumbs, PageFrame } from "@/components/layout/PageHeader";
 import { formatInr } from "@/data/products";
 import { CONTACT, STORE_NAME, whatsappHref } from "@/data/store";
 import { whatsAppMessageFor } from "@/lib/orders/checkout";
-import { idempotencyKeySchema, orderIdSchema, type OrderItem } from "@/lib/orders/schemas";
+import { idempotencyKeySchema, isPaidLike, orderIdSchema, type OrderItem } from "@/lib/orders/schemas";
 import { getOrdersService } from "@/lib/orders/server";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +52,7 @@ function Status({ order }: { order: OrderItem }) {
       </Hero>
     );
   }
-  if (order.orderStatus === "PAID" || order.paymentStatus === "CAPTURED" || ["PROCESSING", "SHIPPED", "DELIVERED"].includes(order.orderStatus)) {
+  if (order.orderStatus !== "CANCELLED" && isPaidLike(order.paymentStatus)) {
     return (
       <Hero icon={<CheckCircle2 aria-hidden="true" className="size-8" strokeWidth={1.6} />} tone="bg-[#e7f3e3] text-[#2f5a2b]" title="Thank you, your order is confirmed">
         <p>
@@ -114,8 +114,8 @@ export default async function ConfirmationPage({ params, searchParams }: { param
   const order = await orders.getForCustomer(orderId, k!);
   if (!order) notFound();
 
-  const paid = order.orderStatus === "PAID" || order.paymentStatus === "CAPTURED";
-  const pending = order.channel === "online" && order.orderStatus === "PENDING";
+  const paid = isPaidLike(order.paymentStatus);
+  const pending = order.channel === "online" && order.orderStatus === "PENDING_PAYMENT";
   const c = order.customer;
 
   return (

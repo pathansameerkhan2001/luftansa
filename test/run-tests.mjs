@@ -98,3 +98,9 @@ await jiti.import("./motion.test.ts");
 
 console.log("\nLoading checkout.test.ts via jiti...");
 await jiti.import("./checkout.test.ts");
+
+console.log("\nLoading order-lifecycle.test.ts via jiti...");
+await jiti.import("./order-lifecycle.test.ts");
+
+console.log("\nLoading admin-orders.test.ts via jiti...");
+await jiti.import("./admin-orders.test.ts");

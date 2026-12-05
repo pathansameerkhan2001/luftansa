@@ -9,11 +9,12 @@ import { buildWhatsAppCartMessage } from "@/lib/storefront/whatsapp-order";
 import type { RazorpayApi, RazorpayPayment } from "@/lib/payments/razorpay-client";
 import type { RazorpayConfig } from "@/lib/payments/razorpay-config";
 import { verifyPaymentSignature, verifyWebhookSignature } from "@/lib/payments/razorpay-signature";
-import { IdempotencyMismatchError, OrdersService, sha256Hex } from "./orders-service";
+import { IdempotencyMismatchError, OrdersService, sha256Hex, type RefundFacts } from "./orders-service";
 import { priceCart, type CartIssue, type PricedCart, type ProductLoader } from "./pricing";
 import { RATE_LIMITS, takeRateLimit } from "./rate-limit";
 import {
   checkoutRequestSchema,
+  isPaidLike,
   paymentEventRequestSchema,
   quoteRequestSchema,
   verifyRequestSchema,
@@ -154,8 +155,8 @@ export async function startOnlineCheckout(deps: CheckoutDeps, body: unknown, ip:
     throw e;
   }
 
-  if (order.orderStatus === "PAID") return { status: "paid", orderId: order.id };
-  if (order.orderStatus !== "PENDING" && order.orderStatus !== "PAYMENT_FAILED") {
+  if (isPaidLike(order.paymentStatus)) return { status: "paid", orderId: order.id };
+  if (order.orderStatus !== "PENDING_PAYMENT" && order.orderStatus !== "PAYMENT_FAILED") {
     throw new CheckoutError(409, "order_closed", "This order can no longer be paid. Please start a new checkout.");
   }
 
@@ -190,8 +191,14 @@ export async function startOnlineCheckout(deps: CheckoutDeps, body: unknown, ip:
 
 export type VerifyResult = { status: "paid" | "pending" | "failed"; orderId: string };
 
+/**
+ * Captures an authorized payment for the stored amount. Never for an order
+ * that is already paid (no second charge) or cancelled (nothing to charge
+ * for): Razorpay releases uncaptured authorizations automatically.
+ */
 async function captureIfAuthorized(api: RazorpayApi, order: OrderItem, payment: RazorpayPayment): Promise<RazorpayPayment> {
   if (payment.status !== "authorized") return payment;
+  if (isPaidLike(order.paymentStatus) || order.orderStatus === "CANCELLED") return payment;
   if (payment.amount !== order.totalPaise || payment.currency !== order.currency) return payment;
   try {
     return await api.capturePayment(payment.id, order.totalPaise, order.currency);
@@ -222,7 +229,7 @@ export async function verifyCheckoutPayment(deps: CheckoutDeps, body: unknown): 
     throw new CheckoutError(400, "invalid_signature", "We could not verify this payment.");
   }
 
-  if (order.orderStatus === "PAID") return { status: "paid", orderId: order.id };
+  if (isPaidLike(order.paymentStatus)) return { status: "paid", orderId: order.id };
 
   // The signature proves Razorpay issued this payment for this order; the
   // payment's live status decides whether it is paid.
@@ -316,11 +323,24 @@ interface WebhookBody {
   event?: string;
   payload?: {
     payment?: { entity?: RazorpayPayment };
+    refund?: { entity?: { id?: string; payment_id?: string; amount?: number; currency?: string; status?: string } };
     order?: { entity?: { id?: string; amount?: number; currency?: string; status?: string } };
   };
 }
 
 const EVENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const PAYMENT_EVENTS = ["payment.captured", "order.paid", "payment.failed", "payment.authorized"];
+/** Refund events carry the refund and its payment (whose order_id finds our order). */
+const REFUND_EVENTS = ["refund.created", "refund.processed", "refund.failed", "payment.refunded"];
+
+function parseRefund(entity: NonNullable<NonNullable<WebhookBody["payload"]>["refund"]>["entity"]): RefundFacts | null {
+  if (!entity) return null;
+  const status = entity.status === "processed" || entity.status === "failed" ? entity.status : entity.status === "pending" || entity.status === "created" ? "pending" : null;
+  if (!status || typeof entity.id !== "string" || !/^rfnd_[A-Za-z0-9]{6,40}$/.test(entity.id)) return null;
+  if (typeof entity.payment_id !== "string" || !/^pay_[A-Za-z0-9]{6,40}$/.test(entity.payment_id)) return null;
+  if (!Number.isInteger(entity.amount) || (entity.amount as number) <= 0 || typeof entity.currency !== "string") return null;
+  return { id: entity.id, paymentId: entity.payment_id, amountPaise: entity.amount as number, currency: entity.currency, status };
+}
 
 export async function handleRazorpayWebhook(
   deps: CheckoutDeps,
@@ -346,7 +366,7 @@ export async function handleRazorpayWebhook(
   const payment = body.payload?.payment?.entity;
   const razorpayOrderId = payment?.order_id ?? body.payload?.order?.entity?.id ?? undefined;
 
-  const relevant = ["payment.captured", "order.paid", "payment.failed", "payment.authorized"].includes(eventName);
+  const relevant = [...PAYMENT_EVENTS, ...REFUND_EVENTS].includes(eventName);
   if (!relevant) {
     await deps.orders.recordWebhookEvent(eventId, eventName, "ignored");
     return { status: "ignored", outcome: "event_not_handled" };
@@ -359,7 +379,15 @@ export async function handleRazorpayWebhook(
   }
 
   let outcome: string;
-  if (eventName === "payment.failed") {
+  if (REFUND_EVENTS.includes(eventName)) {
+    const refund = parseRefund(body.payload?.refund?.entity);
+    if (!refund) {
+      outcome = "refund_missing";
+    } else {
+      await deps.orders.recordRefund(order.id, refund, "webhook");
+      outcome = `refund_${refund.status}`;
+    }
+  } else if (eventName === "payment.failed") {
     await deps.orders.markFailed(
       order.id,
       { paymentId: payment.id, code: payment.error_code ?? undefined, description: payment.error_description ?? undefined, reason: payment.error_reason ?? undefined },
@@ -367,11 +395,9 @@ export async function handleRazorpayWebhook(
     );
     outcome = "payment_failed";
   } else {
-    // payment.authorized (automatic capture off): capture it for the stored amount only,
-    // and never for an order that is already paid (no second charge; Razorpay
-    // releases uncaptured authorizations automatically).
-    const capture = eventName === "payment.authorized" && order.orderStatus !== "PAID" && order.paymentStatus !== "CAPTURED";
-    const current = capture ? await captureIfAuthorized(deps.razorpay.api, order, payment) : payment;
+    // payment.authorized (automatic capture off): capture it for the stored amount
+    // only, never for a paid or cancelled order (see captureIfAuthorized).
+    const current = eventName === "payment.authorized" ? await captureIfAuthorized(deps.razorpay.api, order, payment) : payment;
     if (current.status === "captured") {
       const result = await deps.orders.markPaid(order.id, current, "webhook");
       outcome = result.outcome === "rejected" ? `rejected:${result.reason}`.slice(0, 64) : result.outcome;
