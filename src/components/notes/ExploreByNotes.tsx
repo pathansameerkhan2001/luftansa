@@ -124,12 +124,14 @@ export function ExploreByNotes({
 }) {
   if (categories.length === 0) return null;
   const Heading = headingLevel;
+  // As a page (/notes, h1): below a breadcrumb, so the branch keeps clear of it (room above the eyebrow on phones and small tablets).
+  const page = headingLevel === "h1";
 
   return (
     <section aria-labelledby="explore-notes-heading" className="overflow-x-clip bg-brand-cream" data-explore-notes={layout}>
-      <div className="mx-auto max-w-[1600px] px-4 pt-14 pb-14 sm:px-8 sm:pt-16 sm:pb-20 xl:pt-8">
+      <div className={`mx-auto max-w-[1600px] px-4 pb-14 sm:px-8 sm:pb-20 xl:pt-8 ${page ? "pt-24 sm:pt-[104px] md:pt-16" : "pt-14 sm:pt-16"}`}>
         <Reveal as="header" self={false} className="relative mx-auto max-w-3xl text-center">
-          <BesideHeading side="right" top="high" />
+          <BesideHeading top={page ? "crumbs" : "high"} sprigClass={page ? "-top-[67px] -left-[52px] sm:-top-[83px] sm:-left-[60px] md:-top-2 md:-left-28" : undefined} />
           <p className={`${REVEAL_CHILD} flex items-center justify-center gap-2.5 text-[10px] font-medium tracking-[0.24em] whitespace-nowrap text-[#6b5328] uppercase min-[400px]:gap-3 min-[400px]:text-[11px] min-[400px]:tracking-[0.3em] sm:gap-5 sm:text-[13px] sm:tracking-[0.34em]`}>
             <span aria-hidden="true" className={`h-px w-6 shrink-0 bg-brand-gold/80 min-[400px]:w-12 sm:w-20 ${REVEAL_LINE}`} />
             Explore our collections

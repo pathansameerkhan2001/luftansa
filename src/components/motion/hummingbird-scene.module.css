@@ -144,13 +144,18 @@
  * Perched: a soft natural shadow so the bird reads on ivory, cream, gold and dark grounds alike. Not in flight:
  * a filter would be repainted every frame as the wings beat (the bird is dark teal on ivory; it reads without one).
  */
-.journey[data-state="perched"] .jBird,
+/*
+ * The flying bird carries the shadow on each still part (body, head, folded wing, feet), never on the bird as a
+ * whole: a filter on the parent of the breathing, looking, stirring parts would be repainted every frame (measured:
+ * twice the main-thread work while perched). Each part's shadow is painted once and moves with it.
+ */
+.journey[data-state="perched"] :is(.perchUpper, .perchFeet) img,
 .staticBird {
   filter: drop-shadow(0 1px 1.2px rgba(20, 14, 4, 0.3)) drop-shadow(0 5px 9px rgba(20, 14, 4, 0.18));
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .journey[data-state="perched"] .jBird {
+  .journey[data-state="perched"] :is(.perchUpper, .perchFeet) img {
     animation: perchShadowIn 0.6s ease-out;
   }
 }
@@ -177,6 +182,18 @@
 
 .perchUpper {
   inset: 0;
+}
+
+/* Phones: one trailing wing copy (the journey animates only the first there). */
+@media (max-width: 639px) {
+  .jGhost + .jGhost {
+    display: none;
+  }
+}
+
+/* A hidden tab, or the bird off screen: its idle motion (CSS) holds still. (A hidden tab also pauses the flight: HummingbirdJourney.tsx.) */
+.journey:is([data-paused], [data-offscreen]) * {
+  animation-play-state: paused;
 }
 
 /* Perched: breathing, a look about, a stir of the folded feathers. */
@@ -257,10 +274,6 @@
   .branch {
     --hb-scale: 0.3;
   }
-}
-
-.branch[data-hb-mirror] {
-  transform: scaleX(-1);
 }
 
 .branch > img,

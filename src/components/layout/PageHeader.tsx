@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { FlourishIcon } from "@/components/collection/icons";
 import { BesideHeading } from "@/components/motion/BotanicalBranch";
 
+/** With its branch: room for the bird clear of the breadcrumb, under 768px and at 1024–1279px (BesideHeading "crumbs"). */
+const PAGE_HEADER_TOP = "mt-14 sm:mt-[72px] md:mt-10 lg:mt-14 xl:mt-10";
+
 export interface Crumb {
   label: string;
   href?: string;
@@ -40,12 +43,12 @@ export function Breadcrumbs({ crumbs }: { crumbs: readonly Crumb[] }) {
 /**
  * Storefront page header (same look as the Perfumes and Roll-On listings):
  * gold flourish, eyebrow between hairlines, italic serif title, introduction.
- * `branch`: the side the hummingbird's flowering branch grows on (BesideHeading), or "none".
+ * `branch`: the hummingbird's flowering branch on the heading's left (BesideHeading, clear of the breadcrumb), or none.
  */
-export function PageHeader({ eyebrow, title, intro, children, branch = "right" }: { eyebrow: string; title: string; intro?: ReactNode; children?: ReactNode; branch?: "left" | "right" | "none" }) {
+export function PageHeader({ eyebrow, title, intro, children, branch = true }: { eyebrow: string; title: string; intro?: ReactNode; children?: ReactNode; branch?: boolean }) {
   return (
-    <header className="relative mx-auto mt-8 max-w-2xl text-center sm:mt-10">
-      {branch !== "none" ? <BesideHeading side={branch} sprigSide="right" sprigBeside /> : null}
+    <header className={`relative mx-auto max-w-2xl text-center ${branch ? PAGE_HEADER_TOP : "mt-8 sm:mt-10"}`}>
+      {branch ? <BesideHeading top="crumbs" /> : null}
       <span aria-hidden="true" className="inline-flex text-brand-gold">
         <FlourishIcon className="size-9 sm:size-10" />
       </span>

@@ -14,7 +14,7 @@ export default function NotFound() {
     <main className="overflow-x-clip bg-brand-ivory">
       <div className="mx-auto flex max-w-xl flex-col items-center px-4 py-16 text-center sm:py-24">
         <div className="relative flex w-full flex-col items-center">
-          <BesideHeading side="right" />
+          <BesideHeading />
           <PerfumeBottleIcon aria-hidden="true" className="size-16 text-brand-gold/70" strokeWidth={0.75} />
         </div>
         <p className="mt-6 text-[11px] font-medium tracking-[0.32em] text-brand-text/60 uppercase">Error 404</p>

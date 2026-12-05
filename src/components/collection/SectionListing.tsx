@@ -37,7 +37,7 @@ export async function SectionListing({ section }: { section: Section }) {
     <PageFrame>
       <div data-section-listing={section}>
         <Breadcrumbs crumbs={[{ label: title }]} />
-        <PageHeader eyebrow={copy.eyebrow} title={title} intro={copy.intro} branch={section === "roll-on" ? "left" : "right"}>
+        <PageHeader eyebrow={copy.eyebrow} title={title} intro={copy.intro}>
           <ListingCount count={products.length} />
         </PageHeader>
 

@@ -2,7 +2,11 @@
  * Single-table key design for `luftansa-store` (pk/sk, both strings).
  *
  *   PRODUCT#<id>   META | VARIANT#<ml> | STOCK#<iso>#<uid>
- *   ORDER#<id>     META | ITEM#<n> | EVENT#<iso>#<uid>
+ *   ORDER#<id>     META | ITEM#<n> | EVENT#<iso>#<uid>   (+ GSI1: ORDERS / CREATED#<iso>#<id>)
+ *   CHECKOUT#<sha256 of the client idempotency key>  META   (one order per checkout attempt)
+ *   RZP_ORDER#<razorpay order id>  META   (Razorpay order -> our order)
+ *   RZP_EVENT#<webhook event id>   META   (processed webhook events, idempotency)
+ *   RATELIMIT#<scope>#<ip hash>    W#<window start>
  *   CUSTOMER#<id>  PROFILE | ORDER#<iso>#<orderId>
  *   CONTENT#<module>  ENTRY#<id>        (CMS entries, Phase 3)
  *   CONTENT#<sec>  PUBLISHED | DRAFT | V#<n>  (reserved, unused)
@@ -31,6 +35,10 @@ export const ENTITY = {
   media: "MEDIA",
   stats: "STATS",
   audit: "AUDIT",
+  checkoutKey: "CHECKOUT_KEY",
+  paymentRef: "PAYMENT_REF",
+  webhookEvent: "WEBHOOK_EVENT",
+  rateLimit: "RATE_LIMIT",
 } as const;
 export type EntityType = (typeof ENTITY)[keyof typeof ENTITY];
 
@@ -73,6 +81,15 @@ export const keys = {
     sk: `STOCK#${iso(at)}#${assertId(uid, "uid")}`,
   }),
   order: (id: string): ItemKey => ({ pk: `ORDER#${assertId(id)}`, sk: "META" }),
+  /** Order listing (Admin → Orders) on the existing GSI1 (no new index). */
+  orderGsi1: (createdAtIso: string, id: string) => ({ GSI1PK: "ORDERS" as const, GSI1SK: `CREATED#${createdAtIso}#${assertId(id)}` }),
+  checkoutKey: (keyHash: string): ItemKey => ({ pk: `CHECKOUT#${assertId(keyHash, "checkoutKey")}`, sk: "META" }),
+  razorpayOrder: (razorpayOrderId: string): ItemKey => ({ pk: `RZP_ORDER#${assertId(razorpayOrderId, "razorpayOrderId")}`, sk: "META" }),
+  webhookEvent: (eventId: string): ItemKey => ({ pk: `RZP_EVENT#${assertId(eventId, "eventId")}`, sk: "META" }),
+  rateLimit: (scope: string, subjectHash: string, windowStart: number): ItemKey => ({
+    pk: `RATELIMIT#${assertId(scope, "scope")}#${assertId(subjectHash, "subject")}`,
+    sk: `W#${Math.floor(windowStart)}`,
+  }),
   customer: (id: string): ItemKey => ({ pk: `CUSTOMER#${assertId(id)}`, sk: "PROFILE" }),
   content: (section: string, state: "PUBLISHED" | "DRAFT"): ItemKey => ({ pk: `CONTENT#${assertId(section, "section")}`, sk: state }),
   settings: (name: "STORE" | "SHIPPING" | "SOCIAL" | "CONTACT"): ItemKey => ({ pk: "SETTINGS", sk: name }),

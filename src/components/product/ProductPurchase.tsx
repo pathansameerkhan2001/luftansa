@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronDown, MessageCircle, Minus, Plus } from "lucide-react";
+import { ChevronDown, MessageCircle, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { discountPercent, formatInr, type ProductOption } from "@/data/products";
 import { BUY_NOW_VIA_WHATSAPP, CONTACT } from "@/data/store";
+import { dispatchAddToCart } from "@/lib/cart-events";
 import { defaultOption } from "@/lib/storefront/default-option";
 import { clampQuantity, maxQuantityFor } from "@/lib/storefront/quantity";
 import { buildWhatsAppOrderMessage, whatsAppOrderHref, type WhatsAppOrderInput } from "@/lib/storefront/whatsapp-order";
@@ -151,9 +152,10 @@ function QuantityStepper({
  * mobile order bar that appears only while the main button is off screen (so
  * it never covers it).
  *
- * Ordering: there is no online cart or checkout yet, so no Add to Cart is
- * shown. "Order on WhatsApp" opens a chat with the confirmed store number with
- * the product, size (variant ID), quantity, unit price and total prefilled
+ * Ordering: "Add to bag" puts the size and quantity in the shopping bag
+ * (/cart → /checkout: online payment or WhatsApp order). "Order on WhatsApp"
+ * still opens a chat with the confirmed store number with the product, size
+ * (variant ID), quantity, unit price and total prefilled
  * (src/lib/storefront/whatsapp-order.ts); the shopper can preview that message
  * on the page. Disabled via BUY_NOW_VIA_WHATSAPP in src/data/store.ts.
  */
@@ -221,6 +223,20 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
       }
     : undefined;
   const canOrder = BUY_NOW_VIA_WHATSAPP && Boolean(order) && !soldOut;
+  const canAddToBag = Boolean(selected) && !soldOut;
+  const addToBag = () => {
+    if (!selected || soldOut) return;
+    dispatchAddToCart({
+      slug,
+      name,
+      optionId: selected.id,
+      optionLabel: selected.label,
+      priceInr: selected.priceInr,
+      quantity,
+      maxQuantity: max,
+      ...(product.images[0] ? { image: { src: product.images[0].src, alt: product.images[0].alt } } : {}),
+    });
+  };
   const orderHref = order ? whatsAppOrderHref(order) : undefined;
   const orderSr = selected ? `: ${name}, ${selected.label}, quantity ${quantity}, total ${formatInr(total)} (opens WhatsApp in a new tab)` : "";
 
@@ -278,18 +294,17 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
           <div ref={actionsRef} className="mt-2.5">
             <div className="flex gap-3">
               <QuantityStepper quantity={quantity} max={max} onChange={changeQty} disabled={soldOut} />
-              {canOrder ? (
-                <a
-                  href={orderHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-whatsapp-order
+              {canAddToBag ? (
+                <button
+                  type="button"
+                  onClick={addToBag}
+                  data-add-to-bag
                   className={`inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-xl bg-brand-black px-3 text-[15px] font-semibold text-white transition-[background-color,box-shadow,scale] duration-300 hover:bg-brand-text hover:shadow-[0_14px_28px_-16px_rgba(23,23,23,0.7)] active:scale-[0.98] motion-reduce:active:scale-100 ${FOCUS}`}
                 >
-                  <MessageCircle aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
-                  Order on WhatsApp
-                  <span className="sr-only">{orderSr}</span>
-                </a>
+                  <ShoppingBag aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
+                  Add to bag
+                  <span className="sr-only">: {name}, {selected.label}, quantity {quantity}</span>
+                </button>
               ) : (
                 <span
                   aria-disabled="true"
@@ -299,6 +314,19 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
                 </span>
               )}
             </div>
+            {canOrder ? (
+              <a
+                href={orderHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-whatsapp-order
+                className={`mt-3 inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-brand-black/80 bg-white px-3 text-[15px] font-semibold text-brand-black transition-[background-color,box-shadow,scale] duration-300 hover:bg-brand-ivory hover:shadow-[0_14px_28px_-18px_rgba(23,23,23,0.5)] active:scale-[0.98] motion-reduce:active:scale-100 ${FOCUS}`}
+              >
+                <MessageCircle aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
+                Order on WhatsApp
+                <span className="sr-only">{orderSr}</span>
+              </a>
+            ) : null}
           </div>
 
           <div className="mt-3 flex items-baseline justify-between gap-4 rounded-xl bg-brand-cream/80 px-4 py-3 ring-1 ring-brand-gold/25">
@@ -313,10 +341,12 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
           <p className="mt-3 text-[12.5px] leading-relaxed text-brand-text/70">
             {canOrder ? (
               <>
-                Online cart and checkout are not available yet. Orders are placed on WhatsApp: the button opens a chat with
-                Luftansa ({CONTACT.phone}) with your order details filled in, and our team confirms availability, payment
-                and delivery with you. Nothing is charged on this website.
+                Add to bag to pay securely online (UPI, debit and credit cards, netbanking) with free delivery, or order on
+                WhatsApp: that button opens a chat with Luftansa ({CONTACT.phone}) with your order details filled in, and our
+                team confirms availability, payment and delivery with you.
               </>
+            ) : canAddToBag ? (
+              <>Add to bag to pay securely online (UPI, debit and credit cards, netbanking) with free delivery.</>
             ) : (
               <>
                 Online ordering is not available yet. For orders, contact Luftansa on {CONTACT.phone} or {CONTACT.email}.
@@ -337,7 +367,7 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
           ) : null}
 
           {/* Sticky mobile order bar (only while the main order button is off screen). */}
-          {canOrder ? (
+          {canAddToBag ? (
             <div
               aria-hidden={!showBar}
               inert={!showBar}
@@ -352,16 +382,15 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
                     {selected.label} × {quantity} · <span className="font-semibold text-brand-black">{formatInr(total)}</span>
                   </p>
                 </div>
-                <a
-                  href={orderHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={addToBag}
                   className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-black px-4 text-[14px] font-semibold text-white transition-[background-color,scale] duration-300 hover:bg-brand-text active:scale-[0.98] motion-reduce:active:scale-100 ${FOCUS}`}
                 >
-                  <MessageCircle aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
-                  Order on WhatsApp
-                  <span className="sr-only">{orderSr}</span>
-                </a>
+                  <ShoppingBag aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+                  Add to bag
+                  <span className="sr-only">: {name}, {selected.label}, quantity {quantity}</span>
+                </button>
               </div>
             </div>
           ) : null}

@@ -66,9 +66,9 @@ function Why({ why }: { why: NonNullable<View["why"]> }) {
         }`}
       >
         <Reveal className={`relative ${image ? "md:col-span-2 xl:col-span-1" : ""}`}>
-          {/* The site-wide hummingbird's branch: below the heading on wide screens; above it, at the right, on phones. */}
+          {/* The site-wide hummingbird's branch, on the left: below the heading on wide screens; above it on smaller screens (beside the gold rule). */}
           <BotanicalBranch variant="spray" primary className={image ? "hidden" : "hidden lg:block top-[calc(100%+28px)] -left-4"} />
-          <BotanicalBranch variant="sprig" primary className={image ? "-top-16 right-0" : "-top-16 right-0 lg:hidden"} />
+          <BotanicalBranch variant="sprig" primary className={image ? "-top-16 left-14" : "-top-16 left-14 lg:hidden"} />
           <Rule />
           <h2 id="our-story-why-heading" className="mt-5 font-serif text-[40px] leading-[1.05] font-semibold text-brand-black sm:text-[48px] xl:text-[54px]">
             {title}

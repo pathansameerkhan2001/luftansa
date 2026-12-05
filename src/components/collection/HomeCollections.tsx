@@ -17,9 +17,9 @@ export function HomeCollectionsView({ view }: { view: View }) {
   return (
     <div className="overflow-x-clip bg-brand-cream" data-home-collections>
       <div className={`relative mx-auto grid grid-cols-1 gap-8 px-4 pt-10 pb-12 sm:gap-10 sm:px-8 sm:pt-14 sm:pb-16 xl:gap-8 2xl:gap-10 ${single ? "max-w-[880px]" : "max-w-[1600px] xl:grid-cols-2"}`}>
-        {/* The site-wide hummingbird's branch: in the open space beside a single panel (wide screens), else at the panel's top corner. */}
-        <BotanicalBranch variant="spray" mirror primary className={single ? "hidden xl:block top-28 right-[calc(100%-72px)]" : "hidden"} />
-        <BotanicalBranch variant="sprig" primary className={`top-0 right-1 sm:right-5 ${single ? "xl:hidden" : ""}`} />
+        {/* The site-wide hummingbird's branch, on the left: in the open space beside a single panel (wide screens), else at the first panel's top-left corner. */}
+        <BotanicalBranch variant="spray" primary className={single ? "hidden xl:block top-28 right-[calc(100%-8px)]" : "hidden"} />
+        <BotanicalBranch variant="sprig" primary className={`top-0 left-1 sm:left-5 ${single ? "xl:hidden" : ""}`} />
         {view.panels.map((panel, i) => (
           <Reveal key={panel.key} className="group/reveal h-full" delayMs={i * 140}>
             <CollectionPanel panel={panel} decorative={view.decorative} imageRatio={view.imageRatio} badgePosition={view.badgePosition} />

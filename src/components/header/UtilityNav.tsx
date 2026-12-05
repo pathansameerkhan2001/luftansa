@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Heart, LayoutDashboard, ShoppingBag, User, type LucideIcon } from "lucide-react";
+import { CartCountBadge } from "@/components/cart/CartCountBadge";
 import { SHOW_CART_ICON, SHOW_WISHLIST_ICON, UTILITY_LINKS } from "./nav-config";
 import { SearchToggle } from "./SearchToggle";
 
@@ -7,7 +8,7 @@ const LINKS: { label: string; href: string; Icon: LucideIcon; hideOnMobile?: boo
   { ...UTILITY_LINKS.account, Icon: User, hideOnMobile: true },
   // Hidden while there is no wishlist page (see SHOW_WISHLIST_ICON).
   ...(SHOW_WISHLIST_ICON ? [{ ...UTILITY_LINKS.wishlist, Icon: Heart, hideOnMobile: true }] : []),
-  // Hidden while there is no online cart/checkout (see SHOW_CART_ICON).
+  // Shopping bag (see SHOW_CART_ICON).
   ...(SHOW_CART_ICON ? [{ ...UTILITY_LINKS.cart, Icon: ShoppingBag }] : []),
 ];
 
@@ -38,9 +39,10 @@ export function UtilityNav() {
             href={href}
             aria-label={label}
             title={label}
-            className="group/icon inline-flex size-10 items-center justify-center text-brand-text transition-colors duration-300 hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
+            className="group/icon relative inline-flex size-10 items-center justify-center text-brand-text transition-colors duration-300 hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
           >
             <Icon aria-hidden="true" className="size-5 transition-transform duration-300 ease-luxe group-hover/icon:-translate-y-px motion-reduce:transition-none" strokeWidth={1.5} />
+            {href === UTILITY_LINKS.cart.href ? <CartCountBadge /> : null}
           </Link>
         </li>
       ))}

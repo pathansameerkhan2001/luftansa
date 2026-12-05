@@ -188,19 +188,57 @@ console.log("3c. Site-wide journey: one colour bird flies between flowering bran
     for (const fr of f) if (fr.fold === 0 && fr.feet === 0) assert.ok(fr.blur || fr.wing > 0 || fr.t < 0.05, "wings beat while it flies");
     assert.ok(f.some((fr) => fr.t > 1 && Math.abs(fr.x - feed.x) < 6 && Math.abs(fr.y - feed.y) < 6), "it feeds at the blossom on the way");
   }
-  // From one branch to another: wings open, lifts off, turns to face the way it flies, lands facing the new branch's way.
-  const relocate = legFrames(planLeg({ from: { ...pm, perched: true }, to: { kind: "perch", pose: p, feed }, scale, bulge: 0.15, lift: 0.1 }), 60, scale, []);
+  // Right to left, always: every landing is flown leftwards, facing left. From the left of a branch (or right above or
+  // below it), it first swings out to the right of the blossom, turns there in a hover, and comes in.
+  /** Horizontal speed over the last stretch before it reaches the blossom (negative: flying left). */
+  const arrivalDx = (f: ReturnType<typeof legFrames>) => {
+    const i = f.findIndex((fr) => fr.t > 0.5 && Math.abs(fr.x - feed.x) < 1 && Math.abs(fr.y - feed.y) < 1);
+    return f[i].x - f[i - 20].x; // over its last third of a second
+  };
+  const below = { ...p, y: p.y + 600 }, leftOf = { ...p, x: p.x - 500 };
+  for (const [name, start] of [["entering", from], ["from a branch below", { ...below, perched: true }], ["from the left", { ...leftOf, perched: true }], ["from a visit", { ...beakAt([900, 700], scale, 1), perched: false }]] as const) {
+    const f = legFrames(planLeg({ from: start, to: { kind: "perch", pose: p, feed }, scale, bulge: 0.15, lift: 0.1 }), 60, scale, []);
+    assert.ok(arrivalDx(f) < -2, `${name}: arrives at the blossom flying right to left (${arrivalDx(f).toFixed(1)})`);
+    const approach = f.filter((fr) => fr.t > f.at(-1)!.t - 4 && fr.feet === 0 && Math.abs(fr.x - feed.x) < BIRD.width * scale * 0.9 && fr.x > feed.x - 1);
+    assert.ok(approach.every((fr) => fr.face === 1 || fr.t < approach[0].t + 0.4), `${name}: faces left on the way in`);
+    assert.ok(f.slice(-40).every((fr) => fr.face === 1), `${name}: lands facing left`);
+    let worst = 0;
+    for (let i = 1; i < f.length; i++) worst = Math.max(worst, Math.hypot(f[i].x - f[i - 1].x, f[i].y - f[i - 1].y));
+    assert.ok(worst <= 13, `${name}: smooth (${worst.toFixed(1)}px a frame)`);
+    for (let i = 1; i < f.length; i++) {
+      // It never flies backwards: moving right it faces right (or is turning), moving left it faces left.
+      const dx = f[i].x - f[i - 1].x;
+      if (Math.abs(dx) > 1.5 && f[i].feet === 0) assert.ok(Math.sign(-dx) === Math.sign(f[i].face) || Math.abs(f[i].face) < 1, `${name}: faces the way it flies (t=${f[i].t.toFixed(2)})`);
+    }
+  }
+  // Every curve the page may choose (all bends and arches), branch to branch straight above or below, diagonally, or
+  // back from a photograph: it never drifts backwards (facing one way while moving the other).
+  for (const start of [{ ...p, y: p.y + 700 }, { ...p, y: p.y - 700, x: p.x + 40 }, { ...p, y: p.y + 500, x: p.x + 300 }, { ...p, x: p.x + 900, y: p.y + 200 }]) {
+    for (const bulge of [-0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45]) {
+      for (const lift of [-0.06, 0.06, 0.16, 0.3]) {
+        for (const to of [{ kind: "perch" as const, pose: p, feed }, { kind: "visit" as const, pose: { x: p.x + 500, y: p.y + 150, face: 1 as const } }]) {
+          const f = legFrames(planLeg({ from: { ...start, perched: true }, to, scale, bulge, lift }), 60, scale, []);
+          for (let i = 1; i < f.length; i++) {
+            const dx = f[i].x - f[i - 1].x;
+            if (Math.abs(dx) > 1.5 && Math.abs(f[i].face) > 0.99) assert.ok(Math.sign(-dx) === Math.sign(f[i].face), `never backwards (bulge ${bulge}, lift ${lift}, ${to.kind}, t=${f[i].t.toFixed(2)}, dx=${dx.toFixed(1)})`);
+          }
+        }
+      }
+    }
+  }
+  const relocate = legFrames(planLeg({ from: { ...below, perched: true }, to: { kind: "perch", pose: p, feed }, scale, bulge: 0.15, lift: 0.1 }), 60, scale, []);
   assert.equal(relocate[0].fold, 1, "starts perched, wings folded");
   assert.ok(relocate.some((fr) => fr.face > -0.99 && fr.face < 0.99), "turns about its body, never flips");
-  assert.equal(relocate.at(-1)!.face, 1);
-  // A visit hovers (never folds, never lands).
-  const visit = legFrames(planLeg({ from: { ...p, perched: true }, to: { kind: "visit", pose: beakAt([400, 300], scale, -1) }, scale, bulge: 0.15, lift: 0.1 }), 60, scale, []);
-  assert.ok(visit.at(-1)!.fold === 0 && visit.at(-1)!.feet === 0 && visit.at(-1)!.face === -1, "a visit ends hovering");
+  assert.ok(relocate.some((fr) => fr.x > feed.x + BIRD.width * scale * 0.5), "swings out to the right of the blossom first");
+  // A visit: from a branch on the left it flies right to the photograph, turns to face the product, hovers (never folds or lands).
+  const visit = legFrames(planLeg({ from: { ...p, perched: true }, to: { kind: "visit", pose: { x: p.x + 600, y: p.y + 100, face: 1 } }, scale, bulge: 0.15, lift: 0.1 }), 60, scale, []);
+  assert.ok(visit.at(-1)!.fold === 0 && visit.at(-1)!.feet === 0 && visit.at(-1)!.face === 1, "a visit ends hovering, facing left (towards the product, the way home)");
+  assert.ok(visit.some((fr) => fr.face === -1), "it flew there facing right");
   // Darting off the page (no clear way across a row of cards): ends exactly beyond the edge, never stopping or turning on screen.
   const out = exitPose(1440, p.y, scale, "right");
   const gone = legFrames(planLeg({ from: { ...p, perched: true }, to: { kind: "exit", pose: out }, scale, bulge: 0, lift: 0.06 }), 60, scale, []);
   assert.ok(gone.at(-1)!.x >= 1440 && Math.abs(gone.at(-1)!.y - out.y) < 2 && gone.at(-1)!.fold === 0, "an exit leg ends beyond the edge, still flying");
-  assert.ok(entryPose(1440, 300, scale, "left").x + BIRD.width * scale <= 0 && entryPose(1440, 300, scale, "left").face === -1, "it can come back in from the left, facing right");
+  assert.ok(entryPose(1440, 300, scale).x >= 1440 && entryPose(1440, 300, scale).face === 1, "it always comes (back) in from the right, facing left");
   // Keeping clear: of two curves, the scored overlap prefers the one that misses a heading.
   const planA = planLeg({ from, to: { kind: "perch", pose: p, feed }, scale, bulge: -0.3, lift: 0.06 });
   const boxes = legBoxes(planA, scale);
@@ -220,6 +258,8 @@ console.log("3c. Site-wide journey: one colour bird flies between flowering bran
   assert.match(css, /\.journey \{[^}]*position: absolute;[^}]*inset: 0;[^}]*overflow: clip;[^}]*pointer-events: none;/, "over the content only, clipped, never a click");
   assert.match(css, /\.jBird \{[^}]*visibility: hidden;/, "hidden until it flies");
   assert.doesNotMatch(css.match(/\.jBird \{[^}]*\}/)![0], /filter/, "no shadow filter in flight");
+  assert.doesNotMatch(css, /\[data-state="perched"\] \.jBird/, "perched: no filter over the animated parts (repainted every frame); each still part carries its own shadow");
+  assert.match(css, /\.journey\[data-state="perched"\] :is\(\.perchUpper, \.perchFeet\) img,\s*\.staticBird \{\s*filter: drop-shadow/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.staticBird \{\s*display: block;/, "reduced motion: the still bird on the main branch");
   assert.match(css, /@media \(scripting: none\) \{\s*\.staticBird \{\s*display: block;/, "no JavaScript: the still bird on the main branch");
   assert.match(branchTsx, /if \(isPrivatePath\(pathname\)\) return null;/, "branches never on private routes (admin, previews, account)");
@@ -227,10 +267,23 @@ console.log("3c. Site-wide journey: one colour bird flies between flowering bran
   for (const path of ["/admin", "/admin/login", "/admin/products", "/admin/preview/policies/terms", "/account", "/account/orders"]) assert.ok(isPrivatePath(path), `${path}: no bird`);
   for (const path of ["/", "/perfumes", "/products/black-velvet", "/our-story", "/contact", "/administrator", "/accounts-faq"]) assert.ok(!isPrivatePath(path), `${path}: public`);
   // Its own pace for as long as the page is open; after a visit it always flies home (never hovers with still wings).
-  assert.match(journey, /const wander = \(\) =>[\s\S]*wander\(\);\s*\}, 5000 \+ Math\.random\(\) \* 4000\);/);
+  assert.match(journey, /const wander = \(\) => \{[\s\S]*wander\(\);\s*\}, 5000 \+ Math\.random\(\) \* 4000\);/);
+  // Performance: no React state (no re-render per flight); coalesced observer work; a hidden tab pauses; idle motion pauses off screen.
+  assert.doesNotMatch(journey, /useState/, "the flight state is a DOM attribute, never a React render");
+  assert.match(journey, /const decideSoon = coalesce\(/);
+  assert.match(journey, /document\.addEventListener\("visibilitychange", onVisibility\);[\s\S]*document\.removeEventListener\("visibilitychange", onVisibility\);/, "a hidden tab pauses the flight (and the listener is removed)");
+  assert.match(journey, /if \(document\.hidden\) return; \/\/ a hidden tab: no wandering/);
+  assert.match(journey, /seen\.observe\(bird\);[\s\S]*seen\.disconnect\(\);/, "an off-screen bird's idle motion pauses (observer cleaned up)");
+  assert.match(css, /\.journey:is\(\[data-paused\], \[data-offscreen\]\) \* \{\s*animation-play-state: paused;/);
+  assert.match(journey, /const WING_RATE = 120;/, "10 samples a wing beat (a 60Hz screen shows 5)");
+  assert.equal((journey.match(/\.animate\(kf\(1,/g) ?? []).length, 2, "only the wing beat is sampled at the full rate");
   // Visits only while a branch is on screen; then home to the nearest VISIBLE branch (never a distant off-screen one).
   assert.match(journey, /const visit = \(spot: HTMLElement\) => \{\s*if \(visibleBranches\(\)\.length === 0\) return false;/);
   assert.match(journey, /const seen = visibleBranches\(\);/);
+  // Product photographs are visited even with a branch on the photograph's own corner (the product page): only a hover
+  // spot right beside the perch, or one not fully on screen, is skipped.
+  assert.doesNotMatch(journey, /parentElement\?\.querySelector\("\[data-hb-branch\]"\)/, "a branch near a photograph never rules out visiting it");
+  assert.match(journey, /return onScreen && \(!pose \|\| Math\.hypot\(p\.x - pose\.x, p\.y - pose\.y\) >= 1\.5 \* w\);/);
   assert.match(journey, /const target = visibleBranches\(\)\[0\];/, "it only flies to branches whose perch the visitor can see");
   // Strict clearance: only curves with no overlap (measured on breadcrumbs' and headings' words, with air around).
   assert.match(journey, /const clear = scored\.filter\(\(x\) => x\.overlap === 0\);/);
@@ -251,8 +304,15 @@ console.log("3c. Site-wide journey: one colour bird flies between flowering bran
   assert.ok(!walk("src").some((f) => /HummingbirdPerch|HummingbirdFlyby|hummingbird-perch\.ts|hummingbird-flybys/.test(f)), "no older controllers left");
 
   // Branches in the content of the pages (shared page header, homepage sections, product sections, Our Story, search).
-  assert.match(read("src/components/layout/PageHeader.tsx"), /\{branch !== "none" \? <BesideHeading side=\{branch\} sprigSide="right" sprigBeside \/> : null\}/);
-  for (const f of ["src/components/collection/HomeCollections.tsx", "src/components/notes/ExploreByNotes.tsx", "src/components/product/FragranceRitual.tsx", "src/components/product/RelatedFragrances.tsx", "src/components/our-story/OurStoryView.tsx", "src/app/search/page.tsx", "src/app/contact/page.tsx"]) {
+  assert.match(read("src/components/layout/PageHeader.tsx"), /\{branch \? <BesideHeading top="crumbs" \/> : null\}/);
+  // Every branch grows on the left: never mirrored, never placed on the right.
+  for (const f of walk("src").filter((f) => f.endsWith(".tsx"))) {
+    for (const tag of read(f).match(/<(BotanicalBranch|BesideHeading)\b[^>]*>/g) ?? []) {
+      assert.doesNotMatch(tag, /\bmirror\b|\bside=|(?:^|\s|")-?right-(?!\[calc\(100%)/, `${f}: ${tag} grows on the left`);
+    }
+  }
+  assert.doesNotMatch(branchTsx + css, /data-hb-mirror/, "no mirrored branches");
+  for (const f of ["src/components/collection/HomeCollections.tsx", "src/components/notes/ExploreByNotes.tsx", "src/components/product/FragranceRitual.tsx", "src/components/product/RelatedFragrances.tsx", "src/components/our-story/OurStoryView.tsx", "src/app/search/page.tsx"]) {
     assert.match(read(f), /<(BotanicalBranch|BesideHeading)\b/, `${f}: a flowering branch`);
   }
   assert.match(read("src/app/products/[slug]/page.tsx"), /data-hb-visit="inside-top-right" data-hb-product=\{data\.slug\}/, "the bird visits the product photograph");
@@ -264,7 +324,8 @@ console.log("3c. Site-wide journey: one colour bird flies between flowering bran
   assert.match(grid, /<BotanicalBranch variant="sprig"/);
   const product = read("src/app/products/[slug]/page.tsx");
   assert.equal((product.match(/<BotanicalBranch variant="sprig"/g) ?? []).length, 2, "product photograph: one sprig per layout (sticky desktop gallery: placed in the grid)");
-  assert.match(read("src/app/not-found.tsx"), /<BesideHeading side="right" \/>/, "the 404 page has a branch too");
+  assert.match(read("src/app/not-found.tsx"), /<BesideHeading \/>/, "the 404 page has a branch too");
+  assert.match(read("src/app/contact/page.tsx"), /<PageHeader eyebrow="We are here to help"/, "Contact: the page header's branch (on the left, clear of the breadcrumb)");
   // Never the Brand Story, gallery code, purchase code; never admin.
   for (const f of ["src/components/story/BrandStory.tsx", "src/components/product/ProductGallery.tsx", "src/components/product/ProductPurchase.tsx"]) assert.doesNotMatch(read(f), /hummingbird|BotanicalBranch|data-hb/i, `${f}: untouched`);
   assert.ok(!walk("src/app/admin").some((f) => /BotanicalBranch|HummingbirdJourney|BesideHeading/.test(read(f))), "admin pages place no branch");
