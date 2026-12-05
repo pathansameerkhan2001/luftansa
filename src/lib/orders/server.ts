@@ -3,8 +3,8 @@ import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDataServices } from "@/lib/db/client";
 import { getProductWithVariants } from "@/lib/db/products-service";
-import { createRazorpayApi } from "@/lib/payments/razorpay-client";
-import { readRazorpayConfig, warnRazorpayConfig } from "@/lib/payments/razorpay-config";
+import { createRazorpayApi, gatewayFailure } from "@/lib/payments/razorpay-client";
+import { logRazorpayConfigOnce, readRazorpayConfig } from "@/lib/payments/razorpay-config";
 import { revalidateStorefront } from "@/lib/storefront/revalidate";
 import { CheckoutError, type CheckoutDeps } from "./checkout";
 import { OrdersService } from "./orders-service";
@@ -15,7 +15,8 @@ export function getCheckoutDeps(): CheckoutDeps | null {
   if (!services) return null;
   const { repo } = services;
   const rz = readRazorpayConfig();
-  if (!rz.ok) warnRazorpayConfig(rz.problem);
+  // Once per server instance: mode, key ID hint and which secrets are set (never their values).
+  logRazorpayConfigOnce(rz);
   return {
     repo,
     // Stock changed: refresh cached product pages (the "[slug]" pattern covers every product page).
@@ -60,6 +61,12 @@ export async function readSameOriginJson(request: NextRequest): Promise<unknown>
 export function errorResponse(e: unknown, context: string): NextResponse {
   if (e instanceof CheckoutError) {
     return json({ error: e.code, message: e.message, ...(e.details ?? {}) }, e.status);
+  }
+  // Razorpay API failures (e.g. rejected credentials): named in the log, 502 for the shopper.
+  const gateway = gatewayFailure(e);
+  if (gateway) {
+    console.error(`${gateway.log} (during ${context})`);
+    return json({ error: gateway.code, message: gateway.message }, gateway.status);
   }
   console.error(`[checkout] ${context} failed:`, e instanceof Error ? `${e.name}: ${e.message}` : "unknown error");
   return json({ error: "server_error", message: "Something went wrong. Please try again in a moment." }, 500);
