@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "node test/run-tests.mjs",
     "catalogue:import": "node scripts/import-catalogue.mjs",
+    "orders:backfill": "node scripts/backfill-orders.mjs",
     "local:db": "node scripts/local/dynamodb-local.mjs",
     "local:idp": "node scripts/local/mock-idp.mjs",
     "local:setup": "node scripts/local/setup.mjs",

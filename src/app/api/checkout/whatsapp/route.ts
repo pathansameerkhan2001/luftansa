@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * POST /api/checkout/whatsapp: saves a WhatsApp enquiry (status
- * WHATSAPP_ENQUIRY, payment NOT_APPLICABLE, never paid automatically) and
+ * WHATSAPP_ENQUIRY, payment PENDING, never paid online; an admin confirms it) and
  * returns the prefilled WhatsApp message for the store number. Rate limited per IP.
  */
 export async function POST(request: NextRequest) {

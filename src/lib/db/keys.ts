@@ -2,15 +2,19 @@
  * Single-table key design for `luftansa-store` (pk/sk, both strings).
  *
  *   PRODUCT#<id>   META | VARIANT#<ml> | STOCK#<iso>#<uid>
- *   ORDER#<id>     META | ITEM#<n> | EVENT#<iso>#<uid>   (+ GSI1: ORDERS / CREATED#<iso>#<id>)
+ *   ORDER#<id>     META                    (+ GSI1: ORDERS / CREATED#<iso>#<id>,
+ *                                            GSI2: ORDER_STATUS#<status> / CREATED#<iso>#<id>)
+ *                  EVENT#<iso>#<uid>       order activity history (one item per change)
+ *                  RETURN#<rid>            return / refund request (+ GSI1: RETURNS / REQUESTED#<iso>#<rid>)
  *   CHECKOUT#<sha256 of the client idempotency key>  META   (one order per checkout attempt)
  *   RZP_ORDER#<razorpay order id>  META   (Razorpay order -> our order)
  *   RZP_EVENT#<webhook event id>   META   (processed webhook events, idempotency)
  *   RATELIMIT#<scope>#<ip hash>    W#<window start>
- *   CUSTOMER#<id>  PROFILE | ORDER#<iso>#<orderId>
+ *   CUSTOMER#<id>  PROFILE (+ GSI1: CUSTOMERS / LAST_ORDER#<iso>#<id>) | ORDER#<iso>#<orderId>
+ *                  (<id> is derived from the mobile number: IN<10 digits>)
  *   CONTENT#<module>  ENTRY#<id>        (CMS entries, Phase 3)
  *   CONTENT#<sec>  PUBLISHED | DRAFT | V#<n>  (reserved, unused)
- *   SETTINGS       STORE | SHIPPING | SOCIAL | CONTACT
+ *   SETTINGS       STORE | SHIPPING | SOCIAL | CONTACT | RETURNS
  *   PROMO#<id>     META
  *   MEDIA#<id>     META   (+ GSI1: MEDIA / UPLOADED#<iso>#<id>)
  *   STATS          COUNTERS
@@ -29,6 +33,9 @@ export const ENTITY = {
   orderItem: "ORDER_ITEM",
   orderEvent: "ORDER_EVENT",
   customer: "CUSTOMER",
+  customerOrder: "CUSTOMER_ORDER",
+  returnRequest: "RETURN_REQUEST",
+  returnSettings: "RETURN_SETTINGS",
   content: "CONTENT",
   settings: "SETTINGS",
   promo: "PROMO",
@@ -83,6 +90,14 @@ export const keys = {
   order: (id: string): ItemKey => ({ pk: `ORDER#${assertId(id)}`, sk: "META" }),
   /** Order listing (Admin → Orders) on the existing GSI1 (no new index). */
   orderGsi1: (createdAtIso: string, id: string) => ({ GSI1PK: "ORDERS" as const, GSI1SK: `CREATED#${createdAtIso}#${assertId(id)}` }),
+  /** Orders by status (Admin status tabs) on the existing GSI2 (no new index). */
+  orderGsi2: (status: string, createdAtIso: string, id: string) => ({
+    GSI2PK: `ORDER_STATUS#${assertId(status, "status")}`,
+    GSI2SK: `CREATED#${createdAtIso}#${assertId(id)}`,
+  }),
+  orderEvent: (orderId: string, at: string, uid: string): ItemKey => ({ pk: `ORDER#${assertId(orderId)}`, sk: `EVENT#${at}#${assertId(uid, "uid")}` }),
+  returnRequest: (orderId: string, returnId: string): ItemKey => ({ pk: `ORDER#${assertId(orderId)}`, sk: `RETURN#${assertId(returnId, "returnId")}` }),
+  returnsGsi1: (requestedAtIso: string, returnId: string) => ({ GSI1PK: "RETURNS" as const, GSI1SK: `REQUESTED#${requestedAtIso}#${assertId(returnId, "returnId")}` }),
   checkoutKey: (keyHash: string): ItemKey => ({ pk: `CHECKOUT#${assertId(keyHash, "checkoutKey")}`, sk: "META" }),
   razorpayOrder: (razorpayOrderId: string): ItemKey => ({ pk: `RZP_ORDER#${assertId(razorpayOrderId, "razorpayOrderId")}`, sk: "META" }),
   webhookEvent: (eventId: string): ItemKey => ({ pk: `RZP_EVENT#${assertId(eventId, "eventId")}`, sk: "META" }),
@@ -91,8 +106,15 @@ export const keys = {
     sk: `W#${Math.floor(windowStart)}`,
   }),
   customer: (id: string): ItemKey => ({ pk: `CUSTOMER#${assertId(id)}`, sk: "PROFILE" }),
+  customerPartition: (id: string): string => `CUSTOMER#${assertId(id)}`,
+  customerOrder: (customerId: string, createdAtIso: string, orderId: string): ItemKey => ({
+    pk: `CUSTOMER#${assertId(customerId)}`,
+    sk: `ORDER#${createdAtIso}#${assertId(orderId)}`,
+  }),
+  /** Customer listing (Admin → Customers) on the existing GSI1, most recent order first. */
+  customerGsi1: (lastOrderAtIso: string, id: string) => ({ GSI1PK: "CUSTOMERS" as const, GSI1SK: `LAST_ORDER#${lastOrderAtIso}#${assertId(id)}` }),
   content: (section: string, state: "PUBLISHED" | "DRAFT"): ItemKey => ({ pk: `CONTENT#${assertId(section, "section")}`, sk: state }),
-  settings: (name: "STORE" | "SHIPPING" | "SOCIAL" | "CONTACT"): ItemKey => ({ pk: "SETTINGS", sk: name }),
+  settings: (name: "STORE" | "SHIPPING" | "SOCIAL" | "CONTACT" | "RETURNS"): ItemKey => ({ pk: "SETTINGS", sk: name }),
   promo: (id: string): ItemKey => ({ pk: `PROMO#${assertId(id)}`, sk: "META" }),
   media: (id: string): ItemKey => ({ pk: `MEDIA#${assertId(id)}`, sk: "META" }),
   /** Media library listing on the existing GSI1 (no new index). */
@@ -114,6 +136,7 @@ export const SK_PREFIX = {
   stock: "STOCK#",
   orderItem: "ITEM#",
   orderEvent: "EVENT#",
+  returnRequest: "RETURN#",
   customerOrder: "ORDER#",
   contentEntry: "ENTRY#",
 } as const;

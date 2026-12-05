@@ -337,8 +337,8 @@ console.log("5. Order creation: server amount, idempotency, no duplicates...");
   assert.ok(!JSON.stringify(r1).includes(KEY_SECRET), "the key secret never reaches the browser");
 
   const order = await deps.orders.get(r1.orderId);
-  assert.equal(order?.orderStatus, "PENDING");
-  assert.equal(order?.paymentStatus, "CREATED");
+  assert.equal(order?.orderStatus, "PENDING_PAYMENT");
+  assert.equal(order?.paymentStatus, "PENDING");
   assert.equal(order?.razorpayOrderId, r1.razorpayOrderId);
   assert.equal(order?.accessHash, sha256Hex(key));
   assert.ok(!JSON.stringify(client.dump(TABLE)).includes(key), "the raw checkout key is never stored");
@@ -381,7 +381,7 @@ console.log("6. Payment verification: signature + captured status required...");
   // Invalid signature: rejected, order stays pending.
   const paid = fake.pay(razorpayOrderId);
   await rejectsWith(verifyCheckoutPayment(deps, { orderId, idempotencyKey: key, ...paid, razorpay_signature: "0".repeat(64) }), 400, "invalid_signature");
-  assert.equal((await deps.orders.get(orderId))?.orderStatus, "PENDING", "not paid on a bad signature");
+  assert.equal((await deps.orders.get(orderId))?.orderStatus, "PENDING_PAYMENT", "not paid on a bad signature");
   // A signature for another Razorpay order (browser-swapped order ID): rejected.
   await rejectsWith(verifyCheckoutPayment(deps, { orderId, idempotencyKey: key, ...paid, razorpay_order_id: "order_TESTOTHER001" }), 400, "order_mismatch");
   // Wrong checkout key: the order is not found for this browser.
@@ -390,15 +390,15 @@ console.log("6. Payment verification: signature + captured status required...");
   // Valid signature, but Razorpay says the payment is not captured yet: not paid.
   const created = fake.pay(razorpayOrderId, { status: "created" });
   assert.equal((await verifyCheckoutPayment(deps, { orderId, idempotencyKey: key, ...created })).status, "pending");
-  assert.equal((await deps.orders.get(orderId))?.orderStatus, "PENDING", "frontend success alone never marks paid");
+  assert.equal((await deps.orders.get(orderId))?.orderStatus, "PENDING_PAYMENT", "frontend success alone never marks paid");
 
   // Valid signature + captured payment: paid, stock reduced once.
   assert.equal(await stockOf("black-velvet", "30ml"), 5);
   const result = await verifyCheckoutPayment(deps, { orderId, idempotencyKey: key, ...paid });
   assert.equal(result.status, "paid");
   const order = await deps.orders.get(orderId);
-  assert.equal(order?.orderStatus, "PAID");
-  assert.equal(order?.paymentStatus, "CAPTURED");
+  assert.equal(order?.orderStatus, "CONFIRMED", "a verified payment confirms the order");
+  assert.equal(order?.paymentStatus, "PAID");
   assert.equal(order?.razorpayPaymentId, paid.razorpay_payment_id);
   assert.equal(order?.paymentMethod, "upi");
   assert.equal(await stockOf("black-velvet", "30ml"), 3, "stock 5 − 2");
@@ -426,7 +426,7 @@ console.log("6. Payment verification: signature + captured status required...");
   const cheap = fake.pay(s3.razorpayOrderId, { amount: 100 });
   await rejectsWith(verifyCheckoutPayment(deps, { orderId: s3.orderId, idempotencyKey: k3, ...cheap }), 409, "payment_mismatch");
   const flagged = await deps.orders.get(s3.orderId);
-  assert.equal(flagged?.orderStatus, "PENDING");
+  assert.equal(flagged?.orderStatus, "PENDING_PAYMENT");
   assert.match(flagged?.paymentMismatch ?? "", /amount 100 does not match 126000/);
 
   // Failed payment.
@@ -445,9 +445,8 @@ console.log("7. Checkout dismissed / failed in the browser...");
   const key = newKey();
   const s = await startOnlineCheckout(deps, { idempotencyKey: key, customer: CUSTOMER, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
   if (s.status !== "pending") throw new Error("unreachable");
-  assert.deepEqual(await recordCheckoutEvent(deps, { orderId: s.orderId, idempotencyKey: key, kind: "dismissed" }), { orderStatus: "PENDING" });
-  const o1 = await deps.orders.get(s.orderId);
-  assert.equal(o1?.events.at(-1)?.type, "checkout_dismissed");
+  assert.deepEqual(await recordCheckoutEvent(deps, { orderId: s.orderId, idempotencyKey: key, kind: "dismissed" }), { orderStatus: "PENDING_PAYMENT" });
+  assert.equal((await deps.orders.history(s.orderId)).at(-1)?.action, "checkout_dismissed");
   const fr = await recordCheckoutEvent(deps, { orderId: s.orderId, idempotencyKey: key, kind: "failed", error: { code: "BAD_REQUEST_ERROR", description: "Payment declined by bank", reason: "payment_failed" } });
   assert.equal(fr.orderStatus, "PAYMENT_FAILED");
   assert.equal((await deps.orders.get(s.orderId))?.lastPaymentError?.description, "Payment declined by bank");
@@ -455,7 +454,7 @@ console.log("7. Checkout dismissed / failed in the browser...");
   const ok = fake.pay(s.razorpayOrderId);
   assert.equal((await verifyCheckoutPayment(deps, { orderId: s.orderId, idempotencyKey: key, ...ok })).status, "paid");
   // A late browser "failed" report never downgrades a paid order.
-  assert.equal((await recordCheckoutEvent(deps, { orderId: s.orderId, idempotencyKey: key, kind: "failed" })).orderStatus, "PAID");
+  assert.equal((await recordCheckoutEvent(deps, { orderId: s.orderId, idempotencyKey: key, kind: "failed" })).orderStatus, "CONFIRMED");
   await rejectsWith(recordCheckoutEvent(deps, { orderId: s.orderId, idempotencyKey: newKey(), kind: "failed" }), 404, "order_not_found");
   console.log("   ✓ dismissal logged without status change; failure recorded; paid never downgraded");
 }
@@ -473,11 +472,11 @@ console.log("8. Webhooks: signature, events, duplicates...");
 
   await rejectsWith(handleRazorpayWebhook(deps, body, "f".repeat(64), "evt_TEST0001"), 400, "invalid_signature");
   await rejectsWith(handleRazorpayWebhook(deps, body.replace("captured", "captured "), sig, "evt_TEST0001"), 400, "invalid_signature");
-  assert.equal((await deps.orders.get(s.orderId))?.orderStatus, "PENDING", "unsigned events change nothing");
+  assert.equal((await deps.orders.get(s.orderId))?.orderStatus, "PENDING_PAYMENT", "unsigned events change nothing");
 
   const r1 = await handleRazorpayWebhook(deps, body, sig, "evt_TEST0001");
   assert.deepEqual(r1, { status: "processed", outcome: "paid" });
-  assert.equal((await deps.orders.get(s.orderId))?.orderStatus, "PAID", "paid without the browser (closed tab)");
+  assert.equal((await deps.orders.get(s.orderId))?.orderStatus, "CONFIRMED", "paid without the browser (closed tab)");
   assert.equal(await stockOf("black-velvet", "30ml"), 4);
 
   // The same delivery again: duplicate, no change.
@@ -491,7 +490,8 @@ console.log("8. Webhooks: signature, events, duplicates...");
   // A late payment.failed never downgrades.
   const failBody = webhookBody("payment.failed", { ...payment, id: "pay_TESTLATEFAIL1", status: "failed", error_description: "late" });
   await handleRazorpayWebhook(deps, failBody, webhookSignature(failBody, WEBHOOK_SECRET), "evt_TEST0003");
-  assert.equal((await deps.orders.get(s.orderId))?.orderStatus, "PAID");
+  assert.equal((await deps.orders.get(s.orderId))?.orderStatus, "CONFIRMED");
+  assert.equal((await deps.orders.get(s.orderId))?.paymentStatus, "PAID");
   // A late authorization for an already paid order is NOT captured (no double charge).
   const authBody = webhookBody("payment.authorized", { ...payment, id: "pay_TESTLATEAUTH1", status: "authorized" });
   fake.payments.set("pay_TESTLATEAUTH1", { ...payment, id: "pay_TESTLATEAUTH1", status: "authorized" });
@@ -538,7 +538,7 @@ console.log("9. Order on WhatsApp: saved separately, never paid...");
   const order = await deps.orders.get(r.orderId);
   assert.equal(order?.channel, "whatsapp");
   assert.equal(order?.orderStatus, "WHATSAPP_ENQUIRY");
-  assert.equal(order?.paymentStatus, "NOT_APPLICABLE");
+  assert.equal(order?.paymentStatus, "PENDING", "WhatsApp orders are not paid online");
   assert.equal(order?.razorpayOrderId, undefined);
   for (const text of [`Order reference: ${r.orderId}`, "Black Velvet – 30 ml × 2 = ₹800", "Black Velvet – 50 ml × 1 = ₹630", "Delivery: Free", "Total: ₹1,430", "Asha Rao", "Mobile: 9876543210", "12 MG Road, Flat 3B", "Kadapa, Andhra Pradesh – 516001", "Not paid online"]) {
     assert.ok(r.message.includes(text), `message contains "${text}"`);

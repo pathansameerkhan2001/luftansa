@@ -154,37 +154,48 @@ export class InMemoryDynamoClient {
       const allItems = Array.from(tTable.values());
       const values = command.input.ExpressionAttributeValues || {};
       const indexName = command.input.IndexName;
-
-      if (indexName === "GSI2") {
-        const pkVal = values[":pk"];
-        const matched = allItems.filter((i) => i.GSI2PK === pkVal);
-        return { Items: matched };
-      }
-
-      if (indexName === "GSI1") {
-        const pkVal = values[":pk"];
-        const prefix = values[":prefix"] as string | undefined;
-        const matched = allItems.filter((i) => {
-          if (i.GSI1PK !== pkVal) return false;
-          if (prefix && typeof i.GSI1SK === "string" && !i.GSI1SK.startsWith(prefix)) return false;
-          return true;
-        });
-        return { Items: matched };
-      }
-
-      // Base partition query
+      // Same key attributes as the table and its two indexes. Index queries come back in sort-key order, as
+      // DynamoDB returns them; base-table queries keep insertion order (older tests rely on it), reversed for newest-first.
+      const [pkName, skName] = indexName === "GSI1" ? ["GSI1PK", "GSI1SK"] : indexName === "GSI2" ? ["GSI2PK", "GSI2SK"] : ["pk", "sk"];
       const pkVal = values[":pk"];
       const prefix = values[":prefix"] as string | undefined;
+      const lo = values[":lo"] as string | undefined;
+      const hi = values[":hi"] as string | undefined;
       const matched = allItems.filter((i) => {
-        if (i.pk !== pkVal) return false;
-        if (prefix && typeof i.sk === "string" && !i.sk.startsWith(prefix)) return false;
+        if (i[pkName] !== pkVal) return false;
+        const sk = i[skName];
+        if (prefix && (typeof sk !== "string" || !sk.startsWith(prefix))) return false;
+        if (lo !== undefined && hi !== undefined && (typeof sk !== "string" || sk < lo || sk > hi)) return false;
         return true;
       });
-
-      return { Items: matched };
+      const key = (i: Record<string, unknown>) => String(i[skName] ?? "");
+      const input = command.input as { ScanIndexForward?: boolean; Limit?: number; Select?: string; ExclusiveStartKey?: Record<string, unknown> };
+      if (indexName) matched.sort((x, y) => (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0));
+      if (input.ScanIndexForward === false) matched.reverse();
+      if (input.Select === "COUNT") return { Count: matched.length };
+      if (!indexName) return { Items: matched.map((i) => JSON.parse(JSON.stringify(i))) };
+      // Index queries page like DynamoDB: Limit, then LastEvaluatedKey / ExclusiveStartKey.
+      let start = 0;
+      if (input.ExclusiveStartKey) {
+        const at = matched.findIndex((i) => i.pk === input.ExclusiveStartKey!.pk && i.sk === input.ExclusiveStartKey!.sk);
+        start = at + 1;
+      }
+      const page = input.Limit ? matched.slice(start, start + input.Limit) : matched.slice(start);
+      const more = input.Limit !== undefined && start + input.Limit < matched.length;
+      const last = page[page.length - 1];
+      return {
+        Items: page.map((i) => JSON.parse(JSON.stringify(i))),
+        ...(more && last ? { LastEvaluatedKey: { pk: last.pk, sk: last.sk, [pkName]: last[pkName], [skName]: last[skName] } } : {}),
+      };
     }
 
     return {};
+  }
+
+  /** Test helper: stores an item exactly as given (e.g. data written by an earlier release). */
+  seed(tableName: string, item: Record<string, unknown>): void {
+    if (!this.tables.has(tableName)) this.tables.set(tableName, new Map());
+    this.tables.get(tableName)!.set(`${item.pk}##${item.sk}`, JSON.parse(JSON.stringify(item)));
   }
 
   /** Test helper: snapshot of every stored item. */

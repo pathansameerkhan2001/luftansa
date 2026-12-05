@@ -193,20 +193,15 @@ export class Repository {
     options: {
       sortKeyName?: "GSI1SK" | "GSI2SK";
       sortKeyPrefix?: string;
+      /** Inclusive sort-key range (takes precedence over sortKeyPrefix). */
+      sortKeyBetween?: readonly [string, string];
       limit?: number;
       cursor?: string;
       scanIndexForward?: boolean;
     } = {},
   ): Promise<{ items: z.infer<S>[]; cursor?: string }> {
     const limit = Math.min(Math.max(options.limit ?? 50, 1), 100);
-    const keyCond =
-      options.sortKeyName && options.sortKeyPrefix
-        ? `${partitionKeyName} = :pk AND begins_with(${options.sortKeyName}, :prefix)`
-        : `${partitionKeyName} = :pk`;
-    const exprValues: Record<string, unknown> = { ":pk": partitionKeyValue };
-    if (options.sortKeyName && options.sortKeyPrefix) {
-      exprValues[":prefix"] = options.sortKeyPrefix;
-    }
+    const { keyCond, exprValues } = indexKeyCondition(partitionKeyName, partitionKeyValue, options);
 
     const res = await this.client.send(
       new QueryCommand({
@@ -226,6 +221,36 @@ export class Repository {
       return parsed.data;
     });
     return { items, cursor: encodeCursor(res.LastEvaluatedKey) };
+  }
+
+  /**
+   * Number of items in a GSI partition (optionally within a sort-key range or
+   * prefix), via Select: COUNT queries: no items are read into memory.
+   */
+  async countIndex(
+    indexName: "GSI1" | "GSI2",
+    partitionKeyName: "GSI1PK" | "GSI2PK",
+    partitionKeyValue: string,
+    options: { sortKeyName?: "GSI1SK" | "GSI2SK"; sortKeyPrefix?: string; sortKeyBetween?: readonly [string, string] } = {},
+  ): Promise<number> {
+    const { keyCond, exprValues } = indexKeyCondition(partitionKeyName, partitionKeyValue, options);
+    let total = 0;
+    let start: Record<string, unknown> | undefined;
+    do {
+      const res = await this.client.send(
+        new QueryCommand({
+          TableName: this.tableName,
+          IndexName: indexName,
+          KeyConditionExpression: keyCond,
+          ExpressionAttributeValues: exprValues,
+          Select: "COUNT",
+          ExclusiveStartKey: start,
+        }),
+      );
+      total += res.Count ?? 0;
+      start = res.LastEvaluatedKey;
+    } while (start);
+    return total;
   }
 
   /**
@@ -302,4 +327,22 @@ export class Repository {
       throw e;
     }
   }
+}
+
+function indexKeyCondition(
+  partitionKeyName: string,
+  partitionKeyValue: string,
+  options: { sortKeyName?: string; sortKeyPrefix?: string; sortKeyBetween?: readonly [string, string] },
+): { keyCond: string; exprValues: Record<string, unknown> } {
+  const exprValues: Record<string, unknown> = { ":pk": partitionKeyValue };
+  if (options.sortKeyName && options.sortKeyBetween) {
+    exprValues[":lo"] = options.sortKeyBetween[0];
+    exprValues[":hi"] = options.sortKeyBetween[1];
+    return { keyCond: `${partitionKeyName} = :pk AND ${options.sortKeyName} BETWEEN :lo AND :hi`, exprValues };
+  }
+  if (options.sortKeyName && options.sortKeyPrefix) {
+    exprValues[":prefix"] = options.sortKeyPrefix;
+    return { keyCond: `${partitionKeyName} = :pk AND begins_with(${options.sortKeyName}, :prefix)`, exprValues };
+  }
+  return { keyCond: `${partitionKeyName} = :pk`, exprValues };
 }
