@@ -25,8 +25,8 @@ import { OrdersService, sha256Hex } from "../src/lib/orders/orders-service";
 import { priceCart } from "../src/lib/orders/pricing";
 import { takeRateLimit } from "../src/lib/orders/rate-limit";
 import { customerSchema, DELIVERY_FEE_PAISE } from "../src/lib/orders/schemas";
-import type { RazorpayApi, RazorpayPayment } from "../src/lib/payments/razorpay-client";
-import { readRazorpayConfig } from "../src/lib/payments/razorpay-config";
+import { createRazorpayApi, gatewayFailure, RazorpayApiError, type RazorpayApi, type RazorpayPayment } from "../src/lib/payments/razorpay-client";
+import { describeRazorpayConfig, readRazorpayConfig } from "../src/lib/payments/razorpay-config";
 import { paymentSignature, verifyPaymentSignature, verifyWebhookSignature, webhookSignature } from "../src/lib/payments/razorpay-signature";
 import { InMemoryDynamoClient } from "./helpers/in-memory-dynamo";
 
@@ -166,17 +166,91 @@ console.log("1. Signatures (checkout + webhook, constant-time)...");
   console.log("   ✓ valid accepted; tampered order/secret/body/length rejected");
 }
 
-console.log("2. Razorpay configuration (env only, Test Mode only)...");
+console.log("2. Razorpay configuration: Test anywhere, Live in Production only, secret-free diagnostics...");
 {
-  assert.equal(readRazorpayConfig({}).ok, false, "missing keys: disabled");
-  const ok = readRazorpayConfig({ RAZORPAY_KEY_ID: KEY_ID, RAZORPAY_KEY_SECRET: KEY_SECRET, RAZORPAY_WEBHOOK_SECRET: WEBHOOK_SECRET, NEXT_PUBLIC_RAZORPAY_KEY_ID: KEY_ID });
-  assert.ok(ok.ok && ok.config.mode === "test" && ok.config.webhookSecret === WEBHOOK_SECRET);
-  const live = readRazorpayConfig({ RAZORPAY_KEY_ID: "rzp_live_ABCDEFGH1234", RAZORPAY_KEY_SECRET: KEY_SECRET });
-  assert.ok(!live.ok && /Test Mode only/.test(live.problem), "live keys refused");
-  const mismatch = readRazorpayConfig({ RAZORPAY_KEY_ID: KEY_ID, RAZORPAY_KEY_SECRET: KEY_SECRET, NEXT_PUBLIC_RAZORPAY_KEY_ID: "rzp_test_OTHERKEY0001" });
-  assert.ok(!mismatch.ok, "public key ID must match");
-  assert.ok(!readRazorpayConfig({ RAZORPAY_KEY_ID: "nonsense", RAZORPAY_KEY_SECRET: KEY_SECRET }).ok);
-  console.log("   ✓ missing / live / mismatched / malformed keys disable online payment");
+  const PROD = { VERCEL: "1", NODE_ENV: "production", VERCEL_ENV: "production" };
+  const PREVIEW = { VERCEL: "1", NODE_ENV: "production", VERCEL_ENV: "preview" };
+  const LIVE_ID = "rzp_live_LIVEKEY0000001";
+  const LIVE_SECRET = "live_key_secret_for_unit_tests_only";
+  const keys = (id: string, secret: string, extra: Record<string, string> = {}) => ({ RAZORPAY_KEY_ID: id, RAZORPAY_KEY_SECRET: secret, ...extra });
+
+  const missing = readRazorpayConfig({});
+  assert.ok(!missing.ok && missing.problems.includes("RAZORPAY_KEY_ID is not set") && missing.problems.includes("RAZORPAY_KEY_SECRET is not set"), "every problem reported at once");
+
+  // Test keys: everywhere.
+  for (const [where, env] of [["local", {}], ["preview", PREVIEW], ["production", PROD]] as const) {
+    const r = readRazorpayConfig({ ...env, ...keys(KEY_ID, KEY_SECRET, { RAZORPAY_WEBHOOK_SECRET: WEBHOOK_SECRET, NEXT_PUBLIC_RAZORPAY_KEY_ID: KEY_ID }) });
+    assert.ok(r.ok && r.config.mode === "test" && r.config.webhookSecret === WEBHOOK_SECRET, `test keys accepted (${where})`);
+    assert.equal(r.diagnostics.deployment, where);
+  }
+
+  // Live keys: Production only.
+  const live = readRazorpayConfig({ ...PROD, ...keys(LIVE_ID, LIVE_SECRET, { RAZORPAY_WEBHOOK_SECRET: WEBHOOK_SECRET, NEXT_PUBLIC_RAZORPAY_KEY_ID: LIVE_ID }) });
+  assert.ok(live.ok && live.config.mode === "live" && live.config.keyId === LIVE_ID, "live keys accepted in Production");
+  for (const [where, env] of [["preview", PREVIEW], ["local", {}]] as const) {
+    const r = readRazorpayConfig({ ...env, ...keys(LIVE_ID, LIVE_SECRET) });
+    assert.ok(!r.ok && r.problem.includes(`only allowed in the Production deployment (this is ${where})`), `live keys refused (${where})`);
+  }
+  // The old opt-in neither enables Live outside Production nor is required in Production.
+  assert.ok(!readRazorpayConfig({ ...PREVIEW, ...keys(LIVE_ID, LIVE_SECRET), RAZORPAY_ALLOW_LIVE_MODE: "true" }).ok, "old switch cannot enable Live in Preview");
+  const withOld = readRazorpayConfig({ ...PROD, ...keys(LIVE_ID, LIVE_SECRET), RAZORPAY_ALLOW_LIVE_MODE: "true" });
+  assert.ok(withOld.ok && withOld.diagnostics.notes.some((n) => n.includes("no longer used")));
+
+  // Mixed / mismatched / malformed configuration.
+  const mixed = readRazorpayConfig({ ...PROD, ...keys(KEY_ID, KEY_SECRET, { NEXT_PUBLIC_RAZORPAY_KEY_ID: LIVE_ID }) });
+  assert.ok(!mixed.ok && /Test and Live keys mixed/.test(mixed.problem), "test server key + live public key refused");
+  const mixed2 = readRazorpayConfig({ ...PROD, ...keys(LIVE_ID, LIVE_SECRET, { NEXT_PUBLIC_RAZORPAY_KEY_ID: KEY_ID }) });
+  assert.ok(!mixed2.ok && /Test and Live keys mixed/.test(mixed2.problem), "live server key + test public key refused");
+  const other = readRazorpayConfig(keys(KEY_ID, KEY_SECRET, { NEXT_PUBLIC_RAZORPAY_KEY_ID: "rzp_test_OTHERKEY0001" }));
+  assert.ok(!other.ok && other.diagnostics.publicKeyId === "mismatch", "public key ID must match");
+  assert.ok(!readRazorpayConfig(keys("nonsense", KEY_SECRET)).ok, "malformed key ID");
+  assert.ok(!readRazorpayConfig(keys(KEY_ID, "abc def")).ok, "secret with a space");
+  assert.ok(!readRazorpayConfig(keys(KEY_ID, "abc\ndef")).ok, "secret with a line break");
+  assert.ok(!readRazorpayConfig(keys(KEY_ID, KEY_ID)).ok, "key ID pasted as the secret");
+  assert.equal(readRazorpayConfig(keys(KEY_ID, `  ${KEY_SECRET}\n`)).ok, true, "surrounding whitespace trimmed");
+
+  // Missing webhook secret: payments still work, noted in diagnostics.
+  const noHook = readRazorpayConfig({ ...PROD, ...keys(LIVE_ID, LIVE_SECRET) });
+  assert.ok(noHook.ok && noHook.diagnostics.webhookSecret === "missing" && noHook.diagnostics.notes.some((n) => n.includes("RAZORPAY_WEBHOOK_SECRET is not set")));
+
+  // Diagnostics never contain a secret.
+  const lines = [live, noHook, mixed, other, readRazorpayConfig({ ...PREVIEW, ...keys(LIVE_ID, LIVE_SECRET, { RAZORPAY_WEBHOOK_SECRET: WEBHOOK_SECRET }) })].map(describeRazorpayConfig);
+  for (const line of lines) {
+    for (const secret of [LIVE_SECRET, KEY_SECRET, WEBHOOK_SECRET]) assert.ok(!line.includes(secret), `no secret in: ${line}`);
+  }
+  assert.match(lines[0], /^\[payments\] Razorpay LIVE mode enabled \(deployment: production, key ID: live …0001, key secret: set, webhook secret: set, public key ID: matches\)/);
+  assert.match(lines[4], /^\[payments\] Online payment disabled: Live Razorpay keys are only allowed in the Production deployment/);
+  console.log("   ✓ Test keys everywhere; Live only in Production; mixed/mismatched/malformed refused; diagnostics name problems without secrets");
+}
+
+console.log("2b. Razorpay API errors: 502 with a named cause, never a secret...");
+{
+  const LIVE_ID = "rzp_live_LIVEKEY0000001";
+  const LIVE_SECRET = "live_key_secret_for_unit_tests_only";
+  const unauthorized = async () =>
+    new Response(JSON.stringify({ error: { code: "BAD_REQUEST_ERROR", description: "Authentication failed" } }), { status: 401, headers: { "Content-Type": "application/json" } });
+  const api = createRazorpayApi({ keyId: LIVE_ID, keySecret: LIVE_SECRET }, unauthorized);
+  let caught: unknown;
+  try {
+    await api.createOrder({ amount: 44900, currency: "INR", receipt: "LF20261205-TEST000001" });
+  } catch (e) {
+    caught = e;
+  }
+  assert.ok(caught instanceof RazorpayApiError && caught.status === 401 && caught.mode === "live");
+  const failure = gatewayFailure(caught);
+  assert.ok(failure && failure.status === 502 && failure.code === "payment_gateway_error");
+  assert.match(failure.log, /rejected the API credentials \(401, live mode\)/);
+  assert.match(failure.message, /You have not been charged/);
+  for (const text of [failure.log, failure.message, String((caught as Error).message)]) assert.ok(!text.includes(LIVE_SECRET), "no secret in errors or logs");
+
+  const offline = createRazorpayApi({ keyId: KEY_ID, keySecret: KEY_SECRET }, async () => {
+    throw new TypeError("fetch failed");
+  });
+  const net = await offline.fetchPayment("pay_TEST00000001").catch((e: unknown) => e);
+  assert.match(gatewayFailure(net)!.log, /Razorpay API unreachable \(test mode\)/);
+  assert.equal(gatewayFailure(new Error("other")), null, "other errors are not gateway failures");
+  assert.equal(gatewayFailure(new CheckoutError(400, "x", "y")), null);
+  console.log("   ✓ rejected credentials and network failures named in logs (mode, no secrets); shopper sees a 502 'not charged' message");
 }
 
 console.log("3. Customer validation...");

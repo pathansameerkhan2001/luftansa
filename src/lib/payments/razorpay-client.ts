@@ -37,18 +37,52 @@ export interface RazorpayApi {
 
 export class RazorpayApiError extends Error {
   constructor(
+    /** HTTP status from Razorpay; 0 = network error or timeout. */
     public readonly status: number,
     public readonly code: string,
     description: string,
+    /** Mode of the key used (from the public key ID prefix). */
+    public readonly mode: "test" | "live" = "test",
   ) {
     super(`Razorpay API error ${status} ${code}: ${description}`);
+    this.name = "RazorpayApiError";
   }
+}
+
+export interface GatewayFailure {
+  status: 502;
+  code: "payment_gateway_error";
+  message: string;
+  /** Server log line: names the problem, never a secret or customer data. */
+  log: string;
+}
+
+const GATEWAY_MESSAGE = "We could not reach our payment provider. You have not been charged. Please try again in a moment, or order on WhatsApp.";
+
+/**
+ * Maps a Razorpay API failure to a 502 response and a diagnostic log line.
+ * Returns null for any other error. Nothing is charged in these cases: they
+ * happen before the payment window opens, or while confirming a payment that
+ * the webhook confirms independently.
+ */
+export function gatewayFailure(e: unknown): GatewayFailure | null {
+  // Name check as well as instanceof: test runners can load this module twice.
+  if (!(e instanceof RazorpayApiError) && (e as { name?: string } | null)?.name !== "RazorpayApiError") return null;
+  const err = e as RazorpayApiError;
+  const log =
+    err.status === 401
+      ? `[payments] Razorpay rejected the API credentials (401, ${err.mode} mode): RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must come from the same ${err.mode} key (regenerating a key changes both).`
+      : err.status === 0
+        ? `[payments] Razorpay API unreachable (${err.mode} mode): ${err.message}`
+        : `[payments] Razorpay API request failed (${err.mode} mode): ${err.message}`;
+  return { status: 502, code: "payment_gateway_error", message: GATEWAY_MESSAGE, log };
 }
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
 export function createRazorpayApi(config: Pick<RazorpayConfig, "keyId" | "keySecret">, fetchImpl: FetchLike = fetch): RazorpayApi {
   const auth = `Basic ${Buffer.from(`${config.keyId}:${config.keySecret}`).toString("base64")}`;
+  const mode = config.keyId.startsWith("rzp_live_") ? "live" : "test";
 
   async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
     let res: Response;
@@ -61,12 +95,12 @@ export function createRazorpayApi(config: Pick<RazorpayConfig, "keyId" | "keySec
         signal: AbortSignal.timeout(15_000),
       });
     } catch (e) {
-      throw new RazorpayApiError(0, "network_error", (e as Error).name === "TimeoutError" ? "timed out" : "request failed");
+      throw new RazorpayApiError(0, "network_error", (e as Error).name === "TimeoutError" ? "timed out" : "request failed", mode);
     }
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
       const err = (data.error ?? {}) as { code?: string; description?: string };
-      throw new RazorpayApiError(res.status, String(err.code ?? "error"), String(err.description ?? res.statusText).slice(0, 200));
+      throw new RazorpayApiError(res.status, String(err.code ?? "error"), String(err.description ?? res.statusText).slice(0, 200), mode);
     }
     return data as T;
   }
