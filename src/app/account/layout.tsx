@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "My Account | Luftansa Fragrance Craft Hub",
+  title: "My Account | Luftansa Fragrances",
   robots: { index: false, follow: false },
 };
 

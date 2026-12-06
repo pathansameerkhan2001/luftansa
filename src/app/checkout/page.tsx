@@ -13,7 +13,7 @@ export default function CheckoutPage() {
   return (
     <PageFrame width="max-w-6xl">
       <Breadcrumbs crumbs={[{ label: "Shopping Bag", href: "/cart" }, { label: "Checkout" }]} />
-      <PageHeader branch={false} eyebrow="Secure checkout" title="Checkout" intro="Free delivery on all orders. Pay securely online, or send your order to our team on WhatsApp." />
+      <PageHeader eyebrow="Secure checkout" title="Checkout" intro="Free delivery on all orders. Pay securely online, or send your order to our team on WhatsApp." />
       <CheckoutView />
     </PageFrame>
   );

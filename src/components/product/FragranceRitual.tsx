@@ -1,6 +1,4 @@
 import { Droplets, HeartPulse, Hourglass, SunDim, type LucideIcon } from "lucide-react";
-import { BesideHeading } from "@/components/motion/BotanicalBranch";
-import { Reveal } from "@/components/motion/Reveal";
 import { SocialAssistInline, type SocialAssistLinks } from "./SocialAssist";
 
 /**
@@ -46,9 +44,7 @@ export function FragranceRitual({ links }: { links: SocialAssistLinks }) {
         className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(70%_100%_at_50%_0%,rgba(198,167,106,0.16),rgba(198,167,106,0)_72%)]"
       />
       <div className="relative mx-auto max-w-[1200px] px-4 pt-20 pb-16 sm:px-8 sm:py-24">
-        <Reveal className="relative mx-auto max-w-2xl text-center">
-          {/* Phones: the sprig inside the section's top padding (the section clips at its edge), above the eyebrow. */}
-          <BesideHeading top="high" sprigClass="-top-16 -left-3 sm:-top-[76px] sm:-left-2" />
+        <div className="relative mx-auto max-w-2xl text-center">
           <p className="flex items-center justify-center gap-4 text-[11px] font-medium tracking-[0.32em] text-brand-black uppercase sm:text-[12px]">
             <span aria-hidden="true" className="h-px w-10 bg-brand-gold/70 sm:w-16" />
             Wear It Well
@@ -60,7 +56,7 @@ export function FragranceRitual({ links }: { links: SocialAssistLinks }) {
           <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-pretty text-brand-text/75 sm:text-[16px]">
             A few small rituals help a fragrance open, settle and stay close to you.
           </p>
-        </Reveal>
+        </div>
 
         <ol className="mt-12 grid grid-cols-1 gap-x-8 gap-y-10 sm:mt-16 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-brand-gold/25" data-ritual-steps>
           {RITUAL.map(({ Icon, title, body }, i) => (

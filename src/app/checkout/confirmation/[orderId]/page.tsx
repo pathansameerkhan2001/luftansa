@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Clock, MessageCircle, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, FileText, MessageCircle, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { ConfirmationRefresher } from "@/components/checkout/ConfirmationRefresher";
 import { Breadcrumbs, PageFrame } from "@/components/layout/PageHeader";
 import { formatInr } from "@/data/products";
 import { CONTACT, STORE_NAME, whatsappHref } from "@/data/store";
 import { whatsAppMessageFor } from "@/lib/orders/checkout";
+import { buildPaymentReceipt } from "@/lib/orders/receipt";
 import { idempotencyKeySchema, isPaidLike, orderIdSchema, type OrderItem } from "@/lib/orders/schemas";
 import { getOrdersService } from "@/lib/orders/server";
 
@@ -30,7 +31,7 @@ function Hero({ icon, tone, title, children }: { icon: ReactNode; tone: string; 
   );
 }
 
-function Status({ order }: { order: OrderItem }) {
+function Status({ order, receiptHref }: { order: OrderItem; receiptHref?: string }) {
   const ref = <strong className="font-semibold text-brand-black">{order.id}</strong>;
   if (order.channel === "whatsapp") {
     return (
@@ -59,6 +60,16 @@ function Status({ order }: { order: OrderItem }) {
           We have received your payment for order {ref}. Please keep this reference for your records. Our team will contact you on
           +91 {order.customer.phone} with delivery updates.
         </p>
+        {receiptHref ? (
+          <Link
+            href={receiptHref}
+            className={`mt-5 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-black px-6 text-[15px] font-semibold text-white hover:bg-brand-text ${FOCUS}`}
+            data-receipt-link
+          >
+            <FileText aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+            View &amp; print receipt
+          </Link>
+        ) : null}
       </Hero>
     );
   }
@@ -117,13 +128,15 @@ export default async function ConfirmationPage({ params, searchParams }: { param
   const paid = isPaidLike(order.paymentStatus);
   const pending = order.channel === "online" && order.orderStatus === "PENDING_PAYMENT";
   const c = order.customer;
+  // Receipt only for a server-verified Razorpay payment (never for WhatsApp, pending, failed or cancelled orders).
+  const receiptHref = buildPaymentReceipt(order).ok ? `/checkout/confirmation/${order.id}/receipt?k=${encodeURIComponent(k!)}` : undefined;
 
   return (
     <PageFrame width="max-w-3xl">
       <Breadcrumbs crumbs={[{ label: "Order status" }]} />
       <ConfirmationRefresher pending={pending} paid={paid} checkoutKey={k!} />
       <div className="mt-10" aria-live="polite">
-        <Status order={order} />
+        <Status order={order} receiptHref={receiptHref} />
       </div>
 
       <section aria-labelledby="order-details" className="mt-10 rounded-[24px] border border-brand-gold/35 bg-white/85 p-5 sm:p-7">

@@ -12,32 +12,23 @@ interface LoopCarouselProps {
   slideClassName: string;
   /** What the arrows move, for their labels: "Previous collections". */
   controlNoun?: string;
-  /** Automatic movement speed in CSS px per second (slow and steady by default). */
-  speed?: number;
 }
 
 /** Movement (px) before a press counts as a drag rather than a click. */
 const DRAG_THRESHOLD = 6;
-/** After a touch, drag or arrow press, automatic movement resumes after this pause. */
-const RESUME_AFTER_MS = 2500;
 const ARROW_MS = 650;
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /**
- * Continuously moving, seamless carousel (no animation library).
+ * Seamless looping carousel (no animation library). It never moves by itself:
+ * only the arrows and mouse/touch drag move it.
  *
  * The slides are rendered twice; the second copy is hidden from assistive
  * technology and the keyboard (inert) and only completes the loop, so the
- * track wraps from the end back to the start without a visible stop. Movement
- * is a GPU transform driven by requestAnimationFrame (no scroll-position
- * rounding, so slow speeds stay smooth).
- *
- * Automatic movement pauses while the pointer is over the carousel, while
- * anything inside has keyboard focus, during and shortly after a touch, drag
- * or arrow press, and while the carousel is off screen or the tab is hidden.
- * With reduced motion it never moves by itself, and arrows jump instead of
- * gliding. (No Pause button, by request.)
+ * track wraps from the end back to the start without a visible stop. An arrow
+ * press glides one card (a short requestAnimationFrame tween that runs only
+ * while it is moving); with reduced motion, arrows jump instead of gliding.
  *
  * Images: slides outside the first view should use loading="lazy" (they do not
  * compete with the page's own loading). Cards outside the clipped window would
@@ -50,21 +41,19 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
  * scrolling is left to the browser) and settle on the nearest card; the click
  * that ends a drag never opens a link.
  */
-export function LoopCarousel({ label, children, slideClassName, controlNoun = "items", speed = 30 }: LoopCarouselProps) {
+export function LoopCarousel({ label, children, slideClassName, controlNoun = "items" }: LoopCarouselProps) {
   const regionRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLUListElement>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [arrowTop, setArrowTop] = useState<number | null>(null);
+  /** Starts the glide loop (set by the layout effect; a no-op before mount). */
+  const startGlide = useRef<() => void>(() => {});
 
   // Mutable animation state (no re-render per frame).
   const s = useRef({
     offset: 0,
     setWidth: 0,
     step: 0,
-    hover: false,
-    focus: false,
-    visible: true,
-    holdUntil: 0,
     tween: null as null | { from: number; to: number; start: number; ms: number },
     drag: null as null | { x: number; y: number; from: number; id: number; moved: boolean; type: string },
     reduced: false,
@@ -117,8 +106,6 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(region);
-    const io = new IntersectionObserver(([e]) => (s.current.visible = e.isIntersecting), { rootMargin: "100px" });
-    io.observe(region);
     // Request every slide image (not each one only as it glides into the clipped window):
     // after the page has loaded, when idle, or as soon as the carousel approaches.
     let warmed = false;
@@ -135,41 +122,37 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     if (document.readyState === "complete") idle();
     else window.addEventListener("load", idle, { once: true });
 
+    // Glide loop: runs only while an arrow glide is in progress, then stops.
     let frame = 0;
-    let last = performance.now();
     const tick = (now: number) => {
+      frame = 0;
       const st = s.current;
-      const dt = Math.min(64, now - last); // never jump after a hidden tab or a long frame
-      last = now;
-      if (st.tween) {
-        const t = Math.min(1, (now - st.tween.start) / st.tween.ms);
-        st.offset = st.tween.from + (st.tween.to - st.tween.from) * easeInOut(t);
-        if (t >= 1) {
-          st.offset = wrap(st.tween.to);
-          st.tween = null;
-        }
-        paint();
-      } else if (!st.reduced && !st.hover && !st.focus && !st.drag && st.visible && now >= st.holdUntil && st.setWidth > 0) {
-        st.offset = wrap(st.offset + (speed * dt) / 1000);
-        paint();
+      if (!st.tween) return;
+      const t = Math.min(1, (now - st.tween.start) / st.tween.ms);
+      st.offset = st.tween.from + (st.tween.to - st.tween.from) * easeInOut(t);
+      if (t >= 1) {
+        st.offset = wrap(st.tween.to);
+        st.tween = null;
       }
-      frame = requestAnimationFrame(tick);
+      paint();
+      if (st.tween) frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
+    startGlide.current = () => {
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
     return () => {
+      startGlide.current = () => {};
       cancelAnimationFrame(frame);
       ro.disconnect();
-      io.disconnect();
       approach.disconnect();
       window.removeEventListener("load", idle);
     };
-  }, [measure, paint, speed]);
+  }, [measure, paint]);
 
-  /** Glides (or jumps, with reduced motion) to an offset, then holds before moving again. */
+  /** Glides (or jumps, with reduced motion) to an offset. */
   const glideTo = useCallback(
     (to: number) => {
       const st = s.current;
-      st.holdUntil = performance.now() + RESUME_AFTER_MS;
       if (st.reduced) {
         st.tween = null;
         st.offset = wrap(to);
@@ -177,6 +160,7 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
         return;
       }
       st.tween = { from: st.offset, to, start: performance.now(), ms: ARROW_MS };
+      startGlide.current();
     },
     [paint],
   );
@@ -189,19 +173,13 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     glideTo((Math.round(at / st.step) + dir) * st.step);
   };
 
-  // Pointer: hover pause (mouse), drag (mouse and touch).
+  // Pointer: drag (mouse and touch).
   useEffect(() => {
     const region = regionRef.current;
     const track = trackRef.current;
     if (!region || !track) return;
     const st = s.current;
 
-    const onEnter = (e: PointerEvent) => {
-      if (e.pointerType === "mouse") st.hover = true;
-    };
-    const onLeave = (e: PointerEvent) => {
-      if (e.pointerType === "mouse") st.hover = false;
-    };
     const onDown = (e: PointerEvent) => {
       if ((e.pointerType === "mouse" && e.button !== 0) || !st.setWidth) return;
       st.tween = null;
@@ -230,7 +208,6 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
       if (!d || e.pointerId !== d.id) return;
       // Also reached through lostpointercapture / window blur, so a lost release never leaves it "dragging".
       st.drag = null;
-      st.holdUntil = performance.now() + (d.type === "mouse" ? 0 : RESUME_AFTER_MS);
       if (!d.moved) return;
       delete track.dataset.dragging;
       if (st.step) glideTo(Math.round(st.offset / st.step) * st.step);
@@ -249,12 +226,9 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
       if (e.target === track) onUp(e);
     };
     const onBlur = () => {
-      st.hover = false;
       if (st.drag) onUp(new PointerEvent("pointercancel", { pointerId: st.drag.id }));
     };
 
-    region.addEventListener("pointerenter", onEnter);
-    region.addEventListener("pointerleave", onLeave);
     track.addEventListener("pointerdown", onDown);
     track.addEventListener("pointermove", onMove);
     track.addEventListener("pointerup", onUp);
@@ -263,8 +237,6 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     track.addEventListener("dragstart", onDragStart);
     window.addEventListener("blur", onBlur);
     return () => {
-      region.removeEventListener("pointerenter", onEnter);
-      region.removeEventListener("pointerleave", onLeave);
       track.removeEventListener("pointerdown", onDown);
       track.removeEventListener("pointermove", onMove);
       track.removeEventListener("pointerup", onUp);
@@ -275,12 +247,10 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     };
   }, [glideTo, paint]);
 
-  // Keyboard: pause while keyboard focus is inside; bring a focused card fully into view.
-  // (A mouse press also focuses the link or arrow it lands on: that must not stop the movement.)
+  // Keyboard: bring a focused card fully into view (mouse focus never moves the track).
   const onFocus = (e: FocusEvent<HTMLDivElement>) => {
     const st = s.current;
     if (!(e.target as HTMLElement).matches(":focus-visible")) return;
-    st.focus = true;
     const track = trackRef.current;
     const slide = (e.target as HTMLElement).closest<HTMLElement>("[data-loop-slide]");
     if (!track || !slide || !st.setWidth) return;
@@ -290,10 +260,6 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     const box = slide.getBoundingClientRect();
     if (box.left < region.left || box.right > region.right) glideTo(left);
   };
-  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
-    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) s.current.focus = false;
-  };
-
   const arrowClass =
     "absolute z-10 inline-flex size-12 -translate-y-1/2 items-center justify-center rounded-full border border-brand-gold/40 bg-white text-brand-black shadow-[0_8px_20px_-8px_rgba(23,23,23,0.35)] transition-[background-color,transform,translate,scale] duration-200 hover:bg-brand-ivory active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold motion-reduce:transition-none max-sm:hidden";
   const arrowStyle = { top: arrowTop ?? "38%" };
@@ -321,7 +287,6 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
         aria-label={label}
         className="relative"
         onFocus={onFocus}
-        onBlur={onBlur}
         data-loop-carousel
       >
         {/* Full-bleed window (a size container: slides are sized in cqw): cards glide in and out at the screen edges. overflow-x: clip (not hidden) so focus can never scroll it. */}

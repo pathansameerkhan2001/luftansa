@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { BotanicalBranch } from "@/components/motion/BotanicalBranch";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -150,21 +149,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
         {/* ~55% gallery / ~45% information on desktop; stacked (image first) below lg. */}
         <div className="relative mt-5 grid grid-cols-1 gap-8 sm:mt-6 lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:gap-12 xl:gap-16">
-          {/*
-            The hummingbird's branch on the photograph's top-left corner (low enough that the perched bird stays on
-            the photo, clear of the breadcrumb). Desktop: placed in the grid, not in the sticky gallery, so the
-            bird and its branch always move together; drawn above the (positioned) gallery that follows it.
-          */}
-          <BotanicalBranch variant="sprig" className="top-20 left-1 z-[5] hidden lg:block" />
           {/* Stacked (below lg): the gallery is capped at 600px wide and centred, so the
               order controls stay close on tablets. */}
-          {/* The hummingbird visits the photograph (hovering inside its top-right corner, over the image). */}
-          <div className="relative mx-auto w-full max-w-[600px] min-w-0 lg:sticky lg:top-6 lg:max-w-none lg:self-start" data-hb-visit="inside-top-right" data-hb-product={data.slug}>
+          <div className="relative mx-auto w-full max-w-[600px] min-w-0 lg:sticky lg:top-6 lg:max-w-none lg:self-start">
             <ProductGallery name={data.name} images={data.images} />
-            <BotanicalBranch variant="sprig" className="top-16 left-1 sm:top-20 lg:hidden" />
           </div>
-          {/* Name, price, sizes, order button: the hummingbird keeps clear of all of it. */}
-          <div className="min-w-0" data-hb-avoid>
+          <div className="min-w-0">
             <ProductPurchase product={data} />
             <div className="mt-6">
               <DeliveryInfo productName={data.name} />

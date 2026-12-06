@@ -10,10 +10,6 @@ const BACKGROUND: Record<CollectionPanelView["background"], string> = {
   white: "bg-white",
 };
 
-/** Cards rise in turn when the panel is revealed (the panel's Reveal sets data-reveal). */
-const cardRise =
-  "transition-[opacity,translate] duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[reveal=hidden]/reveal:translate-y-5 group-data-[reveal=hidden]/reveal:opacity-0 motion-reduce:transition-none";
-
 function ViewAllLink({ href, label, panel }: { href: string; label: string; panel: string }) {
   const className =
     "group/va inline-flex min-h-11 items-center gap-2 border-b border-brand-gold pt-1 pb-0.5 text-[17px] font-semibold text-brand-black transition-colors hover:text-[#6b5328] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-gold sm:text-[19px]";
@@ -91,8 +87,8 @@ export function CollectionPanel({
 
       <div className="mt-5 flex flex-1 flex-col sm:mt-6">
         <ProductCarousel label={`${panel.heading} products`}>
-          {panel.cards.map((card, i) => (
-            <div key={card.slug} className={`h-full ${cardRise}`} style={{ transitionDelay: `${Math.min(i, 3) * 110 + 150}ms` }}>
+          {panel.cards.map((card) => (
+            <div key={card.slug} className="h-full">
               <CollectionProductCard card={card} imageRatio={imageRatio} badgePosition={badgePosition} />
             </div>
           ))}

@@ -223,7 +223,7 @@ export function BestSellersShowcase({ items }: { items: readonly BestSellerItem[
                   <p className="mt-4 font-serif text-[23px] leading-tight font-semibold italic text-brand-black sm:text-[26px]">
                     {item.name}
                   </p>
-                  <p className="mt-1 text-[11px] font-medium tracking-[0.22em] text-brand-text/55 uppercase">Luftansa Fragrance Craft Hub</p>
+                  <p className="mt-1 text-[11px] font-medium tracking-[0.22em] text-brand-text/55 uppercase">Luftansa Fragrances</p>
                 </div>
               </div>
             )}

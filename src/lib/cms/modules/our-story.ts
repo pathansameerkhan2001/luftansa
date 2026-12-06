@@ -125,7 +125,7 @@ export const OUR_STORY_DEFAULT: OurStoryPayload = {
   hero: {
     enabled: true,
     headline: "Built with love,\npatience,\nhonesty &\nreal feedback",
-    supporting: "The story behind Luftansa Fragrance Craft Hub: how we listen, learn and refine every fragrance before it reaches you.",
+    supporting: "The story behind Luftansa Fragrances: how we listen, learn and refine every fragrance before it reaches you.",
   },
   why: {
     enabled: true,

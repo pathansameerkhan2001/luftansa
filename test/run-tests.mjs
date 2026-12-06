@@ -81,9 +81,6 @@ await jiti.import("./product-page-enhancements.test.ts");
 console.log("\nLoading problem-solution.test.ts via jiti...");
 await jiti.import("./problem-solution.test.ts");
 
-console.log("\nLoading brand-intro.test.ts via jiti...");
-await jiti.import("./brand-intro.test.ts");
-
 console.log("\nLoading default-size.test.ts via jiti...");
 await jiti.import("./default-size.test.ts");
 
@@ -93,8 +90,8 @@ await jiti.import("./explore-notes.test.ts");
 console.log("\nLoading hero-features.test.ts via jiti...");
 await jiti.import("./hero-features.test.ts");
 
-console.log("\nLoading motion.test.ts via jiti...");
-await jiti.import("./motion.test.ts");
+console.log("\nLoading site-chrome.test.ts via jiti...");
+await jiti.import("./site-chrome.test.ts");
 
 console.log("\nLoading checkout.test.ts via jiti...");
 await jiti.import("./checkout.test.ts");
@@ -104,3 +101,12 @@ await jiti.import("./order-lifecycle.test.ts");
 
 console.log("\nLoading admin-orders.test.ts via jiti...");
 await jiti.import("./admin-orders.test.ts");
+
+console.log("\nLoading receipt.test.ts via jiti...");
+await jiti.import("./receipt.test.ts");
+
+console.log("\nLoading footer.test.ts via jiti...");
+await jiti.import("./footer.test.ts");
+
+console.log("\nLoading policy-pages.test.ts via jiti...");
+await jiti.import("./policy-pages.test.ts");

@@ -67,7 +67,7 @@ export const BRAND_STORY_DEFAULT: BrandStoryPayload = {
   eyebrow: "Our Brand",
   heading: "The Luftansa Story",
   description:
-    "At Luftansa Fragrance Craft Hub, we believe every fragrance tells a story. Our collection brings together distinctive scents, thoughtful craftsmanship and memorable fragrance experiences, created for every mood, moment and personality.",
+    "At Luftansa Fragrances, we believe every fragrance tells a story. Our collection brings together distinctive scents, thoughtful craftsmanship and memorable fragrance experiences, created for every mood, moment and personality.",
   cta: { show: true, label: "Discover Our Story" },
   layout: { imagePosition: "left", background: "ivory" },
 };

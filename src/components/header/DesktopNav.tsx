@@ -7,7 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } f
 import { isActiveItem, isActivePath, type NavItem, type NavLink } from "./nav-config";
 
 const ITEM_CLASS = [
-  "relative inline-flex items-center gap-1.5 py-1 text-[12px] font-medium uppercase tracking-[0.18em] text-brand-black transition-colors duration-200",
+  "relative inline-flex items-center gap-1.5 py-1 text-[12px] font-medium whitespace-nowrap uppercase tracking-[0.14em] text-brand-black transition-colors duration-200 xl:tracking-[0.18em]",
   "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-center after:bg-brand-gold after:transition-transform after:duration-500 after:ease-luxe motion-reduce:after:transition-none",
   "hover:text-brand-black focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-brand-gold",
 ].join(" ");
@@ -169,7 +169,7 @@ export function DesktopNav({ items }: { items: readonly NavItem[] }) {
 
   return (
     <nav aria-label="Primary" className="hidden lg:block">
-      <ul className="flex items-center gap-7 lg:gap-10">
+      <ul className="flex items-center gap-5 xl:gap-9">
         {items.map((item) => {
           if (item.children) return <NavDropdown key={`group:${item.label}`} label={item.label} items={item.children} pathname={pathname} />;
           const active = isActiveItem(pathname, item);

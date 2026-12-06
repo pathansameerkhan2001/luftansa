@@ -30,6 +30,6 @@ export const BRAND_ASSETS = {
     key: "logo/logo.jpeg",
     width: 1183,
     height: 1600,
-    alt: "Luftansa Fragrance Craft Hub",
+    alt: "Luftansa Fragrances",
   },
 } as const;

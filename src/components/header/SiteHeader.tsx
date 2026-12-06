@@ -7,10 +7,14 @@ import { loadPrimaryNav } from "./primary-nav";
 import { UtilityNav } from "./UtilityNav";
 
 /**
- * Site header: announcement bar → centred brand logo → navigation row.
- * Server Component; only DesktopNav (active-link and dropdown state) and
- * MobileMenu (drawer state) ship client JavaScript. The navigation items,
- * including the COLLECTIONS dropdown, come from Admin → Collections Menu.
+ * Site header: announcement bar, then one compact row:
+ *   logo + "Luftansa Fragrances" (left) · navigation (centre, lg+) · search, account, bag (right).
+ * Below lg the navigation opens from the menu button at the far right (drawer).
+ * Fixed row heights, so nothing shifts while the page loads.
+ *
+ * Server Component; only DesktopNav (active link, dropdown), SearchToggle and
+ * MobileMenu (drawer) ship client JavaScript. The navigation items, including
+ * the COLLECTIONS dropdown, come from Admin → Collections Menu.
  * `announcement` replaces the live announcement bar (admin previews only).
  */
 export async function SiteHeader({ announcement }: { announcement?: ReactNode } = {}) {
@@ -25,19 +29,17 @@ export async function SiteHeader({ announcement }: { announcement?: ReactNode } 
       </a>
 
       {announcement === undefined ? <AnnouncementBar /> : announcement}
-      <BrandLogo />
 
-      <div className="relative border-y border-brand-gold/25 bg-brand-ivory">
-        <div className="mx-auto grid h-14 max-w-7xl lg:h-16 grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-6 lg:px-8">
-          <div className="justify-self-start">
-            <MobileMenu items={nav} />
-          </div>
-          {/* Wrapper keeps the centre column occupied when the nav is hidden below lg. */}
-          <div className="justify-self-center">
+      {/* `relative`: the search panel opens directly beneath this row. */}
+      <div className="relative z-30 border-b border-brand-gold/25 bg-brand-ivory" data-header-row>
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 min-[375px]:gap-3 min-[375px]:px-4 sm:px-6 lg:h-[76px] lg:gap-6 lg:px-8">
+          <BrandLogo />
+          <div className="hidden min-w-0 flex-1 justify-center lg:flex">
             <DesktopNav items={nav} />
           </div>
-          <div className="justify-self-end">
+          <div className="ml-auto flex shrink-0 items-center lg:ml-0">
             <UtilityNav />
+            <MobileMenu items={nav} />
           </div>
         </div>
       </div>

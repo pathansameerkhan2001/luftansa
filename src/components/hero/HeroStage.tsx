@@ -63,7 +63,7 @@ export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) 
               priority={i === 0}
               sizes="100vw"
               quality={80}
-              className={`object-cover [object-position:var(--hero-pos)] lg:[object-position:var(--hero-pos-lg)] ${i === 0 ? "hero-cinematic" : ""}`}
+              className={`object-cover [object-position:var(--hero-pos)] lg:[object-position:var(--hero-pos-lg)]`}
               style={
                 {
                   "--hero-pos": slide.position.base,
@@ -73,8 +73,6 @@ export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) 
             />
           </div>
         ))}
-        {/* Cinematic entrance light (globals.css): a soft ivory veil lifts and one warm sheen passes. */}
-        <div aria-hidden="true" className="hero-light" />
 
         {count > 1 ? (
           <button

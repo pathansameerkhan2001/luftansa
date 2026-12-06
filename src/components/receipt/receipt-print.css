@@ -1,0 +1,46 @@
+/*
+ * Printing the payment receipt (Print / Save as PDF): only the receipt
+ * document is printed. Scoped with :has(), so it applies only while a receipt
+ * page is shown; every other page prints exactly as before.
+ */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+
+  /* Site header, footer and bag notifications (direct children of <body>), and on-page controls. */
+  body:has([data-receipt-page]) > :not(#main-content),
+  body:has([data-receipt-page]) [data-receipt-noprint] {
+    display: none !important;
+  }
+
+  body:has([data-receipt-page]),
+  body:has([data-receipt-page]) main {
+    background: #fff !important;
+  }
+
+  body:has([data-receipt-page]) main > div {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  [data-receipt-document] {
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    border-color: #c6a76a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Slightly tighter than on screen, so a typical receipt fits on one A4 page. */
+  [data-receipt-document] > div:last-child {
+    padding: 22px 28px !important;
+  }
+
+  [data-receipt-document] header,
+  [data-receipt-document] [data-receipt-line],
+  [data-receipt-document] dl {
+    break-inside: avoid;
+  }
+}

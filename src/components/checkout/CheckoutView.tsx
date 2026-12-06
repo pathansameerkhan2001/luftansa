@@ -140,7 +140,9 @@ export function CheckoutView() {
     if (notice) noticeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [notice]);
 
-  if (!hydrated) return <p className="mt-10 text-center text-[14px] text-brand-text/60">Loading checkout…</p>;
+  // The placeholder reserves roughly the checkout's height so the footer starts below the fold and does not jump when the
+  // form appears (measured: CLS 0.35 → 0.0005 on mobile with a bag, 0.11 → 0.01 empty).
+  if (!hydrated) return <p className="mt-10 min-h-[60svh] text-center text-[14px] text-brand-text/60">Loading checkout…</p>;
   if (lines.length === 0 && phase !== "done") return <EmptyBag />;
 
   const ready = quote.status === "ready" ? quote.quote : null;

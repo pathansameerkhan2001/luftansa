@@ -6,9 +6,10 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { SearchForm } from "./SearchForm";
 
 /**
- * Below lg the inline search field is hidden; this icon opens the same compact
- * form in a slim panel beneath the navigation row (no overflow on small screens).
- * The panel is positioned against the navigation row, which is `relative`.
+ * Header search icon (every screen size): opens the compact search form in a
+ * slim panel directly beneath the header row (no overflow on small screens).
+ * The panel is positioned against the header row, which is `relative`.
+ * Escape, the close button and navigating elsewhere close it.
  */
 export function SearchToggle() {
   const pathname = usePathname();
@@ -25,14 +26,8 @@ export function SearchToggle() {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    const desktop = window.matchMedia("(min-width: 1024px)");
-    const onBreakpoint = () => desktop.matches && setOpenedOn(null);
     document.addEventListener("keydown", onKey);
-    desktop.addEventListener("change", onBreakpoint);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      desktop.removeEventListener("change", onBreakpoint);
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [open, close]);
 
   const Icon = open ? X : Search;
@@ -46,7 +41,7 @@ export function SearchToggle() {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => (open ? close() : setOpenedOn(pathname))}
-        className="inline-flex size-10 items-center justify-center text-brand-text transition-colors duration-200 hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
+        className="inline-flex size-9 items-center justify-center text-brand-text min-[375px]:size-10 transition-colors duration-200 hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
       >
         <Icon aria-hidden="true" className="size-5" strokeWidth={1.5} />
       </button>

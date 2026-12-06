@@ -15,7 +15,7 @@ export function DeliveryInfo({ productName }: { productName: string }) {
   ];
   const rows = [
     ...policies.filter((p): p is { Icon: LucideIcon; title: string; detail: string } => Boolean(p.detail)),
-    { Icon: BadgeCheck, title: "Authentic", detail: "Direct from Luftansa Fragrance Craft Hub" },
+    { Icon: BadgeCheck, title: "Authentic", detail: "Direct from Luftansa Fragrances" },
   ];
 
   return (

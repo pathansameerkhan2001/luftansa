@@ -6,9 +6,6 @@ import { ChevronDown, Heart, Menu, User, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { SHOW_WISHLIST_ICON, UTILITY_LINKS, isActiveItem, isActivePath, type NavItem, type NavLink } from "./nav-config";
 
-/** Drawer links settle in one after another as the drawer opens (instantly hidden again when it closes). */
-const LINK_STAGGER = "[&>li]:transition-[opacity,translate] [&>li]:duration-500 [&>li]:ease-luxe motion-reduce:[&>li]:transition-none [&>li:nth-child(1)]:delay-[90ms] [&>li:nth-child(2)]:delay-[130ms] [&>li:nth-child(3)]:delay-[170ms] [&>li:nth-child(4)]:delay-[210ms] [&>li:nth-child(5)]:delay-[250ms] [&>li:nth-child(n+6)]:delay-[290ms]";
-
 const LINK_CLASS = "flex items-center justify-between py-4 text-[13px] font-medium uppercase tracking-[0.2em] transition-colors hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold";
 
 /** Dropdown group in the drawer: tap to expand. Starts expanded when the current page is one of its links. */
@@ -28,7 +25,7 @@ function MobileGroup({ label, items, pathname, onNavigate }: { label: string; it
         <span className={active ? "border-b border-brand-gold pb-1" : "pb-1"}>{label}</span>
         <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-brand-gold transition-transform duration-300 ease-luxe motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} strokeWidth={1.6} />
       </button>
-      <ul id={listId} hidden={!expanded} aria-label={label} className="-mt-1 mb-3 border-l border-brand-gold/40 pl-4 motion-safe:animate-panel-in">
+      <ul id={listId} hidden={!expanded} aria-label={label} className="-mt-1 mb-3 border-l border-brand-gold/40 pl-4">
         {items.map((item) => {
           const current = isActivePath(pathname, item.href);
           return (
@@ -99,7 +96,7 @@ export function MobileMenu({ items }: { items: readonly NavItem[] }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpenedOn(pathname)}
-        className="-ml-2 inline-flex size-10 items-center justify-center text-brand-text transition-colors hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
+        className="-mr-1.5 inline-flex size-9 items-center justify-center text-brand-text transition-colors hover:text-brand-gold min-[375px]:-mr-2 min-[375px]:size-10 focus-visible:outline-1 focus-visible:outline-brand-gold"
       >
         <Menu aria-hidden="true" className="size-5" strokeWidth={1.5} />
       </button>
@@ -108,7 +105,7 @@ export function MobileMenu({ items }: { items: readonly NavItem[] }) {
       <div
         aria-hidden="true"
         onClick={close}
-        className={`fixed inset-0 z-40 bg-brand-black/40 transition-opacity duration-500 ease-luxe motion-reduce:transition-none ${
+        className={`fixed inset-0 z-40 bg-brand-black/40 transition-opacity duration-300 ease-luxe motion-reduce:transition-none ${
           open ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       />
@@ -120,8 +117,8 @@ export function MobileMenu({ items }: { items: readonly NavItem[] }) {
         aria-modal="true"
         aria-label="Site menu"
         inert={!open}
-        className={`fixed inset-y-0 left-0 z-50 flex w-[86%] max-w-sm flex-col bg-brand-ivory shadow-xl transition-transform duration-500 ease-luxe motion-reduce:transition-none ${
-          open ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 right-0 z-50 flex w-[86%] max-w-sm flex-col bg-brand-ivory shadow-xl transition-transform duration-300 ease-luxe motion-reduce:transition-none ${
+          open ? "translate-x-0" : "translate-x-full"
         }`}
       >
         <div className="flex h-14 items-center justify-between border-b border-brand-gold/25 px-5">
@@ -133,14 +130,14 @@ export function MobileMenu({ items }: { items: readonly NavItem[] }) {
             type="button"
             aria-label="Close menu"
             onClick={close}
-            className="-mr-2 inline-flex size-10 items-center justify-center text-brand-text transition-colors hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
+            className="-mr-1.5 inline-flex size-9 items-center justify-center text-brand-text transition-colors hover:text-brand-gold min-[375px]:-mr-2 min-[375px]:size-10 focus-visible:outline-1 focus-visible:outline-brand-gold"
           >
             <X aria-hidden="true" className="size-5" strokeWidth={1.5} />
           </button>
         </div>
 
         <nav aria-label="Mobile primary" className="flex-1 overflow-y-auto px-5 py-4">
-          <ul className={`divide-y divide-brand-gold/15 ${open ? LINK_STAGGER : "[&>li]:-translate-x-3 [&>li]:opacity-0"}`}>
+          <ul className="divide-y divide-brand-gold/15">
             {items.map((item) => {
               if (item.children) {
                 return <MobileGroup key={`group:${item.label}`} label={item.label} items={item.children} pathname={pathname} onNavigate={() => setOpenedOn(null)} />;

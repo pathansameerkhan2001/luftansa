@@ -1,0 +1,131 @@
+/**
+ * Site chrome (stage 1 of the redesign): the compact header with the official
+ * logo on the left, and a storefront without decorative animation.
+ */
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { HEADER_BRAND_NAME, LOGO_MARK_WINDOW } from "@/components/header/brand-mark";
+import { buildPrimaryNav } from "@/components/header/nav-config";
+import { BRAND_ASSETS } from "@/lib/assets";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const p = path.join(dir, name);
+    if (statSync(p).isDirectory()) walk(p, out);
+    else if (/\.(tsx?|css)$/.test(name)) out.push(p);
+  }
+  return out;
+}
+
+console.log("--- Site chrome: header and animation removal ---");
+
+console.log("1. The official logo asset is used as it is...");
+{
+  assert.equal(BRAND_ASSETS.logo.key, "logo/logo.jpeg", "the original S3 logo, never a redrawn copy");
+  assert.deepEqual([BRAND_ASSETS.logo.width, BRAND_ASSETS.logo.height], [1183, 1600]);
+  const w = LOGO_MARK_WINDOW;
+  // The window shows the whole hummingbird-and-flowers artwork (ink x 235–1018, y 242–951) with air around it…
+  assert.ok(w.x <= 235 && w.x + w.width >= 1018 && w.y <= 242 && w.y + w.height >= 951, "artwork fully inside the window");
+  // …stays inside the image, and stops above the "Luftansa" wordmark (y 1110).
+  assert.ok(w.x >= 0 && w.y >= 0 && w.x + w.width <= 1183 && w.y + w.height < 1110);
+  const logo = read("src/components/header/BrandLogo.tsx");
+  assert.match(logo, /getAssetUrl\(logo\.key\)/);
+  assert.ok(!/priority/.test(logo.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")), "the logo is not preloaded: the hero is the only priority asset");
+  assert.match(logo, /loading="eager"/);
+  console.log("   ✓ BRAND_ASSETS.logo (1183×1600) shown through a fixed window, not preloaded");
+}
+
+console.log("2. Header layout: logo + brand name left, navigation, tools right...");
+{
+  assert.equal(HEADER_BRAND_NAME, "Luftansa Fragrances");
+  // One customer-facing brand name everywhere; the old name survives only in internal admin screens.
+  const oldName: string[] = [];
+  const walk = (d: string) => {
+    for (const e of readdirSync(path.join(ROOT, d))) {
+      const rel = `${d}/${e}`;
+      if (statSync(path.join(ROOT, rel)).isDirectory()) walk(rel);
+      else if (/\.(tsx?|txt)$/.test(e) && !/^src\/(app|components)\/admin\//.test(rel) && read(rel).includes("Craft Hub")) oldName.push(rel);
+    }
+  };
+  walk("src");
+  assert.deepEqual(oldName, [], "customer-facing files use Luftansa Fragrances");
+  const header = read("src/components/header/SiteHeader.tsx");
+  const order = ["<BrandLogo />", "<DesktopNav", "<UtilityNav />", "<MobileMenu"].map((t) => header.indexOf(t));
+  assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || v > order[i - 1]), "logo, nav, tools, menu (left to right)");
+  assert.match(header, /h-16 [^"]*lg:h-\[76px\]/, "fixed row height: no layout shift");
+  assert.match(header, /announcement === undefined \? <AnnouncementBar \/> : announcement/, "admin previews can still replace the bar");
+
+  const tools = read("src/components/header/UtilityNav.tsx");
+  // Rendered: the search icon, then LINKS in order (account, then bag).
+  assert.ok(tools.indexOf("<SearchToggle />") < tools.indexOf("{LINKS.map("), "search before the account and bag icons");
+  assert.ok(tools.indexOf("UTILITY_LINKS.account") < tools.indexOf("UTILITY_LINKS.cart, Icon: ShoppingBag"), "account before bag");
+  assert.match(tools, /<CartCountBadge \/>/, "bag count badge kept");
+  assert.match(tools, /<li>\s*<SearchToggle \/>/, "search icon on every screen size (no breakpoint class)");
+
+  const menu = read("src/components/header/MobileMenu.tsx");
+  assert.match(menu, /right-0/, "drawer opens from the right, beside its button");
+  // No public admin link anywhere in the storefront header (desktop icons or mobile drawer);
+  // the protected dashboard itself is unchanged and reached at /admin directly.
+  for (const f of ["SiteHeader.tsx", "UtilityNav.tsx", "MobileMenu.tsx", "DesktopNav.tsx", "BrandLogo.tsx", "SearchToggle.tsx"]) {
+    assert.doesNotMatch(read(`src/components/header/${f}`), /href=["{]?["'`]?\/admin/, `${f}: no admin link in the public header`);
+  }
+  assert.ok(existsSync(path.join(ROOT, "src/app/admin/(protected)/layout.tsx")) || existsSync(path.join(ROOT, "src/app/admin/layout.tsx")), "admin route kept");
+  assert.match(menu, /role="dialog"[\s\S]*aria-modal="true"/);
+
+  const labels = buildPrimaryNav({ label: "Collections", items: [{ label: "Personality", href: "/collections/personality" }] }).map((i) => i.label);
+  assert.deepEqual(labels, ["Home", "Perfumes", "Collections", "Our Story", "Contact Us"]);
+  console.log("   ✓ order, fixed height, search/account/bag, drawer, navigation items");
+}
+
+console.log("3. No decorative animation system remains...");
+{
+  for (const p of ["src/components/motion", "src/components/intro", "public/images/hummingbird"]) assert.ok(!existsSync(path.join(ROOT, p)), `${p} removed`);
+  const banned = [
+    /components\/motion\//,
+    /components\/intro\//,
+    /\bHummingbird(Journey|Scene|Bird)\b/,
+    /\bBotanicalBranch\b|\bBesideHeading\b/,
+    /\bREVEAL_(CHILD|LINE)\b|\buseReveal\b|data-\[reveal/,
+    /hero-(cinematic|light|rise|sheen)/,
+    /animate-marquee|@keyframes marquee/,
+    /data-intro/,
+  ];
+  for (const file of walk(path.join(ROOT, "src"))) {
+    const src = readFileSync(file, "utf8");
+    for (const re of banned) assert.ok(!re.test(src), `${path.relative(ROOT, file)} still references ${re}`);
+  }
+  const layout = read("src/app/layout.tsx");
+  assert.ok(!/BrandIntro|HummingbirdJourney/.test(layout));
+  console.log("   ✓ hummingbird journey, branches, reveals, hero entrance, marquee and logo intro are gone");
+}
+
+console.log("4. Kept: functional interaction only...");
+{
+  const ticker = read("src/components/header/AnnouncementTicker.tsx");
+  assert.ok(!/"use client"|animation|setInterval/.test(ticker), "announcement ticker is a static row (no client JS)");
+  const loop = read("src/components/collection/LoopCarousel.tsx");
+  assert.ok(!/speed \* dt|holdUntil/.test(loop), "notes carousel never moves by itself");
+  assert.match(loop, /startGlide\.current\(\)/, "arrows still glide one card");
+  const css = read("src/app/globals.css");
+  for (const k of ["dropdown-in", "panel-in", "dialog-in", "value-in"]) assert.match(css, new RegExp(`@keyframes ${k}`), `${k} kept (menu/dialog feedback)`);
+  console.log("   ✓ static announcement row, manual carousel, menu and dialog transitions");
+}
+
+console.log("5. Stage 2: cart and checkout layout stability...");
+{
+  for (const f of ["src/components/cart/CartView.tsx", "src/components/checkout/CheckoutView.tsx"]) {
+    assert.match(read(f), /if \(!hydrated\) return <p className="mt-10 min-h-\[60svh\][^"]*">Loading/,`${f}: loading placeholder reserves 60svh (no footer jump)`);
+  }
+  // The homepage renders every section directly (deferred rendering was measured and not adopted).
+  const home = read("src/app/page.tsx");
+  assert.match(home, /<HeroSection \/>\s*<HomeBenefits \/>\s*<HomeCollections \/>\s*<ExploreByNotes \/>\s*<BestSellers \/>\s*<BrandStory \/>\s*<InstagramReels \/>\s*<FaqSection \/>/,"homepage sections in order, rendered directly");
+  assert.doesNotMatch(read("src/app/globals.css"), /content-visibility/, "no deferred-rendering rule");
+  console.log("   ✓ cart/checkout placeholders reserve space; homepage sections rendered directly");
+}
+
+console.log("✓ Site chrome tests passed");
