@@ -1,5 +1,7 @@
 import { ArrowUpRight, MessageSquareQuote } from "lucide-react";
+import { SUPPLIED_REVIEWS, suppliedReviewsNotIn, type SuppliedReview } from "@/data/customer-reviews";
 import { fetchGoogleReviews, GOOGLE_REVIEWS_PAGE_URL, type GoogleReview, type GoogleReviewsData } from "@/lib/reviews/google-reviews";
+import { ReviewsCarousel } from "./ReviewsCarousel";
 
 /** Google's "G" mark (attribution for content from Google; brand colours as supplied by Google). */
 function GoogleMark({ className = "" }: { className?: string }) {
@@ -38,32 +40,80 @@ function Stars({ rating, size = "size-4" }: { rating: number; size?: string }) {
 const dateLabel = (r: GoogleReview) =>
   r.relativeTime ?? (r.publishTime ? new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(new Date(r.publishTime)) : undefined);
 
-function ReviewCard({ review }: { review: GoogleReview }) {
-  const date = dateLabel(review);
+/**
+ * One card for both sources, kept apart by `source`:
+ *   - "live": returned by the Places API just now (verified by Google);
+ *   - "supplied": provided by the business (src/data/customer-reviews.ts), shown exactly as supplied.
+ */
+interface ReviewCardView {
+  source: "live" | "supplied";
+  author: string;
+  authorUrl?: string;
+  profileInfo?: string;
+  rating: number;
+  date?: string;
+  text: string;
+  reactions?: SuppliedReview["reactions"];
+}
+
+const fromLive = (r: GoogleReview): ReviewCardView => ({ source: "live", author: r.author, authorUrl: r.authorUrl, rating: r.rating, date: dateLabel(r), text: r.text });
+const fromSupplied = (r: SuppliedReview): ReviewCardView => ({
+  source: "supplied",
+  author: r.author,
+  authorUrl: r.profileUrl,
+  profileInfo: r.profileInfo,
+  rating: r.rating,
+  date: r.date,
+  text: r.text,
+  reactions: r.reactions,
+});
+
+function ReviewCard({ review, index, total }: { review: ReviewCardView; index: number; total: number }) {
   const initial = review.author.charAt(0).toUpperCase();
   return (
-    <li className="flex w-[84%] shrink-0 snap-start sm:w-auto" data-review-card>
+    <li
+      className="flex w-full shrink-0 snap-start sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-3rem)/3)]"
+      aria-roledescription="slide"
+      aria-label={`${index + 1} of ${total}`}
+      data-review-card
+      data-review-source={review.source}
+    >
       <figure className="flex w-full flex-col rounded-[20px] border border-brand-gold/25 bg-white p-6 shadow-[0_1px_2px_rgba(23,23,23,0.04),0_16px_34px_-22px_rgba(60,45,20,0.35)] sm:p-7">
         <div className="flex items-center justify-between gap-3">
           <Stars rating={review.rating} />
-          <GoogleMark className="size-4 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-brand-text/60">
+            <GoogleMark className="size-4 shrink-0" />
+            {review.source === "live" ? "Live from Google" : "Google review"}
+          </span>
         </div>
-        <blockquote className="mt-4 line-clamp-6 flex-1 text-[14.5px] [overflow-wrap:anywhere] leading-relaxed text-brand-text/85">“{review.text}”</blockquote>
+        {review.date ? <p className="mt-2 text-[12.5px] text-brand-text/55">{review.date}</p> : null}
+        {/* Exactly as written by the reviewer: never shortened (live reviews, which can be very long, are clamped). */}
+        <blockquote className={`mt-3 flex-1 text-[14.5px] [overflow-wrap:anywhere] leading-relaxed text-brand-text/85 ${review.source === "live" ? "line-clamp-8" : ""}`}>“{review.text}”</blockquote>
         <figcaption className="mt-5 flex items-center gap-3 border-t border-brand-gold/15 pt-4">
           <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-cream font-serif text-[16px] font-semibold text-brand-black ring-1 ring-brand-gold/30">
             {initial}
           </span>
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1">
             {review.authorUrl ? (
-              <a href={review.authorUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-[14px] font-semibold text-brand-black hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold">
+              <a href={review.authorUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-[14px] font-semibold text-brand-black underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold" data-review-author>
                 {review.author}
                 <span className="sr-only"> (Google profile, opens in a new tab)</span>
               </a>
             ) : (
               <span className="block truncate text-[14px] font-semibold text-brand-black">{review.author}</span>
             )}
-            {date ? <span className="block text-[12.5px] text-brand-text/55">{date} on Google</span> : null}
+            {review.profileInfo ? <span className="block truncate text-[12px] text-brand-text/55">{review.profileInfo}</span> : null}
           </span>
+          {review.reactions ? (
+            <span className="shrink-0 rounded-full bg-brand-cream px-2.5 py-1 text-[12.5px] text-brand-text/75 ring-1 ring-brand-gold/20" data-review-reactions>
+              <span aria-hidden="true">
+                {review.reactions.emoji} {review.reactions.count}
+              </span>
+              <span className="sr-only">
+                {review.reactions.count} {review.reactions.label} reactions on Google
+              </span>
+            </span>
+          ) : null}
         </figcaption>
       </figure>
     </li>
@@ -87,18 +137,27 @@ function Summary({ data }: { data: GoogleReviewsData }) {
  * "What Our Customers Say" (homepage, after the FAQs). Server Component.
  *
  *   - Google Places API configured and answering: the verified Google rating,
- *     review count and up to six reviews as published on Google (attributed).
- *   - Otherwise (not configured, timeout, error): no review content at all, an
- *     invitation to read the reviews on Google instead. Nothing is invented.
+ *     review count and up to six reviews as published on Google (attributed,
+ *     marked "Live from Google").
+ *   - The customer reviews supplied by the business (src/data/customer-reviews.ts),
+ *     exactly as supplied and marked "Google review", after any live ones and
+ *     without any the live results already show. They never add to the rating
+ *     or review count, which only ever come from Google.
+ *   - Neither (no supplied reviews, no live data): an invitation to read the
+ *     reviews on Google instead. Nothing is invented.
  *
- * Either way, "Read All Reviews on Google" opens the business's Google reviews.
+ * Cards: a horizontal carousel (ReviewsCarousel). "Read All Reviews on Google"
+ * opens the business's Google reviews.
  */
-export async function GoogleReviews() {
+export async function GoogleReviews({ supplied = SUPPLIED_REVIEWS }: { supplied?: readonly SuppliedReview[] } = {}) {
   const data = await fetchGoogleReviews();
   const href = data?.url ?? GOOGLE_REVIEWS_PAGE_URL;
-  const hasCards = Boolean(data && data.reviews.length > 0);
+  const live = data?.reviews ?? [];
+  const cards: ReviewCardView[] = [...live.map(fromLive), ...suppliedReviewsNotIn(live, supplied).map(fromSupplied)];
+  const hasCards = cards.length > 0;
+  const hasSupplied = cards.some((c) => c.source === "supplied");
   return (
-    <section aria-labelledby="reviews-heading" className="relative bg-brand-ivory" data-google-reviews={data ? "live" : "link"}>
+    <section aria-labelledby="reviews-heading" className="relative bg-brand-ivory" data-google-reviews={data ? "live" : hasCards ? "supplied" : "link"}>
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-8 sm:py-20">
         <p className="flex items-center justify-center gap-4 text-[11px] font-semibold tracking-[0.34em] text-[#7a5a2b] uppercase sm:text-[12px]">
           <span aria-hidden="true" className="h-px w-10 bg-brand-gold/60 sm:w-14" />
@@ -109,18 +168,25 @@ export async function GoogleReviews() {
           What Our Customers Say
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-center text-[15px] leading-relaxed text-brand-text/75 sm:text-[16px]">
-          Real experiences from the people who wear our fragrances, shared on Google.
+          Discover why customers love Luftansa Fragrances.
         </p>
 
         {data ? <Summary data={data} /> : null}
 
         {hasCards ? (
-          // Phones: a swipeable row (native scrolling, snap points); wider screens: a grid.
-          <ul className="-mx-4 mt-10 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pt-1 pb-8 [scrollbar-width:thin] sm:mx-0 sm:scroll-px-0 sm:pt-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 lg:gap-6" aria-label="Recent Google reviews">
-            {data!.reviews.map((r, i) => (
-              <ReviewCard key={`${r.author}-${i}`} review={r} />
-            ))}
-          </ul>
+          <div className="mt-10">
+            <ReviewsCarousel label="Customer reviews on Google">
+              {cards.map((r, i) => (
+                <ReviewCard key={`${r.source}-${r.author}-${i}`} review={r} index={i} total={cards.length} />
+              ))}
+            </ReviewsCarousel>
+            {hasSupplied ? (
+              // The supplied reviews are not fetched from Google: say so, and that their dates are as collected.
+              <p className="mx-auto mt-4 max-w-2xl text-center text-[12px] leading-relaxed text-brand-text/55" data-reviews-note>
+                Reviews marked “Google review” were posted by our customers on Google and are shown exactly as written; dates are as at the time they were collected.
+              </p>
+            ) : null}
+          </div>
         ) : (
           <div className="mx-auto mt-10 flex max-w-2xl flex-col items-center rounded-[24px] border border-brand-gold/30 bg-white px-6 py-9 text-center shadow-[0_1px_2px_rgba(23,23,23,0.04),0_18px_40px_-26px_rgba(60,45,20,0.4)] sm:px-10" data-reviews-cta>
             <span className="flex items-center gap-3">
@@ -134,7 +200,7 @@ export async function GoogleReviews() {
           </div>
         )}
 
-        <div className={`${hasCards ? "mt-3 sm:mt-9" : "mt-9"} flex justify-center`}>
+        <div className="mt-9 flex justify-center">
           <a
             href={href}
             target="_blank"

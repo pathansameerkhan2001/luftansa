@@ -4,8 +4,8 @@ import { LoopCarousel } from "@/components/collection/LoopCarousel";
 import { getAssetUrl } from "@/lib/assets";
 import { NOTE_CATEGORIES, type NoteCategory } from "@/data/note-categories";
 
-/** Homepage carousel: one collection every 4.5 seconds (calm; pauses on hover, focus, touch and off-screen). */
-export const NOTES_AUTOPLAY_MS = 4500;
+/** Homepage carousel: a slow continuous drift, in CSS px per second (calm; pauses on hover, keyboard focus, touch, off-screen and with Pause). */
+export const NOTES_DRIFT_SPEED = 30;
 
 const BUTTON_CLASS =
   "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-brand-gold px-3.5 text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap text-brand-black uppercase min-[400px]:gap-2.5 min-[400px]:px-5 min-[400px]:tracking-[0.15em] sm:text-[11.5px]";
@@ -106,10 +106,11 @@ function NoteCard({
 
 /**
  * "Explore by Notes": the fragrance-note collection cards (Server Component).
- * Homepage: a seamless carousel that advances one collection at a time
- * (LoopCarousel autoplay: pauses on hover, keyboard focus, touch, off-screen
- * and with its Pause button; none with reduced motion; arrows, arrow keys,
- * drag and swipe). The /notes page passes layout="grid".
+ * Homepage: a seamless carousel that drifts slowly and continuously
+ * (LoopCarousel autoplay: eases to a stop on hover, keyboard focus, touch,
+ * off-screen and with its Pause button; none with reduced motion; arrows,
+ * arrow keys, drag, swipe and trackpad scrolling). The /notes page passes
+ * layout="grid".
  */
 export function ExploreByNotes({
   categories = NOTE_CATEGORIES,
@@ -147,7 +148,7 @@ export function ExploreByNotes({
 
         {layout === "carousel" ? (
           <div className="mt-9 sm:mt-12">
-            <LoopCarousel label="Fragrance note collections" controlNoun="collections" slideClassName={SLIDE} autoplayMs={NOTES_AUTOPLAY_MS}>
+            <LoopCarousel label="Fragrance note collections" controlNoun="collections" slideClassName={SLIDE} driftSpeed={NOTES_DRIFT_SPEED}>
               {categories.map((category) => (
                 <NoteCard key={category.slug} category={category} sizes={CAROUSEL_SIZES} maxImageWidth={640} />
               ))}

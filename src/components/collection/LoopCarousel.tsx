@@ -13,29 +13,35 @@ interface LoopCarouselProps {
   /** What the arrows move, for their labels: "Previous collections". */
   controlNoun?: string;
   /**
-   * Opt-in autoplay: advance one card every `autoplayMs` (with the same glide as
-   * the arrows). Off by default: other carousels never move by themselves.
+   * Opt-in autoplay: a slow, continuous drift at this many CSS px per second.
+   * Off by default: other carousels never move by themselves.
    */
-  autoplayMs?: number;
+  driftSpeed?: number;
 }
 
 /** Movement (px) before a press counts as a drag rather than a click. */
 const DRAG_THRESHOLD = 6;
 const ARROW_MS = 650;
+/** After an arrow press, drag, swipe or trackpad scroll, the drift waits this long before resuming. */
+const RESUME_AFTER_MS = 2500;
+/** How quickly the drift eases in and out (time constant, ms): it never starts or stops abruptly. */
+const DRIFT_EASE_MS = 450;
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /**
- * Seamless looping carousel (no animation library). Without `autoplayMs` it
+ * Seamless looping carousel (no animation library). Without `driftSpeed` it
  * never moves by itself: only the arrows and mouse/touch drag move it.
  *
- * Autoplay (opt-in): one card every `autoplayMs`, using the arrows' glide (the
- * frame loop still runs only while a card is gliding, never continuously). It
- * pauses while the pointer is over the carousel, while anything in it has
+ * Autoplay (opt-in): a slow continuous drift (`driftSpeed` px/s) that eases in
+ * and out instead of starting or stopping abruptly. The frame loop runs only
+ * while the track is moving: never while paused, off-screen or in a hidden tab.
+ * It pauses while the pointer is over the carousel, while anything in it has
  * keyboard focus, while it is being dragged or swiped, while it is out of view
- * or the tab is hidden, and with the Pause button (WCAG 2.2.2). Any manual move
- * restarts the wait. Visitors who prefer reduced motion get no autoplay (and
- * no Pause button, since nothing moves).
+ * or the tab is hidden, and with the Pause button (WCAG 2.2.2); after any
+ * manual move it waits RESUME_AFTER_MS before drifting again. Visitors who
+ * prefer reduced motion get no autoplay (and no Pause button, since nothing
+ * moves).
  *
  * The slides are rendered twice; the second copy is hidden from assistive
  * technology and the keyboard (inert) and only completes the loop, so the
@@ -55,21 +61,19 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
  * the nearest card; the click that ends a drag never opens a link. Only
  * keyboard focus pauses autoplay (a clicked or tapped arrow keeps focus).
  */
-export function LoopCarousel({ label, children, slideClassName, controlNoun = "items", autoplayMs }: LoopCarouselProps) {
+export function LoopCarousel({ label, children, slideClassName, controlNoun = "items", driftSpeed }: LoopCarouselProps) {
   const regionRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLUListElement>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [arrowTop, setArrowTop] = useState<number | null>(null);
   /** Starts the glide loop (set by the layout effect; a no-op before mount). */
   const startGlide = useRef<() => void>(() => {});
-  // Autoplay state (only used with autoplayMs).
+  // Autoplay state (only used with driftSpeed).
   const [userPaused, setUserPaused] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const [inView, setInView] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
-  /** Bumped by every move, so the autoplay wait restarts after manual navigation. */
-  const [moves, setMoves] = useState(0);
 
   // Mutable animation state (no re-render per frame).
   const s = useRef({
@@ -81,6 +85,11 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     /** Until when a trackpad / sideways wheel gesture counts as in progress (performance.now()). */
     wheelUntil: 0,
     reduced: false,
+    /** Drift: current and wanted speed (px/s), when it may resume after a manual move, last frame time. */
+    velocity: 0,
+    driftTarget: 0,
+    resumeAt: 0,
+    lastFrame: 0,
   });
   s.current.reduced = reducedMotion;
 
@@ -143,20 +152,35 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     const approach = new IntersectionObserver(([e]) => e.isIntersecting && warm(), { rootMargin: "150% 0px" });
     approach.observe(region);
 
-    // Glide loop: runs only while an arrow glide is in progress, then stops.
+    // Frame loop: runs only while a card glides or the drift is moving (or easing in or out), then stops.
     let frame = 0;
     const tick = (now: number) => {
       frame = 0;
       const st = s.current;
-      if (!st.tween) return;
-      const t = Math.min(1, (now - st.tween.start) / st.tween.ms);
-      st.offset = st.tween.from + (st.tween.to - st.tween.from) * easeInOut(t);
-      if (t >= 1) {
-        st.offset = wrap(st.tween.to);
-        st.tween = null;
+      const dt = st.lastFrame ? Math.min(64, now - st.lastFrame) : 16; // never jump after a hidden tab or a long frame
+      st.lastFrame = now;
+      if (st.tween) {
+        st.velocity = 0; // the drift eases in again after the glide
+        const t = Math.min(1, (now - st.tween.start) / st.tween.ms);
+        st.offset = st.tween.from + (st.tween.to - st.tween.from) * easeInOut(t);
+        if (t >= 1) {
+          st.offset = wrap(st.tween.to);
+          st.tween = null;
+        }
+        paint();
+      } else if (st.drag || now < st.wheelUntil || now < st.resumeAt) {
+        st.velocity = 0; // the visitor is moving it, or has just moved it: no drift
+      } else if (st.setWidth > 0) {
+        const target = st.driftTarget;
+        st.velocity += (target - st.velocity) * (1 - Math.exp(-dt / DRIFT_EASE_MS));
+        if (target === 0 && st.velocity < 0.5) st.velocity = 0;
+        if (st.velocity > 0) {
+          st.offset = wrap(st.offset + (st.velocity * dt) / 1000);
+          paint();
+        }
       }
-      paint();
-      if (st.tween) frame = requestAnimationFrame(tick);
+      if (st.tween || st.driftTarget > 0 || st.velocity > 0) frame = requestAnimationFrame(tick);
+      else st.lastFrame = 0;
     };
     startGlide.current = () => {
       if (!frame) frame = requestAnimationFrame(tick);
@@ -189,17 +213,19 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     (dir: 1 | -1) => {
       const st = s.current;
       if (!st.step) return;
-      // From where the track is heading (a second press continues an unfinished glide).
-      const at = st.tween ? st.tween.to : st.offset;
-      glideTo((Math.round(at / st.step) + dir) * st.step);
-      setMoves((n) => n + 1);
+      // From where the track is heading (a second press continues an unfinished glide). The drift
+      // leaves the track between cards: Next goes to the following card's start, Previous to the
+      // start of the card that is partly out of view (never a step backwards or a double step).
+      const at = (st.tween ? st.tween.to : st.offset) / st.step;
+      st.resumeAt = performance.now() + RESUME_AFTER_MS;
+      glideTo((dir === 1 ? Math.floor(at + 0.02) + 1 : Math.ceil(at - 0.02) - 1) * st.step);
     },
     [glideTo],
   );
 
   // Autoplay: visibility of the carousel and of the tab.
   useEffect(() => {
-    if (!autoplayMs) return;
+    if (!driftSpeed) return;
     const region = regionRef.current;
     if (!region) return;
     const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.25 });
@@ -211,18 +237,14 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [autoplayMs]);
+  }, [driftSpeed]);
 
-  const autoplaying = Boolean(autoplayMs) && !reducedMotion && !userPaused && !hovering && !focusWithin && inView && pageVisible;
+  const autoplaying = Boolean(driftSpeed) && !reducedMotion && !userPaused && !hovering && !focusWithin && inView && pageVisible;
   useEffect(() => {
-    if (!autoplaying || !autoplayMs) return;
-    const id = window.setTimeout(() => {
-      // Never fights a drag, swipe or trackpad scroll in progress: wait for the next turn instead.
-      if (s.current.drag || performance.now() < s.current.wheelUntil) setMoves((n) => n + 1);
-      else move(1);
-    }, autoplayMs);
-    return () => window.clearTimeout(id);
-  }, [autoplaying, autoplayMs, moves, move]);
+    // The frame loop eases the drift towards this speed (and stops itself once it reaches zero).
+    s.current.driftTarget = autoplaying && driftSpeed ? driftSpeed : 0;
+    startGlide.current();
+  }, [autoplaying, driftSpeed]);
 
   // Pointer: drag (mouse and touch).
   useEffect(() => {
@@ -261,8 +283,8 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
       st.drag = null;
       if (!d.moved) return;
       delete track.dataset.dragging;
+      st.resumeAt = performance.now() + RESUME_AFTER_MS;
       if (st.step) glideTo(Math.round(st.offset / st.step) * st.step);
-      setMoves((n) => n + 1);
       // The click that ends a drag must not follow a link.
       const swallow = (ev: MouseEvent) => {
         ev.preventDefault();
@@ -287,8 +309,8 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
       paint();
       window.clearTimeout(settle);
       settle = window.setTimeout(() => {
+        st.resumeAt = performance.now() + RESUME_AFTER_MS;
         if (st.step) glideTo(Math.round(st.offset / st.step) * st.step);
-        setMoves((n) => n + 1);
       }, 140);
     };
     // Only our own capture ending counts (a touched link's implicit capture is lost when the track
@@ -389,7 +411,7 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
           move(dir);
         }}
         data-loop-carousel
-        data-autoplay={autoplayMs ? (autoplaying ? "running" : "paused") : undefined}
+        data-autoplay={driftSpeed ? (autoplaying ? "running" : "paused") : undefined}
       >
         {/* Full-bleed window (a size container: slides are sized in cqw): cards glide in and out at the screen edges. overflow-x: clip (not hidden) so focus can never scroll it. */}
         <div className="@container -mx-4 overflow-x-clip sm:-mx-8">
@@ -409,7 +431,7 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
           <ChevronRight aria-hidden="true" className="size-5" strokeWidth={2.25} />
         </button>
       </div>
-      {autoplayMs ? (
+      {driftSpeed ? (
         // Hidden by CSS for reduced motion (nothing moves then), so the layout never changes after hydration.
         <div className="-mt-2 flex justify-center motion-reduce:hidden">
           <button

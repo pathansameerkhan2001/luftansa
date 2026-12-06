@@ -66,8 +66,8 @@ console.log("3. Cards: whole image, no description, title + Explore Collection..
   assert.match(section, /aspect-square/, "square frame for square compositions: no stretching, no bands");
   assert.doesNotMatch(section, /\{description\}/, "no description on the cards");
   assert.match(section, /Explore Collection/);
-  assert.match(section, /<LoopCarousel label="Fragrance note collections" controlNoun="collections" slideClassName=\{SLIDE\} autoplayMs=\{NOTES_AUTOPLAY_MS\}>/);
-  assert.match(section, /export const NOTES_AUTOPLAY_MS = 4500;/, "calm autoplay: one collection every 4.5 s");
+  assert.match(section, /<LoopCarousel label="Fragrance note collections" controlNoun="collections" slideClassName=\{SLIDE\} driftSpeed=\{NOTES_DRIFT_SPEED\}>/);
+  assert.match(section, /export const NOTES_DRIFT_SPEED = 30;/, "calm autoplay: a slow continuous drift (30 px/s)");
   assert.match(read("src/app/notes/page.tsx"), /<ExploreByNotes headingLevel="h1" layout="grid" \/>/);
   console.log("   ✓ contain in a square frame, no descriptions, CTA kept; /notes keeps a grid");
 }
@@ -77,12 +77,18 @@ console.log("4. Carousel: seamless, opt-in autoplay that yields to the visitor, 
   const loop = read("src/components/collection/LoopCarousel.tsx");
   assert.match(loop, /\{slides\(0\)\}\s*\{slides\(1\)\}/, "two copies: seamless wrap");
   assert.match(loop, /aria-hidden=\{copy === 1 \? true : undefined\}\s*inert=\{copy === 1\}/, "the copy is hidden from assistive tech and the keyboard");
-  assert.doesNotMatch(loop, /speed \* dt|speed = \d+/, "no continuous drift: autoplay steps one card with the arrows' glide");
-  assert.match(loop, /if \(st\.tween\) frame = requestAnimationFrame\(tick\)/, "the frame loop runs only while a card glides (also during autoplay)");
+  // Continuous drift (requested after Stage 7): eased in and out, the frame loop stops when nothing moves.
+  assert.match(loop, /st\.offset = wrap\(st\.offset \+ \(st\.velocity \* dt\) \/ 1000\);/, "continuous drift, wrapped seamlessly");
+  assert.match(loop, /st\.velocity \+= \(target - st\.velocity\) \* \(1 - Math\.exp\(-dt \/ DRIFT_EASE_MS\)\);/, "eases in and out (no abrupt start or stop)");
+  assert.match(loop, /Math\.min\(64, now - st\.lastFrame\)/, "never jumps after a hidden tab or a long frame");
+  assert.match(loop, /if \(st\.tween \|\| st\.driftTarget > 0 \|\| st\.velocity > 0\) frame = requestAnimationFrame\(tick\);/, "the frame loop runs only while something moves or may move");
   // Autoplay is opt-in and yields to the visitor (Stage 6, approved).
-  assert.match(loop, /autoplayMs\?: number;/, "autoplay only when a carousel asks for it");
-  assert.match(loop, /const autoplaying = Boolean\(autoplayMs\) && !reducedMotion && !userPaused && !hovering && !focusWithin && inView && pageVisible;/, "pauses for reduced motion, Pause, hover, focus, off-screen and hidden tab");
-  assert.match(loop, /if \(s\.current\.drag \|\| performance\.now\(\) < s\.current\.wheelUntil\) setMoves/, "never fights a drag, swipe or trackpad scroll");
+  assert.match(loop, /driftSpeed\?: number;/, "autoplay only when a carousel asks for it");
+  assert.match(loop, /const autoplaying = Boolean\(driftSpeed\) && !reducedMotion && !userPaused && !hovering && !focusWithin && inView && pageVisible;/, "pauses for reduced motion, Pause, hover, focus, off-screen and hidden tab");
+  assert.match(loop, /s\.current\.driftTarget = autoplaying && driftSpeed \? driftSpeed : 0;/, "pausing eases the drift to a stop");
+  assert.match(loop, /\} else if \(st\.drag \|\| now < st\.wheelUntil \|\| now < st\.resumeAt\) \{\s+st\.velocity = 0;/, "never fights a drag, swipe or trackpad scroll, and waits after one");
+  assert.equal(loop.split("st.resumeAt = performance.now() + RESUME_AFTER_MS").length - 1, 3, "arrows, drag/swipe and trackpad all hold the drift briefly");
+  assert.match(loop, /dir === 1 \? Math\.floor\(at \+ 0\.02\) \+ 1 : Math\.ceil\(at - 0\.02\) - 1/, "arrows from a mid-card drift position: never a backwards or double step");
   // Stage 7 root cause: a clicked or tapped arrow keeps focus, and any focus used to pause autoplay for good.
   assert.match(loop, /const keyboard = \(e\.target as HTMLElement\)\.matches\(":focus-visible"\);\s+setFocusWithin\(keyboard\);/, "only keyboard focus pauses autoplay");
   assert.match(loop, /region\.addEventListener\("wheel", onWheel, \{ passive: false \}\)/, "trackpad sideways scrolling moves the cards");

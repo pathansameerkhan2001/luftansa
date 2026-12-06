@@ -117,7 +117,7 @@ console.log("4. Kept: functional interaction only...");
   assert.match(css, /@keyframes ticker-scroll[\s\S]*translate3d\(-50%, 0, 0\)/, "moves exactly one half per cycle: seamless");
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.ticker-track\[data-ready\] \{\s*animation: none;/, "no animation with reduced motion");
   const loop = read("src/components/collection/LoopCarousel.tsx");
-  assert.ok(!/speed \* dt|holdUntil/.test(loop), "notes carousel never drifts continuously (autoplay steps one card, opt-in)");
+  assert.match(loop, /driftSpeed\?: number;/, "notes carousel drift is opt-in (no other carousel moves by itself)");
   assert.match(loop, /startGlide\.current\(\)/, "arrows still glide one card");
   for (const k of ["dropdown-in", "panel-in", "dialog-in", "value-in"]) assert.match(css, new RegExp(`@keyframes ${k}`), `${k} kept (menu/dialog feedback)`);
   console.log("   ✓ accessible looping ticker, opt-in carousel autoplay, menu and dialog transitions");
