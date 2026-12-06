@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { IMAGE_DEVICE_SIZES } from "./src/lib/media/image-variants";
 import type { RemotePattern } from "next/dist/shared/lib/image-config";
 
 // Optional CloudFront (or other CDN) origin for S3 assets. Server-side only.
@@ -31,6 +32,8 @@ const nextConfig: NextConfig = {
     loader: "custom",
     loaderFile: "./src/lib/image-loader.ts",
     formats: ["image/avif", "image/webp"],
+    // Must match what /media resizes (src/lib/media/image-variants.ts).
+    deviceSizes: [...IMAGE_DEVICE_SIZES],
     remotePatterns: cdnPatterns,
     // Cache optimized variants for a day; source objects rarely change.
     minimumCacheTTL: 86400,

@@ -7,8 +7,13 @@
  * per image (and the work and CDN cache they need) stays bounded.
  */
 
-/** next/image's default deviceSizes + imageSizes (next.config.ts leaves them unchanged). */
-export const IMAGE_WIDTHS = [16, 32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840] as const;
+/**
+ * next/image's imageSizes + deviceSizes. deviceSizes (next.config.ts) adds
+ * 1440 to Next's defaults: a 1366–1440px laptop at 1x then gets a 1440px hero
+ * instead of the 1920px file (about 40% fewer bytes).
+ */
+export const IMAGE_DEVICE_SIZES = [640, 750, 828, 1080, 1200, 1440, 1920, 2048, 3840] as const;
+export const IMAGE_WIDTHS = [16, 32, 48, 64, 96, 128, 256, 384, ...IMAGE_DEVICE_SIZES] as const;
 
 /** Qualities in use on the site (50, 55, 75, 80) with room either side. */
 export const IMAGE_QUALITIES = [50, 55, 60, 65, 70, 75, 80, 85, 90] as const;

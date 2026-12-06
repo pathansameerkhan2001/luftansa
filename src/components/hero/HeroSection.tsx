@@ -1,4 +1,3 @@
-import { getImageProps } from "next/image";
 import { getAssetUrl } from "@/lib/assets";
 import { MOBILE_MAX_WIDTH_PX, visibilityClassName } from "@/lib/cms/fields";
 import { loadPublished } from "@/lib/cms/loader";
@@ -10,6 +9,7 @@ import { HeroBanner } from "./HeroBanner";
 import type { HeroImgProps, HeroSlideClient } from "./HeroSlides";
 // Code-split slideshow: its script loads only when slides are rendered.
 import { HeroSlidesLazy as HeroSlides } from "./HeroSlidesLazy";
+import { heroImageProps } from "./hero-image";
 import { heroBoxAspect } from "./hero-sizing";
 import { HeroStage, type ResolvedHeroImage } from "./HeroStage";
 
@@ -40,9 +40,12 @@ export async function renderHeroPayload(payload: unknown, visibility: { desktop:
   return <HeroBanner view={resolveHeroView(parsed.data, getAssetUrl)} className={className} aspects={{ desktop, mobile }} />;
 }
 
-/** next/image attributes for a hero image (server), passed to the client carousel as plain data. */
+/**
+ * next/image attributes for a hero image (server), passed to the client carousel as plain data.
+ * Only the first slide's image(s) are prioritised (and preloaded by HeroSlides for the screens that show them).
+ */
 function heroImg(src: string, alt: string, priority: boolean): HeroImgProps {
-  const { props } = getImageProps({ src, alt, fill: true, sizes: "100vw", quality: 80, priority });
+  const props = heroImageProps(src, alt, { fill: true }, priority);
   // The carousel positions and sizes the image itself (absolute, object-fit cover).
   const { style: _style, ...rest } = props;
   void _style;

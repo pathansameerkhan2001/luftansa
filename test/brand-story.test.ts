@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 // Loaded through the "@" alias so it shares one AWS SDK instance with the services under test.
 import { InMemoryDynamoClient } from "@/../test/helpers/in-memory-dynamo";
-import { BRAND_STORY_DEFAULT, BRAND_STORY_MODULE, brandStoryPayloadSchema, resolveBrandStory, toBrandStoryView } from "@/lib/cms/modules/brand-story";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { BRAND_STORY_DEFAULT, BRAND_STORY_MODULE, STORY_CTA_DEFAULT_HREF, brandStoryPayloadSchema, resolveBrandStory, storyCtaLabel, toBrandStoryView } from "@/lib/cms/modules/brand-story";
+import { ABOUT_ROUTE } from "@/lib/routes";
 import { resolvePublished } from "@/lib/cms/published";
 import { CMS_MODULES, getCmsModule } from "@/lib/cms/registry";
 import { createEntry, listEntries, publishEntry, saveDraft, unpublishEntry } from "@/lib/cms/service";
@@ -20,9 +23,9 @@ console.log("1. Defaults keep today's section...");
 {
   assert.ok(brandStoryPayloadSchema.safeParse(BRAND_STORY_DEFAULT).success);
   const v = toBrandStoryView(BRAND_STORY_DEFAULT, url);
-  assert.deepEqual([v.eyebrow, v.heading, v.cta?.label, v.cta?.href, v.image, v.imagePosition, v.background], ["Our Brand", "The Luftansa Story", "Discover Our Story", undefined, undefined, "left", "ivory"]);
+  assert.deepEqual([v.eyebrow, v.heading, v.cta?.label, v.cta?.href, v.image, v.imagePosition, v.background], ["Our Brand", "The Luftansa Story", "Discover Our Story", "/our-story", undefined, "left", "ivory"]);
   assert.match(v.paragraphs[0], /^At Luftansa Fragrances, we believe every fragrance tells a story\./);
-  console.log("   ✓ eyebrow, heading, description, button (no link yet), image frame, layout");
+  console.log("   ✓ eyebrow, heading, description, button → Our Story page, image frame, layout");
 }
 
 console.log("2. Validation...");
@@ -45,7 +48,8 @@ console.log("2. Validation...");
   ];
   for (const [label, patch] of bad) assert.ok(!brandStoryPayloadSchema.safeParse(story(patch)).success, label);
   const ok = brandStoryPayloadSchema.parse(story({ cta: { show: true, label: "Read more", href: "" } }));
-  assert.equal(ok.cta.href, undefined, "empty destination = label without a link");
+  assert.equal(ok.cta.href, undefined, "empty destination is stored as none");
+  assert.equal(toBrandStoryView(ok, url).cta?.href, "/our-story", "no destination: the button opens the Our Story page (never a dead label)");
   assert.ok(brandStoryPayloadSchema.safeParse(story({ cta: { show: true, label: "Our story", href: "/#brand-story-heading" } })).success);
   assert.ok(brandStoryPayloadSchema.safeParse(story({ cta: { show: true, label: "Instagram", href: "https://www.instagram.com/luftansa/" } })).success);
   const withImage = brandStoryPayloadSchema.parse(story({ image: { key: IMG, alt: "Perfumer at work" } }));
@@ -70,6 +74,14 @@ console.log("3. What the section shows...");
   assert.deepEqual(v.image, { src: `/media/${IMG}`, alt: "Perfumer at work", position: "30% 70%" });
   assert.deepEqual([v.imagePosition, v.background], ["right", "cream"]);
   assert.equal(toBrandStoryView({ ...p, cta: { ...p.cta, show: false } }, url).cta, undefined, "button hidden");
+  // Stage 7: "Discover Our Story" always works; an old "(Coming Soon)" suffix is dropped.
+  assert.equal(STORY_CTA_DEFAULT_HREF, ABOUT_ROUTE, "same address as the header/footer Our Story link");
+  assert.equal(BRAND_STORY_DEFAULT.cta.href, "/our-story", "default content links to Our Story");
+  assert.deepEqual(toBrandStoryView({ ...p, cta: { show: true, label: "Discover Our Story (Coming Soon)" } }, url).cta, { label: "Discover Our Story", href: "/our-story" });
+  assert.equal(storyCtaLabel("Discover Our Story [coming soon] "), "Discover Our Story");
+  assert.equal(storyCtaLabel("Coming soon to stores"), "Coming soon to stores", "only a trailing (Coming Soon) note is removed");
+  const storyComponent = readFileSync(path.join(process.cwd(), "src/components/story/BrandStory.tsx"), "utf8");
+  assert.ok(!/coming soon|aria-disabled/i.test(storyComponent), "no disabled 'coming soon' button left");
 
   const fallback = { source: "fallback" as const, items: [{ payload: BRAND_STORY_DEFAULT }] };
   assert.equal(resolveBrandStory(fallback, url)?.heading, "The Luftansa Story", "never published / database unavailable → default");

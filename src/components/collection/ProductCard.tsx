@@ -26,6 +26,8 @@ interface ProductCardProps {
   placeholder?: PlaceholderKind;
   /** Responsive `sizes` for the photograph (defaults suit the homepage carousels). */
   imageSizes?: string;
+  /** The listing's first photo (its likely LCP image): fetched eagerly at high priority. Only one card per page. */
+  priority?: boolean;
 }
 
 /**
@@ -37,6 +39,7 @@ export function ProductCard({
   product,
   placeholder,
   imageSizes = "(min-width: 1280px) 22vw, (min-width: 640px) 45vw, 85vw",
+  priority = false,
 }: ProductCardProps) {
   const { name, description, href, options, image } = product;
   const fromPrice = startingPrice(options);
@@ -62,6 +65,7 @@ export function ProductCard({
             src={image.src}
             alt={image.alt}
             sizes={imageSizes}
+            {...(priority ? { priority: true, fetchPriority: "high" as const } : {})}
             preset="card"
             objectPosition={image.objectPosition}
             imageClassName="transition-[transform,opacity,translate,scale] duration-700 ease-luxe group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"

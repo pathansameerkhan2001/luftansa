@@ -43,16 +43,17 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
  * press glides one card (a short requestAnimationFrame tween that runs only
  * while it is moving); with reduced motion, arrows jump instead of gliding.
  *
- * Images: slides outside the first view should use loading="lazy" (they do not
- * compete with the page's own loading). Cards outside the clipped window would
- * otherwise only start loading as they glide in, so every lazy image is
- * requested once the page has finished loading (when the browser is idle), or
- * earlier if the carousel comes within ~1.5 screens. The duplicate set uses
+ * Images: slides should use loading="lazy" (they do not compete with the
+ * page's own loading). Cards outside the clipped window would otherwise only
+ * start loading as they glide in, so every lazy image is requested once the
+ * carousel comes within ~1.5 screens (never before: nothing is downloaded for
+ * a visitor who does not scroll that far). The duplicate set uses
  * the same URLs (same srcset/sizes), so it never downloads anything twice.
  *
- * Arrows move one card; mouse and touch drag move freely (vertical page
- * scrolling is left to the browser) and settle on the nearest card; the click
- * that ends a drag never opens a link.
+ * Arrows move one card; mouse and touch drag, and trackpad sideways scrolling,
+ * move freely (vertical page scrolling is left to the browser) and settle on
+ * the nearest card; the click that ends a drag never opens a link. Only
+ * keyboard focus pauses autoplay (a clicked or tapped arrow keeps focus).
  */
 export function LoopCarousel({ label, children, slideClassName, controlNoun = "items", autoplayMs }: LoopCarouselProps) {
   const regionRef = useRef<HTMLDivElement>(null);
@@ -77,6 +78,8 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     step: 0,
     tween: null as null | { from: number; to: number; start: number; ms: number },
     drag: null as null | { x: number; y: number; from: number; id: number; moved: boolean; type: string },
+    /** Until when a trackpad / sideways wheel gesture counts as in progress (performance.now()). */
+    wheelUntil: 0,
     reduced: false,
   });
   s.current.reduced = reducedMotion;
@@ -127,8 +130,9 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(region);
-    // Request every slide image (not each one only as it glides into the clipped window):
-    // after the page has loaded, when idle, or as soon as the carousel approaches.
+    // Request every slide image (not each one only as it glides into the clipped window) once the
+    // carousel is within ~1.5 screens. Never earlier: a visitor who does not scroll down does not
+    // download them, and they never compete with the images at the top of the page.
     let warmed = false;
     const warm = () => {
       if (warmed) return;
@@ -138,10 +142,6 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     };
     const approach = new IntersectionObserver(([e]) => e.isIntersecting && warm(), { rootMargin: "150% 0px" });
     approach.observe(region);
-    // Safari has no requestIdleCallback: a short timeout instead.
-    const idle = () => (typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(warm, { timeout: 2000 }) : setTimeout(warm, 200));
-    if (document.readyState === "complete") idle();
-    else window.addEventListener("load", idle, { once: true });
 
     // Glide loop: runs only while an arrow glide is in progress, then stops.
     let frame = 0;
@@ -166,7 +166,6 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
       cancelAnimationFrame(frame);
       ro.disconnect();
       approach.disconnect();
-      window.removeEventListener("load", idle);
     };
   }, [measure, paint]);
 
@@ -218,8 +217,8 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
   useEffect(() => {
     if (!autoplaying || !autoplayMs) return;
     const id = window.setTimeout(() => {
-      // Never fights a drag in progress: wait for the next turn instead.
-      if (s.current.drag) setMoves((n) => n + 1);
+      // Never fights a drag, swipe or trackpad scroll in progress: wait for the next turn instead.
+      if (s.current.drag || performance.now() < s.current.wheelUntil) setMoves((n) => n + 1);
       else move(1);
     }, autoplayMs);
     return () => window.clearTimeout(id);
@@ -273,6 +272,25 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
       window.setTimeout(() => track.removeEventListener("click", swallow, { capture: true }), 0);
     };
     const onDragStart = (e: DragEvent) => e.preventDefault();
+    // Trackpad two-finger sideways scroll (and Shift + mouse wheel) moves the cards; vertical scrolling
+    // stays with the page. When the gesture stops, the track settles on the nearest card.
+    let settle = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (!st.setWidth || e.ctrlKey) return; // ctrl + wheel is the browser's zoom
+      const px = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? region.clientWidth : 1;
+      const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+      if (Math.abs(dx) <= Math.abs(e.shiftKey ? 0 : e.deltaY)) return;
+      e.preventDefault(); // not the page's sideways scroll or the browser's back/forward swipe
+      st.tween = null;
+      st.offset += dx * px;
+      st.wheelUntil = performance.now() + 400;
+      paint();
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        if (st.step) glideTo(Math.round(st.offset / st.step) * st.step);
+        setMoves((n) => n + 1);
+      }, 140);
+    };
     // Only our own capture ending counts (a touched link's implicit capture is lost when the track
     // takes it over; that bubbles here too and must not end the drag).
     const onLost = (e: PointerEvent) => {
@@ -288,6 +306,7 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     track.addEventListener("pointercancel", onUp);
     track.addEventListener("lostpointercapture", onLost);
     track.addEventListener("dragstart", onDragStart);
+    region.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("blur", onBlur);
     return () => {
       track.removeEventListener("pointerdown", onDown);
@@ -296,15 +315,20 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
       track.removeEventListener("pointercancel", onUp);
       track.removeEventListener("lostpointercapture", onLost);
       track.removeEventListener("dragstart", onDragStart);
+      region.removeEventListener("wheel", onWheel);
+      window.clearTimeout(settle);
       window.removeEventListener("blur", onBlur);
     };
   }, [glideTo, paint]);
 
   // Keyboard: bring a focused card fully into view (mouse focus never moves the track).
+  // Only keyboard focus pauses autoplay: a mouse click or a tap on an arrow or card also focuses it,
+  // and that focus stays until something else is clicked, which used to stop autoplay for good.
   const onFocus = (e: FocusEvent<HTMLDivElement>) => {
-    setFocusWithin(true);
+    const keyboard = (e.target as HTMLElement).matches(":focus-visible");
+    setFocusWithin(keyboard);
     const st = s.current;
-    if (!(e.target as HTMLElement).matches(":focus-visible")) return;
+    if (!keyboard) return;
     const track = trackRef.current;
     const slide = (e.target as HTMLElement).closest<HTMLElement>("[data-loop-slide]");
     if (!track || !slide || !st.setWidth) return;

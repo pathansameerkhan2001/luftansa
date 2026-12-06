@@ -7,6 +7,18 @@ import type { MediaStorage, StoredObjectInfo } from "./storage";
 export const MEDIA_CACHE_CONTROL = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
 
 /**
+ * Uploads are stored under a new key with a millisecond timestamp
+ * (".../1796045407230-name.png", written only if the key is free), so a key's
+ * bytes never change: browsers and the CDN may keep them for a year. Fixed
+ * keys (e.g. logo/logo.jpeg) keep the short policy above.
+ */
+export const MEDIA_IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, s-maxage=31536000, immutable";
+const VERSIONED_KEY = /(^|\/)\d{13}-[^/]+$/;
+
+/** Cache-Control for a stored file or one of its resized copies (pure). */
+export const mediaCacheControl = (key: string) => (VERSIONED_KEY.test(key) ? MEDIA_IMMUTABLE_CACHE_CONTROL : MEDIA_CACHE_CONTROL);
+
+/**
  * Largest byte range served per request. Ranges are returned as a buffered
  * slice with an exact Content-Length (Safari is strict about 206 responses,
  * and buffered serverless responses must stay well below ~4.5 MB). Longer
@@ -33,10 +45,10 @@ async function readAll(stream: ReadableStream<Uint8Array>, expected: number): Pr
   return out;
 }
 
-function baseHeaders(info: StoredObjectInfo): Headers {
+function baseHeaders(info: StoredObjectInfo, key: string): Headers {
   const h = new Headers({
     "Content-Type": info.contentType,
-    "Cache-Control": MEDIA_CACHE_CONTROL,
+    "Cache-Control": mediaCacheControl(key),
     "X-Content-Type-Options": "nosniff",
     "Accept-Ranges": "bytes",
   });
@@ -69,7 +81,7 @@ export async function serveMedia(
     if (method === "GET" && !request.headers.get("range") && !request.headers.get("if-none-match")) {
       const obj = await storage.read(key);
       if (!obj) return notFound();
-      const h = baseHeaders(obj);
+      const h = baseHeaders(obj, key);
       h.set("Content-Length", String(obj.size));
       return new Response(obj.body, { status: 200, headers: h });
     }
@@ -85,20 +97,20 @@ export async function serveMedia(
     const parsed = rangeAllowed ? parseRange(rangeHeader, info.size) : ({ kind: "none" } as const);
 
     if (parsed.kind === "unsatisfiable") {
-      const h = baseHeaders(info);
+      const h = baseHeaders(info, key);
       h.set("Content-Range", `bytes */${info.size}`);
       h.set("Cache-Control", "no-store");
       return new Response(null, { status: 416, headers: h });
     }
 
     if (parsed.kind === "none" && ifNoneMatch && info.etag && ifNoneMatch === info.etag) {
-      return new Response(null, { status: 304, headers: baseHeaders(info) });
+      return new Response(null, { status: 304, headers: baseHeaders(info, key) });
     }
 
     if (parsed.kind === "range") {
       const range = { start: parsed.range.start, end: Math.min(parsed.range.end, parsed.range.start + maxRange - 1) };
       const length = range.end - range.start + 1;
-      const h = baseHeaders(info);
+      const h = baseHeaders(info, key);
       h.set("Content-Range", contentRangeHeader(range, info.size));
       h.set("Content-Length", String(length));
       if (method === "HEAD") return new Response(null, { status: 206, headers: h });
@@ -108,7 +120,7 @@ export async function serveMedia(
       return new Response(bytes, { status: 206, headers: h });
     }
 
-    const h = baseHeaders(info);
+    const h = baseHeaders(info, key);
     h.set("Content-Length", String(info.size));
     if (method === "HEAD") return new Response(null, { status: 200, headers: h });
     const obj = await storage.read(key);

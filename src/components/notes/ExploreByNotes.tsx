@@ -27,14 +27,11 @@ function NoteCard({
   category,
   sizes,
   maxImageWidth,
-  eager = false,
 }: {
   category: NoteCategory;
   sizes: string;
   /** Largest variant offered: carousel cards are ≤350 CSS px, so 640 is already ~2× on phones. */
   maxImageWidth: number;
-  /** Start downloading with the page (the cards in view when the carousel appears). */
-  eager?: boolean;
 }) {
   const { label, title, image, href } = category;
   const variants = image.variants?.filter((v) => v.width <= maxImageWidth) ?? [];
@@ -54,9 +51,9 @@ function NoteCard({
       <div data-carousel-media className="relative aspect-square bg-brand-cream">
         {src ? (
           // Plain <img>: real pre-sized variants (scripts/optimize-note-images.mjs) instead of the
-          // site loader, which passes /public files through unresized. The cards in view when the
-          // carousel appears download with the page (normal priority, never ahead of the hero); the
-          // rest are lazy and the carousel fetches them once the page has loaded (LoopCarousel).
+          // site loader, which passes /public files through unresized. Always lazy: the section is
+          // far below the fold, and eager cards were preloaded with the page, ahead of the hero
+          // image (~220 KB on phones). The carousel requests them all as it approaches (LoopCarousel).
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={src}
@@ -65,7 +62,7 @@ function NoteCard({
             width={largest?.width ?? 640}
             height={largest?.width ?? 640}
             alt={image.alt}
-            loading={eager ? "eager" : "lazy"}
+            loading="lazy"
             decoding="async"
             draggable={false}
             className="absolute inset-0 size-full object-contain"
@@ -151,9 +148,8 @@ export function ExploreByNotes({
         {layout === "carousel" ? (
           <div className="mt-9 sm:mt-12">
             <LoopCarousel label="Fragrance note collections" controlNoun="collections" slideClassName={SLIDE} autoplayMs={NOTES_AUTOPLAY_MS}>
-              {categories.map((category, i) => (
-                // Up to ~4.2 cards (five, partly) are in view when the carousel appears.
-                <NoteCard key={category.slug} category={category} sizes={CAROUSEL_SIZES} maxImageWidth={640} eager={i < 5} />
+              {categories.map((category) => (
+                <NoteCard key={category.slug} category={category} sizes={CAROUSEL_SIZES} maxImageWidth={640} />
               ))}
             </LoopCarousel>
           </div>

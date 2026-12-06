@@ -36,7 +36,9 @@ function FooterBrand() {
             alt=""
             width={LOGO.width}
             height={LOGO.height}
-            sizes="80px"
+            // Same quality and sizes as the header logo: the browser reuses that file instead of downloading a second copy.
+            quality={85}
+            sizes="(min-width: 1024px) 96px, 80px"
             className="absolute mix-blend-multiply"
             style={{
               width: pct(LOGO.width / WINDOW.width),

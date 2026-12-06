@@ -198,8 +198,8 @@ export function BrandStoryEditor() {
               max={300}
               error={errors.ctaHref}
               onChange={(ctaHref) => set({ ctaHref })}
-              placeholder="/#personality-collection"
-              help="A page on this site starting with /, or a full https:// address (opens in a new tab). Empty: the label is shown without a link."
+              placeholder="/our-story"
+              help="A page on this site starting with /, or a full https:// address (opens in a new tab). Empty: opens the Our Story page (/our-story)."
             />
           </div>
         ) : null}

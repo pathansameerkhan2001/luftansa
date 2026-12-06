@@ -6,6 +6,7 @@ import { ExploreByNotes } from "@/components/notes/ExploreByNotes";
 import { InstagramReels } from "@/components/reels/InstagramReels";
 import { BrandStory } from "@/components/story/BrandStory";
 import { FaqSection } from "@/components/faq/FaqSection";
+import { GoogleReviews } from "@/components/reviews/GoogleReviews";
 
 /**
  * Catalogue sections read DynamoDB. The page is cached and refreshed on demand
@@ -27,6 +28,7 @@ export default function Home() {
       <BrandStory />
       <InstagramReels />
       <FaqSection />
+      <GoogleReviews />
     </main>
   );
 }

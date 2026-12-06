@@ -11,10 +11,11 @@ export const LISTING_IMAGE_SIZES = "(min-width: 1280px) 290px, (min-width: 1024p
 export function ProductGrid({ products, label }: { products: readonly ProductCardData[]; label: string }) {
   return (
     <ul className="mt-10 grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 sm:mt-12 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4" aria-label={label}>
-      {products.map((p) => (
+      {products.map((p, i) => (
         <li key={p.slug}>
           <div data-listing-product={p.slug} className="relative h-full">
-            <ProductCard product={p} imageSizes={LISTING_IMAGE_SIZES} />
+            {/* First photo: above the fold on every screen, the page's likely LCP image. The rest stay lazy. */}
+            <ProductCard product={p} imageSizes={LISTING_IMAGE_SIZES} priority={i === 0} />
           </div>
         </li>
       ))}
