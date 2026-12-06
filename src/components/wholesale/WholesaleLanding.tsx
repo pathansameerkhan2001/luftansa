@@ -5,22 +5,12 @@ import { ProductGrid } from "@/components/collection/ProductGrid";
 import type { ProductCardData } from "@/components/collection/ProductCard";
 import { Breadcrumbs, PageFrame } from "@/components/layout/PageHeader";
 import { verifiedWholesaleDocuments, type WholesaleDocument, type WholesaleDocumentKind } from "@/data/wholesale-documents";
-import { STORE_NAME, whatsappHref } from "@/data/store";
-import { LOGO_MARK_WINDOW as W } from "@/components/header/brand-mark";
-import { BRAND_ASSETS, getAssetUrl } from "@/lib/assets";
+import { whatsappHref } from "@/data/store";
+import { getAssetUrl } from "@/lib/assets";
+import { WHOLESALE_IMAGE } from "@/data/wholesale-image.generated";
 import type { NavCollection } from "@/lib/cms/modules/nav-collections";
 import { WHOLESALE_DOCUMENTS_MESSAGE, WHOLESALE_WHATSAPP_MESSAGE } from "@/lib/storefront/wholesale";
 import { WholesaleEnquiryForm } from "./WholesaleEnquiryForm";
-
-const pct = (n: number) => `${(n * 100).toFixed(4)}%`;
-/** Positions the full logo file so only LOGO_MARK_WINDOW (the hummingbird artwork) shows, as in the header. */
-const LOGO_WINDOW_STYLE = {
-  width: pct(BRAND_ASSETS.logo.width / W.width),
-  height: pct(BRAND_ASSETS.logo.height / W.height),
-  left: pct(-W.x / W.width),
-  top: pct(-W.y / W.height),
-  maxWidth: "none",
-} as const;
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand-gold";
 const PRIMARY = `group inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-brand-black px-6 text-[12px] font-semibold tracking-[0.12em] whitespace-nowrap text-white uppercase transition-[background-color,scale] duration-300 hover:bg-[#3a3833] active:scale-[0.98] motion-reduce:transition-none min-[400px]:px-7 min-[400px]:text-[12.5px] min-[400px]:tracking-[0.14em] ${FOCUS}`;
@@ -56,43 +46,51 @@ function Eyebrow({ children, center = false }: { children: ReactNode; center?: b
   );
 }
 
+/** The page's built-in image: the photo Luftansa supplied, as pre-sized WebP variants. */
+const BUILT_IN_ALT = "Luftansa fragrance oils in silver aluminium bottles of several sizes, each labelled with the Luftansa hummingbird logo";
+const builtInSrc = (w: number) => `/images/wholesale/${WHOLESALE_IMAGE.name}-${WHOLESALE_IMAGE.hash}-${w}.webp`;
+const HERO_SIZES = "(min-width: 1280px) 640px, (min-width: 1024px) 52vw, calc(100vw - 48px)";
+const HERO_FRAME = "rounded-[26px] bg-brand-ivory p-2 shadow-[0_1px_2px_rgba(23,23,23,0.04),0_26px_60px_-34px_rgba(60,45,20,0.5)] ring-1 ring-brand-gold/35 sm:p-3";
+const HERO_IMG = "block h-auto max-h-[78vh] w-full rounded-[19px] bg-brand-cream object-contain";
+
 /**
- * The collection image from the Media Library (Admin → Collections Menu →
- * image), shown whole at its own shape: never cropped or stretched. Its
- * width and height come from the file itself, so the space is reserved before
- * it loads (no layout shift). Before an image is chosen, a quiet branded panel.
+ * The hero image, shown whole at its own shape: never cropped or stretched,
+ * with its width and height known up front (space reserved, no layout shift).
+ *
+ * - An image chosen for the collection in Admin → Collections Menu (from the
+ *   Media Library) is shown when there is one.
+ * - Otherwise the photo Luftansa supplied for this page, bundled with the site
+ *   (public/images/wholesale, scripts/optimize-wholesale-image.mjs), so the
+ *   page never falls back to a logo panel.
  */
 function HeroImage({ image }: { image?: { src: string; alt: string; aspect?: number } }) {
-  const frame = "rounded-[26px] bg-brand-ivory p-2 shadow-[0_1px_2px_rgba(23,23,23,0.04),0_26px_60px_-34px_rgba(60,45,20,0.5)] ring-1 ring-brand-gold/35 sm:p-3";
   if (!image) {
+    const { width, height, widths } = WHOLESALE_IMAGE;
     return (
-      <div className={frame} data-wholesale-image="placeholder">
-        <div className="relative flex aspect-[3/2] flex-col items-center justify-center overflow-hidden rounded-[19px] bg-gradient-to-br from-brand-cream via-brand-ivory to-brand-cream ring-1 ring-brand-gold/15">
-          {/* The hummingbird artwork only, through the header's window onto the logo file (its old wordmark stays out of view). */}
-          <span className="relative block h-[42%] overflow-hidden" style={{ aspectRatio: `${W.width} / ${W.height}` }}>
-            <Image src={getAssetUrl(BRAND_ASSETS.logo.key)} alt="" width={BRAND_ASSETS.logo.width} height={BRAND_ASSETS.logo.height} sizes="(min-width: 1024px) 240px, 160px" className="absolute mix-blend-multiply" style={LOGO_WINDOW_STYLE} />
-          </span>
-          <span aria-hidden="true" className="mt-4 h-px w-14 bg-brand-gold/70" />
-          <span className="mt-3 font-serif text-[17px] font-semibold tracking-[0.02em] text-brand-black/80 sm:text-[20px]">{STORE_NAME}</span>
-        </div>
-      </div>
+      <figure className={HERO_FRAME} data-wholesale-image="built-in">
+        {/* Pre-sized static files (like the notes images): the browser picks the variant for the screen. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={builtInSrc(960)}
+          srcSet={widths.map((w) => `${builtInSrc(w)} ${w}w`).join(", ")}
+          sizes={HERO_SIZES}
+          alt={BUILT_IN_ALT}
+          width={width}
+          height={height}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+          className={HERO_IMG}
+        />
+      </figure>
     );
   }
   // Known shape: its own aspect ratio. Unknown (file not readable yet): a 3:2 frame, shown whole (contain).
   const width = 1600;
   const height = Math.round(width / (image.aspect && Number.isFinite(image.aspect) && image.aspect > 0 ? image.aspect : 1.5));
   return (
-    <figure className={frame} data-wholesale-image="media">
-      <Image
-        src={image.src}
-        alt={image.alt}
-        width={width}
-        height={height}
-        priority
-        quality={85}
-        sizes="(min-width: 1280px) 640px, (min-width: 1024px) 52vw, calc(100vw - 48px)"
-        className="block h-auto max-h-[78vh] w-full rounded-[19px] bg-brand-cream object-contain"
-      />
+    <figure className={HERO_FRAME} data-wholesale-image="media">
+      <Image src={image.src} alt={image.alt} width={width} height={height} priority quality={85} sizes={HERO_SIZES} className={HERO_IMG} />
     </figure>
   );
 }

@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { HEADER_BRAND_NAME, LOGO_MARK_WINDOW } from "@/components/header/brand-mark";
-import { buildPrimaryNav } from "@/components/header/nav-config";
+import { buildPrimaryNav, UTILITY_LINKS } from "@/components/header/nav-config";
 import { BRAND_ASSETS } from "@/lib/assets";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -57,23 +57,26 @@ console.log("2. Header layout: logo + brand name left, navigation, tools right..
   const header = read("src/components/header/SiteHeader.tsx");
   const order = ["<BrandLogo />", "<DesktopNav", "<UtilityNav />", "<MobileMenu"].map((t) => header.indexOf(t));
   assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || v > order[i - 1]), "logo, nav, tools, menu (left to right)");
-  assert.match(header, /h-16 [^"]*lg:h-\[88px\]/, "fixed row height: no layout shift");
+  assert.match(header, /h-\[68px\] [^"]*lg:h-\[108px\]/, "fixed row height: no layout shift");
   assert.match(header, /announcement === undefined \? <AnnouncementBar \/> : announcement/, "admin previews can still replace the bar");
 
   const tools = read("src/components/header/UtilityNav.tsx");
-  // Rendered: the search icon, then LINKS in order (account, then bag).
+  // Rendered: the search icon, then LINKS in order (account, Admin Login, then bag).
   assert.ok(tools.indexOf("<SearchToggle />") < tools.indexOf("{LINKS.map("), "search before the account and bag icons");
-  assert.ok(tools.indexOf("UTILITY_LINKS.account") < tools.indexOf("UTILITY_LINKS.cart, Icon: ShoppingBag"), "account before bag");
+  assert.ok(tools.indexOf("UTILITY_LINKS.account") < tools.indexOf("UTILITY_LINKS.admin") && tools.indexOf("UTILITY_LINKS.admin") < tools.indexOf("UTILITY_LINKS.cart, Icon: ShoppingBag"), "account, Admin Login, bag");
   assert.match(tools, /<CartCountBadge \/>/, "bag count badge kept");
   assert.match(tools, /<li>\s*<SearchToggle \/>/, "search icon on every screen size (no breakpoint class)");
 
   const menu = read("src/components/header/MobileMenu.tsx");
   assert.match(menu, /right-0/, "drawer opens from the right, beside its button");
-  // No public admin link anywhere in the storefront header (desktop icons or mobile drawer);
-  // the protected dashboard itself is unchanged and reached at /admin directly.
-  for (const f of ["SiteHeader.tsx", "UtilityNav.tsx", "MobileMenu.tsx", "DesktopNav.tsx", "BrandLogo.tsx", "SearchToggle.tsx"]) {
-    assert.doesNotMatch(read(`src/components/header/${f}`), /href=["{]?["'`]?\/admin/, `${f}: no admin link in the public header`);
-  }
+  // Admin Login: a visible lock icon in the header on every screen size (desktop and phone),
+  // also labelled in the mobile drawer. It only links to /admin, which stays protected.
+  assert.deepEqual(UTILITY_LINKS.admin, { label: "Admin Login", href: "/admin" });
+  assert.match(tools, /\{ \.\.\.UTILITY_LINKS\.admin, Icon: LockKeyhole, prefetch: false \}/, "lock icon, not prefetched for shoppers");
+  assert.doesNotMatch(tools.slice(tools.indexOf("UTILITY_LINKS.admin"), tools.indexOf("UTILITY_LINKS.cart")), /hideOnMobile/, "not hidden on phones");
+  assert.match(tools, /aria-label=\{label\} title=\{label\}/, "accessible name and tooltip: Admin Login");
+  assert.match(menu, /\{ \.\.\.UTILITY_LINKS\.admin, Icon: LockKeyhole \}/, "also in the mobile drawer");
+  assert.match(read("src/middleware.ts"), /Protects every \/admin route except \/admin\/login/, "the /admin routes stay behind the sign-in check");
   assert.ok(existsSync(path.join(ROOT, "src/app/admin/(protected)/layout.tsx")) || existsSync(path.join(ROOT, "src/app/admin/layout.tsx")), "admin route kept");
   assert.match(menu, /role="dialog"[\s\S]*aria-modal="true"/);
 

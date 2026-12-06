@@ -175,8 +175,8 @@ export function HeroSlides({
 
   const boxStyle = box ? ({ "--hero-tm": box.mobile.toFixed(4), "--hero-td": box.desktop.toFixed(4) } as CSSProperties) : undefined;
   const boxClass = box
-    ? "h-[calc(100cqw/var(--hero-tm))] sm:h-[calc(100cqw/var(--hero-td))] lg:h-[min(calc(106cqw/var(--hero-td)),calc(100svh-8rem),1040px)]"
-    : "aspect-square sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-8rem),1040px)]";
+    ? "h-[calc(100cqw/var(--hero-tm))] sm:h-[calc(100cqw/var(--hero-td))] lg:h-[min(calc(106cqw/var(--hero-td)),calc(100svh-9.25rem),1040px)]"
+    : "aspect-square sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-9.25rem),1040px)]";
   const animate = !reduced;
   const showVideoPaused = userPaused;
 

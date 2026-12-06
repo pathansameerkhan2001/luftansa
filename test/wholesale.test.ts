@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { CONTACT, whatsappHref } from "@/data/store";
 import { verifiedWholesaleDocuments, WHOLESALE_DOCUMENTS, type WholesaleDocument } from "@/data/wholesale-documents";
 import {
@@ -59,19 +59,30 @@ console.log("2. Copy and WhatsApp: as supplied, the configured store number...")
   console.log("   ✓ supplied copy and message; store number through whatsappHref; new tab");
 }
 
-console.log("3. Image: the Media Library image, whole, no layout shift; branded panel before upload...");
+console.log("3. Image: the Media Library image, else the supplied photo; whole, no layout shift...");
 {
   const landing = read("src/components/wholesale/WholesaleLanding.tsx");
   assert.match(landing, /collection\.imageKey\s*\?\s*\{ src: getAssetUrl\(collection\.imageKey\)/, "the collection image (Admin → Collections Menu, from the Media Library)");
-  assert.match(landing, /width=\{width\}\s+height=\{height\}/, "intrinsic size from the file's own shape (reserved space)");
+  assert.match(landing, /width=\{width\} height=\{height\}/, "intrinsic size from the file's own shape (reserved space)");
   assert.match(landing, /object-contain/, "never cropped");
   assert.doesNotMatch(landing, /data-wholesale-image="media"[\s\S]{0,400}object-cover/, "no cover crop on the hero image");
   assert.match(landing, /collection\.imageAlt\?\.trim\(\) \|\|/, "the admin's alt text, with a fallback");
-  assert.match(landing, /data-wholesale-image="placeholder"/, "works before an image is uploaded");
-  assert.match(landing, /style=\{LOGO_WINDOW_STYLE\}/, "placeholder shows the hummingbird artwork only (no old wordmark)");
+  // No Media Library image chosen: the photo Luftansa supplied, bundled with the site (never a logo panel).
+  assert.match(landing, /data-wholesale-image="built-in"/);
+  assert.doesNotMatch(landing, /data-wholesale-image="placeholder"|LOGO_WINDOW_STYLE|BRAND_ASSETS\.logo/, "the generic logo is not the wholesale image");
+  const generated = read("src/data/wholesale-image.generated.ts");
+  assert.match(generated, /"width": 1536,\s*"height": 1024/, "the supplied 1536×1024 photo, 3:2");
+  for (const w of [480, 640, 960, 1280, 1536]) {
+    const hash = /"hash": "([0-9a-f]{8})"/.exec(generated)![1];
+    assert.ok(existsSync(new URL(`../public/images/wholesale/fragrance-oils-wholesale-${hash}-${w}.webp`, import.meta.url)), `${w}w variant is in public/`);
+  }
+  assert.match(landing, /srcSet=\{widths\.map/, "responsive variants");
+  assert.match(landing, /width=\{width\}\s+height=\{height\}\s+loading="eager"\s+fetchPriority="high"/, "intrinsic size, loaded first");
+  assert.match(landing, /BUILT_IN_ALT = "Luftansa fragrance oils in silver aluminium bottles/, "describes the photo");
+  assert.match(read("next.config.ts"), /source: "\/images\/wholesale\/:file"/, "hashed files cached for a year");
   assert.doesNotMatch(landing, /unsplash|pexels|placehold\.co|placeholder\.com|picsum/i, "no stock or generated images");
   assert.match(read("src/app/collections/[slug]/page.tsx"), /getImageAspect\(collection\.imageKey\)/);
-  console.log("   ✓ own aspect ratio, contain, alt text, placeholder");
+  console.log("   ✓ own aspect ratio, contain, alt text; supplied photo when none is chosen");
 }
 
 console.log("4. Quality & Infrastructure: nothing shown that is not verified...");
@@ -109,9 +120,10 @@ console.log("5. Enquiry form: validated, composed for WhatsApp, honest about del
   assert.match(form, /Submit Wholesale Enquiry/);
   assert.match(form, /window\.open\(whatsappHref\(composeWholesaleEnquiry\(values\)\), "_blank", "noopener,noreferrer"\)/, "the enquiry goes to WhatsApp");
   assert.doesNotMatch(form, /fetch\(|\/api\//, "nothing is posted to the site (no endpoint exists yet)");
-  assert.match(form, /Online form submission is not set up yet, so nothing is sent from this page\./, "says so plainly");
+  assert.match(form, />\s*Your enquiry will open in WhatsApp for you to send\.\s*</, "one short helper line");
+  assert.doesNotMatch(form, /not set up yet|nothing is sent|backend/i, "no long disclaimer");
   assert.doesNotMatch(form, /[Tt]hank you|has been (sent|received|submitted)/, "no pretend success");
-  assert.match(form, /press send in WhatsApp/);
+  assert.match(form, /Press send in WhatsApp/);
   console.log("   ✓ validation, composed message, WhatsApp delivery, no fake success");
 }
 

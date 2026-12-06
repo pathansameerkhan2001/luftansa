@@ -1,6 +1,6 @@
 "use client";
 
-import { Info, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { whatsappHref } from "@/data/store";
 import {
@@ -38,7 +38,7 @@ const FIELDS: readonly {
  * so the enquiry is not sent to or stored by the site: once every field is
  * valid, "Submit Wholesale Enquiry" opens WhatsApp with the whole enquiry
  * filled in, addressed to the store's configured number, and the visitor
- * sends it there. The page says so (no pretend "sent" message).
+ * sends it there. A one-line note says so; no pretend "sent" message.
  */
 export function WholesaleEnquiryForm() {
   const id = useId();
@@ -123,11 +123,8 @@ export function WholesaleEnquiryForm() {
         ) : null}
       </div>
 
-      <p id={`${id}-note`} className="flex gap-2.5 rounded-xl bg-brand-cream/70 px-4 py-3 text-[13px] leading-relaxed text-brand-text/75 ring-1 ring-brand-gold/25" data-wholesale-form-note>
-        <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#7a5a2b]" strokeWidth={1.75} />
-        <span>
-          Online form submission is not set up yet, so nothing is sent from this page. Submitting opens WhatsApp with your enquiry filled in: press send in WhatsApp to reach our wholesale team.
-        </span>
+      <p id={`${id}-note`} className="text-[13.5px] leading-relaxed text-brand-text/75" data-wholesale-form-note>
+        Your enquiry will open in WhatsApp for you to send.
       </p>
 
       <button
@@ -141,7 +138,7 @@ export function WholesaleEnquiryForm() {
 
       {/* Polite status: WhatsApp was opened, the enquiry is not sent until the visitor sends it there. */}
       <p role="status" className="min-h-5 text-[13.5px] text-brand-text/75">
-        {opened ? "WhatsApp has opened with your enquiry. Please press send in WhatsApp to deliver it to our team." : ""}
+        {opened ? "WhatsApp has opened with your enquiry. Press send in WhatsApp to deliver it to our team." : ""}
       </p>
     </form>
   );
