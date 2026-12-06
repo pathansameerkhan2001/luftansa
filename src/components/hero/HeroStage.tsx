@@ -44,8 +44,8 @@ export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) 
       aria-roledescription={count > 1 ? "carousel" : undefined}
       className="relative w-full bg-brand-cream"
     >
-      {/* Height: ~10% taller than before at every breakpoint; fixed boxes, so no layout shift. */}
-      <div className="relative aspect-[6/5] w-full overflow-hidden sm:aspect-[8/5] lg:aspect-auto lg:h-[clamp(560px,79.5vh,793px)]">
+      {/* Height: square on phones, 3:2 on tablets, the first screen below the header on desktop (lg+, 600–1040px); fixed boxes, so no layout shift. */}
+      <div className="relative aspect-square w-full overflow-hidden sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-8rem),1040px)]">
         {slides.map((slide, i) => (
           <div
             key={slide.src + i}

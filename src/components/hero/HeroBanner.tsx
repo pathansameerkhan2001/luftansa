@@ -56,7 +56,7 @@ function FittedHeroImage({ src, alt, hideOn, priority }: { src: string; alt: str
   const props = heroImageProps(src, alt, reserve, priority);
   const img = (
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
-    <img {...props} alt={alt} className="relative block h-auto w-full object-contain object-center lg:max-h-[min(85vh,912px)]" />
+    <img {...props} alt={alt} className="relative block h-auto w-full object-contain object-center lg:max-h-[min(calc(100svh-8rem),1040px)]" />
   );
   if (!hideOn) return img;
   return (
@@ -76,7 +76,8 @@ function FittedHeroImage({ src, alt, hideOn, priority }: { src: string; alt: str
  * the image's width from the sides around the focal point and never the top or
  * bottom (see hero-sizing.ts). The height is set by CSS from the box ratio, so
  * it is reserved before the image loads (no layout shift). Large screens: also
- * capped at min(85svh, 933px), never below the image's own height. Desktop
+ * capped by the first screen below the header (100svh − 8rem, at most 1040px),
+ * never below the image's own height. Desktop
  * (lg+) is 6% taller than the box ratio (trimming ~3% more per side) for a
  * more spacious hero; phones and tablets keep the box ratio exactly.
  */
@@ -105,7 +106,7 @@ function CroppedHeroImage({
   const box = { "--hero-a": aspect.toFixed(4), "--hero-t": heroBoxAspect(aspect).toFixed(4) } as CSSProperties;
   return (
     <div
-      className={`relative w-full overflow-hidden h-[calc(100cqw/var(--hero-t))] lg:h-[max(calc(100cqw/var(--hero-a)),min(calc(106cqw/var(--hero-t)),85svh,933px))] ${
+      className={`relative w-full overflow-hidden h-[calc(100cqw/var(--hero-t))] lg:h-[max(calc(100cqw/var(--hero-a)),min(calc(106cqw/var(--hero-t)),calc(100svh-8rem),1040px))] ${
         hideOn === "phone" ? "hidden sm:block" : hideOn === "wider" ? "sm:hidden" : ""
       }`}
       style={box}
@@ -211,7 +212,7 @@ export function HeroBanner({
 
   return (
     <section aria-label={heading ? undefined : "Luftansa Fragrances"} aria-labelledby={heading ? "hero-heading" : undefined} className={`relative w-full bg-brand-cream ${className}`} data-hero="cms">
-      <div className="relative aspect-[6/5] w-full overflow-hidden sm:aspect-[8/5] lg:aspect-auto lg:h-[clamp(560px,79.5vh,793px)]">
+      <div className="relative aspect-square w-full overflow-hidden sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-8rem),1040px)]">
         {sameImage ? (
           // One image; the focal point still differs per breakpoint.
           <div className="absolute inset-0 [&_img]:[object-position:var(--hero-pos-m)] sm:[&_img]:[object-position:var(--hero-pos-d)]" style={{ "--hero-pos-m": mobile.position, "--hero-pos-d": desktop.position } as CSSProperties}>

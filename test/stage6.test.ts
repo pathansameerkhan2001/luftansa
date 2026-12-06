@@ -39,11 +39,11 @@ console.log("--- Stage 6: logo, ticker, notes autoplay, Hero Slides ---");
 console.log("1. Header logo: slightly larger, inside the fixed header row...");
 {
   const logo = read("src/components/header/BrandLogo.tsx");
-  assert.match(logo, /className="relative block h-10 shrink-0 overflow-hidden min-\[375px\]:h-12 lg:h-\[60px\]"/, "40 / 48 / 60px (was 36 / 44 / 54px)");
-  assert.match(logo, /sizes="\(min-width: 1024px\) 96px, 80px"/, "image sizes follow the larger frame");
-  assert.match(read("src/components/header/SiteHeader.tsx"), /h-16 [^"]*lg:h-\[76px\]/, "header row height unchanged (64 / 76px)");
+  assert.match(logo, /className="relative block h-11 shrink-0 overflow-hidden min-\[375px\]:h-\[50px\] sm:h-\[58px\] lg:h-\[74px\]"/, "44 / 50 / 58 / 74px (was 40 / 48 / 60px)");
+  assert.match(logo, /sizes="\(min-width: 1024px\) 120px, 96px"/, "image sizes follow the larger frame");
+  assert.match(read("src/components/header/SiteHeader.tsx"), /h-16 [^"]*sm:h-\[68px\] [^"]*lg:h-\[88px\]/, "fixed header row height (64 / 68 / 88px)");
   assert.match(logo, /items-center/, "brand name stays vertically centred on the logo");
-  console.log("   ✓ 40/48/60px logo in the unchanged 64/76px row");
+  console.log("   ✓ 44/50/58/74px logo in the fixed 64/68/88px row");
 }
 
 console.log("2. Announcement ticker: seamless, accessible, light...");
@@ -182,7 +182,8 @@ console.log("7. Storefront: precedence, loading, accessibility...");
   assert.match(section, /if \(slides\.source === "cms" && slides\.items\.length > 0\)[\s\S]*if \(rendered\) return rendered;[\s\S]*loadPublished<HeroPayload>\(HERO_MODULE, \[\]\)/, "active slides first, else the single Hero Section as before");
   assert.match(section, /if \(valid\.length === 1\) return renderHeroPayload/, "one slide renders exactly like the Hero Section");
   assert.match(section, /const hasText = valid\.some\([\s\S]*payload\.heading \|\| payload\.subtitle \|\| payload\.cta[\s\S]*hasText\s*\? \[undefined, undefined\]/, "slides with text use the Hero Section's text layout (room on 320px phones)");
-  assert.match(read("src/components/hero/HeroSlides.tsx"), /"aspect-\[6\/5\] sm:aspect-\[8\/5\] lg:aspect-auto lg:h-\[clamp\(560px,79\.5vh,793px\)\]"/, "same text-layout box as the Hero Section");
+  assert.match(read("src/components/hero/HeroSlides.tsx"), /"aspect-square sm:aspect-\[3\/2\] lg:aspect-auto lg:h-\[clamp\(600px,calc\(100svh-8rem\),1040px\)\]"/, "same text-layout box as the Hero Section");
+  assert.match(read("src/components/hero/HeroBanner.tsx"), /aspect-square w-full overflow-hidden sm:aspect-\[3\/2\] lg:aspect-auto lg:h-\[clamp\(600px,calc\(100svh-8rem\),1040px\)\]/, "Hero Section text layout: the same box");
   assert.match(section, /import \{ HeroSlidesLazy as HeroSlides \} from "\.\/HeroSlidesLazy"/, "slideshow rendered through the code-split wrapper");
   assert.ok(!/import \{ HeroSlides[ ,]/.test(section), "no static import of the slideshow");
   const lazy = read("src/components/hero/HeroSlidesLazy.tsx");

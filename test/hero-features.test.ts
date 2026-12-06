@@ -30,7 +30,7 @@ console.log("2. Hero wiring...");
 {
   const banner = read("src/components/hero/HeroBanner.tsx");
   assert.match(banner, /h-\[calc\(100cqw\/var\(--hero-t\)\)\]/, "height reserved by CSS from the box ratio (no layout shift)");
-  assert.match(banner, /lg:h-\[max\(calc\(100cqw\/var\(--hero-a\)\),min\(calc\(106cqw\/var\(--hero-t\)\),85svh,933px\)\)\]/, "large screens: 6% taller, capped by the viewport, never below the image's own height");
+  assert.match(banner, /lg:h-\[max\(calc\(100cqw\/var\(--hero-a\)\),min\(calc\(106cqw\/var\(--hero-t\)\),calc\(100svh-8rem\),1040px\)\)\]/, "large screens: 6% taller, capped by the first screen below the header, never below the image's own height");
   assert.match(banner, /className=\{`object-cover \$\{positionClass\}`\}/, "fills the box around the admin focal point");
   assert.match(banner, /if \(aspects\.desktop && mobileAspect\)/, "unknown image shape: today's whole-banner rendering");
   assert.match(banner, /<HeroVideo /, "video kept");
