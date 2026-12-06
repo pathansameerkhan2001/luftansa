@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 
 interface LoopCarouselProps {
@@ -12,6 +12,11 @@ interface LoopCarouselProps {
   slideClassName: string;
   /** What the arrows move, for their labels: "Previous collections". */
   controlNoun?: string;
+  /**
+   * Opt-in autoplay: advance one card every `autoplayMs` (with the same glide as
+   * the arrows). Off by default: other carousels never move by themselves.
+   */
+  autoplayMs?: number;
 }
 
 /** Movement (px) before a press counts as a drag rather than a click. */
@@ -21,8 +26,16 @@ const ARROW_MS = 650;
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /**
- * Seamless looping carousel (no animation library). It never moves by itself:
- * only the arrows and mouse/touch drag move it.
+ * Seamless looping carousel (no animation library). Without `autoplayMs` it
+ * never moves by itself: only the arrows and mouse/touch drag move it.
+ *
+ * Autoplay (opt-in): one card every `autoplayMs`, using the arrows' glide (the
+ * frame loop still runs only while a card is gliding, never continuously). It
+ * pauses while the pointer is over the carousel, while anything in it has
+ * keyboard focus, while it is being dragged or swiped, while it is out of view
+ * or the tab is hidden, and with the Pause button (WCAG 2.2.2). Any manual move
+ * restarts the wait. Visitors who prefer reduced motion get no autoplay (and
+ * no Pause button, since nothing moves).
  *
  * The slides are rendered twice; the second copy is hidden from assistive
  * technology and the keyboard (inert) and only completes the loop, so the
@@ -41,13 +54,21 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
  * scrolling is left to the browser) and settle on the nearest card; the click
  * that ends a drag never opens a link.
  */
-export function LoopCarousel({ label, children, slideClassName, controlNoun = "items" }: LoopCarouselProps) {
+export function LoopCarousel({ label, children, slideClassName, controlNoun = "items", autoplayMs }: LoopCarouselProps) {
   const regionRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLUListElement>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [arrowTop, setArrowTop] = useState<number | null>(null);
   /** Starts the glide loop (set by the layout effect; a no-op before mount). */
   const startGlide = useRef<() => void>(() => {});
+  // Autoplay state (only used with autoplayMs).
+  const [userPaused, setUserPaused] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
+  /** Bumped by every move, so the autoplay wait restarts after manual navigation. */
+  const [moves, setMoves] = useState(0);
 
   // Mutable animation state (no re-render per frame).
   const s = useRef({
@@ -165,13 +186,44 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     [paint],
   );
 
-  const move = (dir: 1 | -1) => {
-    const st = s.current;
-    if (!st.step) return;
-    // From where the track is heading (a second press continues an unfinished glide).
-    const at = st.tween ? st.tween.to : st.offset;
-    glideTo((Math.round(at / st.step) + dir) * st.step);
-  };
+  const move = useCallback(
+    (dir: 1 | -1) => {
+      const st = s.current;
+      if (!st.step) return;
+      // From where the track is heading (a second press continues an unfinished glide).
+      const at = st.tween ? st.tween.to : st.offset;
+      glideTo((Math.round(at / st.step) + dir) * st.step);
+      setMoves((n) => n + 1);
+    },
+    [glideTo],
+  );
+
+  // Autoplay: visibility of the carousel and of the tab.
+  useEffect(() => {
+    if (!autoplayMs) return;
+    const region = regionRef.current;
+    if (!region) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.25 });
+    io.observe(region);
+    const onVisibility = () => setPageVisible(document.visibilityState === "visible");
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [autoplayMs]);
+
+  const autoplaying = Boolean(autoplayMs) && !reducedMotion && !userPaused && !hovering && !focusWithin && inView && pageVisible;
+  useEffect(() => {
+    if (!autoplaying || !autoplayMs) return;
+    const id = window.setTimeout(() => {
+      // Never fights a drag in progress: wait for the next turn instead.
+      if (s.current.drag) setMoves((n) => n + 1);
+      else move(1);
+    }, autoplayMs);
+    return () => window.clearTimeout(id);
+  }, [autoplaying, autoplayMs, moves, move]);
 
   // Pointer: drag (mouse and touch).
   useEffect(() => {
@@ -211,6 +263,7 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
       if (!d.moved) return;
       delete track.dataset.dragging;
       if (st.step) glideTo(Math.round(st.offset / st.step) * st.step);
+      setMoves((n) => n + 1);
       // The click that ends a drag must not follow a link.
       const swallow = (ev: MouseEvent) => {
         ev.preventDefault();
@@ -249,6 +302,7 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
 
   // Keyboard: bring a focused card fully into view (mouse focus never moves the track).
   const onFocus = (e: FocusEvent<HTMLDivElement>) => {
+    setFocusWithin(true);
     const st = s.current;
     if (!(e.target as HTMLElement).matches(":focus-visible")) return;
     const track = trackRef.current;
@@ -287,7 +341,31 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
         aria-label={label}
         className="relative"
         onFocus={onFocus}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false);
+        }}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHovering(true)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setHovering(false)}
+        onKeyDown={(e) => {
+          // Left/Right arrow keys: on a card, focus moves to the next/previous card (brought into view
+          // by onFocus, so focus never sits on a card that has slid away); elsewhere, the track moves.
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          e.preventDefault();
+          const dir = e.key === "ArrowRight" ? 1 : -1;
+          const slide = (e.target as HTMLElement).closest<HTMLElement>("[data-loop-slide]");
+          const slides = slide ? [...e.currentTarget.querySelectorAll<HTMLElement>("[data-loop-slide]")] : [];
+          if (slide && slides.length > 1) {
+            const next = slides[(slides.indexOf(slide) + dir + slides.length) % slides.length];
+            const target = next.querySelector<HTMLElement>("a[href], button:not([disabled])");
+            if (target) {
+              target.focus();
+              return;
+            }
+          }
+          move(dir);
+        }}
         data-loop-carousel
+        data-autoplay={autoplayMs ? (autoplaying ? "running" : "paused") : undefined}
       >
         {/* Full-bleed window (a size container: slides are sized in cqw): cards glide in and out at the screen edges. overflow-x: clip (not hidden) so focus can never scroll it. */}
         <div className="@container -mx-4 overflow-x-clip sm:-mx-8">
@@ -307,6 +385,21 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
           <ChevronRight aria-hidden="true" className="size-5" strokeWidth={2.25} />
         </button>
       </div>
+      {autoplayMs ? (
+        // Hidden by CSS for reduced motion (nothing moves then), so the layout never changes after hydration.
+        <div className="-mt-2 flex justify-center motion-reduce:hidden">
+          <button
+            type="button"
+            onClick={() => setUserPaused((p) => !p)}
+            aria-label={userPaused ? `Play ${controlNoun} slideshow` : `Pause ${controlNoun} slideshow`}
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-brand-gold/45 bg-white/70 px-4 text-[11.5px] font-semibold tracking-[0.14em] text-brand-black uppercase transition-colors hover:bg-brand-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+            data-carousel-toggle
+          >
+            {userPaused ? <Play aria-hidden="true" className="size-3.5" strokeWidth={2} /> : <Pause aria-hidden="true" className="size-3.5" strokeWidth={2} />}
+            <span aria-hidden="true">{userPaused ? "Play" : "Pause"}</span>
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

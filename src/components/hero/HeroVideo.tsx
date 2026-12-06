@@ -27,24 +27,32 @@ function useMediaQuery(query: string): boolean | null {
  * - Nothing plays for visitors who prefer reduced motion.
  * - The image underneath stays visible until the first frame is ready, and
  *   remains if the video fails, so there is no blank hero and no layout shift.
- * - A pause control is provided for the looping motion (WCAG 2.2.2).
+ * - A pause control is provided for the looping motion (WCAG 2.2.2). A parent
+ *   with its own control (the hero slide carousel) passes `paused` and
+ *   `showControl={false}` instead, so there is only one Pause button.
  */
 export function HeroVideo({
   desktopSrc,
   mobileSrc,
   desktopPosition,
   mobilePosition,
+  paused: controlledPaused,
+  showControl = true,
 }: {
   desktopSrc?: string;
   mobileSrc?: string;
   desktopPosition: string;
   mobilePosition: string;
+  /** Controlled pause state (the parent's Pause button); omitted = this component's own button. */
+  paused?: boolean;
+  showControl?: boolean;
 }) {
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
   const reducedMotion = useMediaQuery(REDUCED_MOTION);
   const [readySrc, setReadySrc] = useState<string | null>(null);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const [paused, setPaused] = useState(false);
+  const [ownPaused, setPaused] = useState(false);
+  const paused = controlledPaused ?? ownPaused;
 
   if (isMobile === null || reducedMotion !== false) return null;
   const src = isMobile ? mobileSrc : desktopSrc;
@@ -74,7 +82,7 @@ export function HeroVideo({
         className={`absolute inset-0 size-full object-cover transition-opacity duration-700 motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`}
         style={{ objectPosition: isMobile ? mobilePosition : desktopPosition }}
       />
-      {ready ? (
+      {ready && showControl ? (
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}

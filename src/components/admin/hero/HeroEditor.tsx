@@ -17,7 +17,8 @@ import { PublishBar, VisibilityControls } from "@/components/admin/cms/PublishBa
 import { useCmsSingleton, useUnsavedChangesWarning } from "@/components/admin/cms/useCmsEntry";
 import { FeedbackBanner, INPUT, PageIntro, Spinner, useFeedback } from "@/components/admin/cms/ui";
 
-interface HeroForm {
+/** Form state, mapping and validation are shared with Admin → Hero Slides (each slide has the same fields). */
+export interface HeroForm {
   desktopImageKey?: string;
   desktopAlt: string;
   desktopFocal: FocalPoint;
@@ -32,7 +33,7 @@ interface HeroForm {
   ctaHref: string;
 }
 
-const EMPTY: HeroForm = {
+export const EMPTY: HeroForm = {
   desktopAlt: "",
   desktopFocal: CENTER_FOCAL,
   mobileAlt: "",
@@ -43,7 +44,7 @@ const EMPTY: HeroForm = {
   ctaHref: "",
 };
 
-function fromDraft(draft: Record<string, unknown> | undefined): HeroForm {
+export function fromDraft(draft: Record<string, unknown> | undefined): HeroForm {
   const parsed = heroPayloadSchema.safeParse(draft);
   if (!parsed.success) return EMPTY;
   const p = parsed.data;
@@ -63,7 +64,7 @@ function fromDraft(draft: Record<string, unknown> | undefined): HeroForm {
   };
 }
 
-function toDraft(f: HeroForm) {
+export function toDraft(f: HeroForm) {
   return {
     desktop: {
       image: { key: f.desktopImageKey ?? "", alt: f.desktopAlt },
@@ -81,7 +82,7 @@ function toDraft(f: HeroForm) {
   };
 }
 
-type Errors = Partial<Record<"desktopImage" | "desktopAlt" | "desktopVideo" | "mobileImage" | "mobileAlt" | "mobileVideo" | "heading" | "subtitle" | "ctaLabel" | "ctaHref", string>>;
+export type Errors = Partial<Record<"desktopImage" | "desktopAlt" | "desktopVideo" | "mobileImage" | "mobileAlt" | "mobileVideo" | "heading" | "subtitle" | "ctaLabel" | "ctaHref", string>>;
 const PATHS: Record<string, keyof Errors> = {
   "desktop.image.key": "desktopImage",
   "desktop.image": "desktopImage",
@@ -96,7 +97,7 @@ const PATHS: Record<string, keyof Errors> = {
   "cta.href": "ctaHref",
 };
 
-function validate(f: HeroForm): { ok: true; payload: HeroPayload } | { ok: false; errors: Errors } {
+export function validate(f: HeroForm): { ok: true; payload: HeroPayload } | { ok: false; errors: Errors } {
   const parsed = heroPayloadSchema.safeParse(toDraft(f));
   if (parsed.success) return { ok: true, payload: parsed.data };
   const errors: Errors = {};
@@ -108,7 +109,7 @@ function validate(f: HeroForm): { ok: true; payload: HeroPayload } | { ok: false
   return { ok: false, errors };
 }
 
-function AltField({ id, value, error, onChange }: { id: string; value: string; error?: string; onChange: (v: string) => void }) {
+export function AltField({ id, value, error, onChange }: { id: string; value: string; error?: string; onChange: (v: string) => void }) {
   return (
     <div>
       <label htmlFor={id} className="text-[13px] font-semibold text-brand-black">

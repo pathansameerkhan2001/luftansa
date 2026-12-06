@@ -27,8 +27,8 @@ export function BrandLogo() {
       className="group flex min-w-0 items-center gap-2 focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-brand-gold min-[375px]:gap-2.5 sm:gap-3"
       data-header-brand
     >
-      {/* Fixed-size frame with the window's aspect ratio: no layout shift. */}
-      <span className="relative block h-9 shrink-0 overflow-hidden min-[375px]:h-11 lg:h-[54px]" style={{ aspectRatio: `${W.width} / ${W.height}` }}>
+      {/* Fixed-size frame with the window's aspect ratio: no layout shift. 40 / 48 / 60px tall, inside the fixed 64 / 76px header row. */}
+      <span className="relative block h-10 shrink-0 overflow-hidden min-[375px]:h-12 lg:h-[60px]" style={{ aspectRatio: `${W.width} / ${W.height}` }}>
         <Image
           src={getAssetUrl(logo.key)}
           alt=""
@@ -36,7 +36,7 @@ export function BrandLogo() {
           height={logo.height}
           loading="eager"
           quality={85}
-          sizes="(min-width: 1024px) 86px, 70px"
+          sizes="(min-width: 1024px) 96px, 80px"
           className="absolute mix-blend-multiply"
           style={imageStyle}
         />
