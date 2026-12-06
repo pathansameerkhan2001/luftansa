@@ -38,16 +38,7 @@ function StoryCta({ cta }: { cta: NonNullable<View["cta"]> }) {
     "group/cta mt-8 inline-flex min-h-11 items-center gap-2.5 border-b-2 border-brand-black pb-2 text-[12.5px] font-semibold tracking-[0.18em] text-brand-black uppercase sm:mt-9";
   const interactive = `${base} transition-colors duration-300 hover:border-brand-gold hover:text-[#5E4720] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-gold`;
   const arrow = <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-300 group-hover/cta:translate-x-1 motion-reduce:transition-none" strokeWidth={1.75} />;
-  if (!cta.href) {
-    // No destination yet: same design, never a broken link.
-    return (
-      <span aria-disabled="true" className={`${base} cursor-default`} data-story-cta="text">
-        {cta.label}
-        <span className="sr-only">(coming soon)</span>
-        <ArrowRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
-      </span>
-    );
-  }
+  // Always a working link: without a saved destination it opens the Our Story page (toBrandStoryView).
   if (cta.href.startsWith("/")) {
     return (
       <Link href={cta.href} className={interactive} data-story-cta="link">

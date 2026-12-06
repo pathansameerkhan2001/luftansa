@@ -113,3 +113,6 @@ await jiti.import("./policy-pages.test.ts");
 
 console.log("\nLoading stage6.test.ts via jiti...");
 await jiti.import("./stage6.test.ts");
+
+console.log("\nLoading stage7.test.ts via jiti...");
+await jiti.import("./stage7.test.ts");

@@ -5,6 +5,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ImgHTMLAttributes, type PointerEvent } from "react";
 import type { HeroTransition } from "@/lib/cms/modules/hero-slides";
 import { HeroVideo } from "./HeroVideo";
+import { HeroPreload } from "./hero-image";
 
 /** Image attributes prepared on the server (next/image getImageProps): src, srcSet, sizes, loading, fetchPriority… */
 export type HeroImgProps = ImgHTMLAttributes<HTMLImageElement> & { src: string };
@@ -38,10 +39,14 @@ function SlideImage({ img, alt, position, hideOn, phoneQuery, widerQuery }: { im
   // Art direction: on the other breakpoint this picture resolves to a blank GIF and is display:none,
   // so each device downloads and announces only the image it shows.
   return (
-    <picture className={hideOn === "phone" ? "hidden sm:contents" : "contents sm:hidden"}>
-      <source media={hideOn === "phone" ? phoneQuery : widerQuery} srcSet={BLANK} />
-      {el}
-    </picture>
+    <>
+      {/* First slide only (fetchPriority high): preloaded for the screens that show it. */}
+      <HeroPreload img={img} media={hideOn === "phone" ? widerQuery : phoneQuery} />
+      <picture className={hideOn === "phone" ? "hidden sm:contents" : "contents sm:hidden"}>
+        <source media={hideOn === "phone" ? phoneQuery : widerQuery} srcSet={BLANK} />
+        {el}
+      </picture>
+    </>
   );
 }
 

@@ -28,7 +28,7 @@ export const brandStoryPayloadSchema = z
       .object({
         show: z.boolean(),
         label: text(1, 40, "Button label"),
-        /** Empty: the label is shown without a link (e.g. until an About page exists). */
+        /** Empty: the button opens the Our Story page (STORY_CTA_DEFAULT_HREF). */
         href: z.preprocess(
           (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
           z.string().trim().max(300).refine(isSafeHref, "Use a site path such as /#collection, or a full https:// address").optional(),
@@ -62,13 +62,27 @@ export const BRAND_STORY_MODULE = {
   payload: brandStoryPayloadSchema as unknown as z.ZodType<Record<string, unknown>>,
 } as const satisfies CmsModuleDefinition;
 
+/**
+ * Where the story button leads when no destination is set: the existing Our
+ * Story page (src/app/our-story, the same address as ABOUT_ROUTE in
+ * src/lib/routes.ts, used by the header and footer). Kept here as a plain
+ * string so this module stays light for the admin editor bundle.
+ */
+export const STORY_CTA_DEFAULT_HREF = "/our-story";
+
+/**
+ * Button label as shown: an old "(Coming Soon)" suffix saved with the label
+ * is dropped, since the button now always leads somewhere.
+ */
+export const storyCtaLabel = (label: string) => label.replace(/\s*[([]\s*coming\s+soon\s*[)\]]\s*$/i, "").trim() || label.trim();
+
 /** Today's section content: shown until the admin publishes their own. */
 export const BRAND_STORY_DEFAULT: BrandStoryPayload = {
   eyebrow: "Our Brand",
   heading: "The Luftansa Story",
   description:
     "At Luftansa Fragrances, we believe every fragrance tells a story. Our collection brings together distinctive scents, thoughtful craftsmanship and memorable fragrance experiences, created for every mood, moment and personality.",
-  cta: { show: true, label: "Discover Our Story" },
+  cta: { show: true, label: "Discover Our Story", href: STORY_CTA_DEFAULT_HREF },
   layout: { imagePosition: "left", background: "ivory" },
 };
 
@@ -79,7 +93,7 @@ export interface BrandStoryView {
   heading: string;
   /** Paragraphs (blank lines in the description start a new paragraph). */
   paragraphs: string[];
-  cta?: { label: string; href?: string };
+  cta?: { label: string; href: string };
   image?: { src: string; alt: string; position: string };
   imagePosition: "left" | "right";
   background: BrandStoryBackground;
@@ -93,7 +107,7 @@ export function toBrandStoryView(p: BrandStoryPayload, toUrl: (key: string) => s
     eyebrow: p.eyebrow,
     heading: p.heading,
     paragraphs: p.description.split(/\n\s*\n/).map((s) => s.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean),
-    cta: p.cta.show ? { label: p.cta.label, href: p.cta.href } : undefined,
+    cta: p.cta.show ? { label: storyCtaLabel(p.cta.label), href: p.cta.href ?? STORY_CTA_DEFAULT_HREF } : undefined,
     image: p.image ? { src: toUrl(p.image.key), alt: p.image.alt, position: objectPosition(p.image.focal) } : undefined,
     imagePosition: p.layout.imagePosition,
     background: p.layout.background,

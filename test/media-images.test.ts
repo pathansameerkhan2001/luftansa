@@ -50,7 +50,7 @@ console.log("2. Allowed sizes...");
   assert.deepEqual(p("w=640&q=80"), { kind: "variant", width: 640, quality: 80 });
   assert.deepEqual(p("w=640"), { kind: "variant", width: 640, quality: 75 });
   for (const bad of ["w=641", "w=640&q=81", "q=75", "w=abc", "w=-16", "w=1e3"]) assert.equal(p(bad).kind, "invalid", `${bad} rejected`);
-  assert.equal(IMAGE_WIDTHS.length * IMAGE_QUALITIES.length, 144, "bounded number of variants per image");
+  assert.equal(IMAGE_WIDTHS.length * IMAGE_QUALITIES.length, 153, "bounded number of variants per image (Stage 7: + 1440px)");
   console.log("   ✓ widths and qualities bounded; unknown sizes rejected");
 }
 
@@ -79,7 +79,7 @@ console.log("3. Resizing and serving...");
     const r = await get(key);
     assert.equal(r.status, 200);
     assert.equal(r.headers.get("content-type"), "image/webp");
-    assert.match(r.headers.get("cache-control") ?? "", /s-maxage=86400/, "CDN-cacheable");
+    assert.equal(r.headers.get("cache-control"), "public, max-age=31536000, s-maxage=31536000, immutable", "timestamped upload: cached for a year");
     const body = new Uint8Array(await r.arrayBuffer());
     assert.equal(Number(r.headers.get("content-length")), body.byteLength);
     assert.ok(body.byteLength < png.byteLength, "smaller than the stored file");

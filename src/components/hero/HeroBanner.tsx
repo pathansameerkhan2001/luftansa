@@ -6,6 +6,7 @@ import { MOBILE_MAX_WIDTH_PX } from "@/lib/cms/fields";
 import type { HeroView } from "@/lib/cms/modules/hero";
 import { heroBoxAspect } from "./hero-sizing";
 import { HeroVideo } from "./HeroVideo";
+import { HeroPreload, heroImageProps } from "./hero-image";
 
 
 /** 1×1 transparent GIF: the <source> a <picture> resolves to on the breakpoint where it is hidden, so it downloads nothing real. */
@@ -14,7 +15,7 @@ const PHONE = `(max-width: ${MOBILE_MAX_WIDTH_PX}px)`;
 const WIDER = `(min-width: ${MOBILE_MAX_WIDTH_PX + 1}px)`;
 
 function HeroImage({ src, alt, position, hideOn, priority }: { src: string; alt: string; position: string; hideOn?: "phone" | "wider"; priority: boolean }) {
-  const { props } = getImageProps({ src, alt, fill: true, sizes: "100vw", quality: 80, priority });
+  const props = heroImageProps(src, alt, { fill: true }, priority);
   const img = (
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
     <img {...props} alt={alt} className="object-cover" style={{ ...props.style, objectPosition: position }} />
@@ -25,10 +26,13 @@ function HeroImage({ src, alt, position, hideOn, priority }: { src: string; alt:
   // accessibility tree), so each device announces only the alt text of the
   // image it actually shows.
   return (
-    <picture className={hideOn === "phone" ? "hidden sm:contents" : "contents sm:hidden"}>
-      <source media={hideOn === "phone" ? PHONE : WIDER} srcSet={BLANK} />
-      {img}
-    </picture>
+    <>
+      <HeroPreload img={props} media={hideOn === "phone" ? WIDER : PHONE} />
+      <picture className={hideOn === "phone" ? "hidden sm:contents" : "contents sm:hidden"}>
+        <source media={hideOn === "phone" ? PHONE : WIDER} srcSet={BLANK} />
+        {img}
+      </picture>
+    </>
   );
 }
 
@@ -49,17 +53,20 @@ const RESERVE_PHONE = { width: 1080, height: 1350 };
  */
 function FittedHeroImage({ src, alt, hideOn, priority }: { src: string; alt: string; hideOn?: "phone" | "wider"; priority: boolean }) {
   const reserve = hideOn === "wider" ? RESERVE_PHONE : RESERVE_WIDER;
-  const { props } = getImageProps({ src, alt, ...reserve, sizes: "100vw", quality: 80, priority });
+  const props = heroImageProps(src, alt, reserve, priority);
   const img = (
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
     <img {...props} alt={alt} className="relative block h-auto w-full object-contain object-center lg:max-h-[min(85vh,912px)]" />
   );
   if (!hideOn) return img;
   return (
-    <picture className={hideOn === "phone" ? "hidden sm:contents" : "contents sm:hidden"}>
-      <source media={hideOn === "phone" ? PHONE : WIDER} srcSet={BLANK} />
-      {img}
-    </picture>
+    <>
+      <HeroPreload img={props} media={hideOn === "phone" ? WIDER : PHONE} />
+      <picture className={hideOn === "phone" ? "hidden sm:contents" : "contents sm:hidden"}>
+        <source media={hideOn === "phone" ? PHONE : WIDER} srcSet={BLANK} />
+        {img}
+      </picture>
+    </>
   );
 }
 
@@ -90,7 +97,7 @@ function CroppedHeroImage({
   hideOn?: "phone" | "wider";
   priority: boolean;
 }) {
-  const { props } = getImageProps({ src, alt, fill: true, sizes: "100vw", quality: 80, priority });
+  const props = heroImageProps(src, alt, { fill: true }, priority);
   const img = (
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
     <img {...props} alt={alt} className={`object-cover ${positionClass}`} style={{ ...props.style, ...positionStyle }} />
@@ -105,10 +112,13 @@ function CroppedHeroImage({
       data-hero-box
     >
       {hideOn ? (
-        <picture>
-          <source media={hideOn === "phone" ? PHONE : WIDER} srcSet={BLANK} />
-          {img}
-        </picture>
+        <>
+          <HeroPreload img={props} media={hideOn === "phone" ? WIDER : PHONE} />
+          <picture>
+            <source media={hideOn === "phone" ? PHONE : WIDER} srcSet={BLANK} />
+            {img}
+          </picture>
+        </>
       ) : (
         img
       )}
@@ -254,7 +264,7 @@ export function HeroBanner({
 }
 
 function HeroImageWithVar({ src, alt, priority }: { src: string; alt: string; priority: boolean }) {
-  const { props } = getImageProps({ src, alt, fill: true, sizes: "100vw", quality: 80, priority });
+  const props = heroImageProps(src, alt, { fill: true }, priority);
   // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
   return <img {...props} alt={alt} className="object-cover" />;
 }

@@ -58,8 +58,9 @@ console.log("3. Cards: whole image, no description, title + Explore Collection..
   const section = read("src/components/notes/ExploreByNotes.tsx");
   assert.match(section, /className="absolute inset-0 size-full object-contain"/, "object-fit: contain");
   assert.match(section, /width=\{largest\?\.width \?\? 640\}\s+height=\{largest\?\.width \?\? 640\}/, "intrinsic size reserved (no layout shift)");
-  assert.match(section, /loading=\{eager \? "eager" : "lazy"\}\s+decoding="async"/, "lazy off-screen, async decoding");
-  assert.match(section, /maxImageWidth=\{640\} eager=\{i < 5\}/, "carousel: ≤640px files; the five cards in view load with the page");
+  assert.match(section, /loading="lazy"\s+decoding="async"/, "always lazy (far below the fold), async decoding");
+  assert.match(section, /maxImageWidth=\{640\} \/>/, "carousel: ≤640px files");
+  assert.doesNotMatch(section, /loading=\{eager|"eager"|eager=\{/, "Stage 7: no note image is eager (eager ones were preloaded with the page, ahead of the hero)");
   assert.doesNotMatch(section, /next\/image|fetchPriority/, "no unresized loader path, no priority overrides (hero keeps precedence)");
   assert.doesNotMatch(section, /object-cover|scale-\[1\.0/, "never cropped, no zoom that crops");
   assert.match(section, /aspect-square/, "square frame for square compositions: no stretching, no bands");
@@ -81,12 +82,18 @@ console.log("4. Carousel: seamless, opt-in autoplay that yields to the visitor, 
   // Autoplay is opt-in and yields to the visitor (Stage 6, approved).
   assert.match(loop, /autoplayMs\?: number;/, "autoplay only when a carousel asks for it");
   assert.match(loop, /const autoplaying = Boolean\(autoplayMs\) && !reducedMotion && !userPaused && !hovering && !focusWithin && inView && pageVisible;/, "pauses for reduced motion, Pause, hover, focus, off-screen and hidden tab");
-  assert.match(loop, /if \(s\.current\.drag\) setMoves/, "never fights a drag or swipe");
+  assert.match(loop, /if \(s\.current\.drag \|\| performance\.now\(\) < s\.current\.wheelUntil\) setMoves/, "never fights a drag, swipe or trackpad scroll");
+  // Stage 7 root cause: a clicked or tapped arrow keeps focus, and any focus used to pause autoplay for good.
+  assert.match(loop, /const keyboard = \(e\.target as HTMLElement\)\.matches\(":focus-visible"\);\s+setFocusWithin\(keyboard\);/, "only keyboard focus pauses autoplay");
+  assert.match(loop, /region\.addEventListener\("wheel", onWheel, \{ passive: false \}\)/, "trackpad sideways scrolling moves the cards");
+  assert.match(loop, /region\.removeEventListener\("wheel", onWheel\);\s+window\.clearTimeout\(settle\);/, "wheel listener and its timer are cleaned up");
   assert.match(loop, /e\.key !== "ArrowRight" && e\.key !== "ArrowLeft"/, "arrow keys move it");
   assert.match(loop, /slides\[\(slides\.indexOf\(slide\) \+ dir \+ slides\.length\) % slides\.length\][\s\S]*target\.focus\(\)/, "on a card, focus follows to the next/previous card (never left on a hidden card)");
   assert.match(loop, /Pause \$\{controlNoun\} slideshow[\s\S]*data-carousel-toggle/, "Pause/Play button (WCAG 2.2.2)");
   assert.match(loop, /motion-reduce:hidden/, "no Pause button when nothing moves (reduced motion), without a layout change");
   assert.match(loop, /img\[loading="lazy"\][\s\S]*img\.loading = "eager"/, "requests every slide image as the carousel approaches");
+  assert.match(loop, /isIntersecting && warm\(\), \{ rootMargin: "150% 0px" \}/, "…within ~1.5 screens");
+  assert.doesNotMatch(loop, /requestIdleCallback|addEventListener\("load"/, "Stage 7: no longer downloads every slide image after each page load");
   assert.match(loop, /translate3d/, "GPU transform, no scroll rounding");
   assert.match(loop, /overflow-x-clip/, "focus can never scroll the window");
   assert.match(loop, /touch-pan-y/, "vertical page scrolling stays native on touch");

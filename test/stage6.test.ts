@@ -189,7 +189,7 @@ console.log("7. Storefront: precedence, loading, accessibility...");
   assert.match(lazy, /^"use client";/, "client-side dynamic import (splits the chunk)");
   assert.match(lazy, /dynamic\(\(\) => import\("\.\/HeroSlides"\)/, "slideshow code is downloaded only when slides render");
   assert.ok(!/ssr: false/.test(lazy), "still server-rendered (first slide and LCP unchanged)");
-  assert.match(section, /heroImg\(view\.desktop\.imageSrc, view\.desktop\.alt, i === 0\)/, "only the first slide's image has priority");
+  assert.match(section, /heroImg\(view\.desktop\.imageSrc, view\.desktop\.alt, i === 0[,)]/, "only the first slide's image has priority (Stage 7: plus where it is shown)");
 
   const slides = read("src/components/hero/HeroSlides.tsx");
   assert.match(slides, /const render = i === 0 \|\| warm;/, "other slides' media wait until the page has loaded");
