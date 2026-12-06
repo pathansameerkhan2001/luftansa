@@ -70,20 +70,20 @@ console.log("3. Cards: whole image, no description, title + Explore Collection..
   console.log("   ✓ contain in a square frame, no descriptions, CTA kept; /notes keeps a grid");
 }
 
-console.log("4. Moving carousel: seamless, slow, pausable, accessible...");
+console.log("4. Carousel: seamless, moved only by the visitor, accessible...");
 {
   const loop = read("src/components/collection/LoopCarousel.tsx");
   assert.match(loop, /\{slides\(0\)\}\s*\{slides\(1\)\}/, "two copies: seamless wrap");
   assert.match(loop, /aria-hidden=\{copy === 1 \? true : undefined\}\s*inert=\{copy === 1\}/, "the copy is hidden from assistive tech and the keyboard");
-  assert.match(loop, /speed = 30/, "slow by default (30 px/s)");
-  assert.match(loop, /!st\.reduced && !st\.hover && !st\.focus && !st\.drag && st\.visible/, "pauses on hover, focus, drag, off screen, reduced motion");
+  assert.doesNotMatch(loop, /speed \* dt|speed = \d+/, "never moves by itself (no automatic drift)");
+  assert.match(loop, /if \(st\.tween\) frame = requestAnimationFrame\(tick\)/, "the frame loop runs only during an arrow glide");
   assert.doesNotMatch(loop, /data-carousel-pause|userPaused|aria-pressed/, "no Pause/Play button");
   assert.match(loop, /img\[loading="lazy"\][\s\S]*img\.loading = "eager"/, "requests every slide image as the carousel approaches");
   assert.match(loop, /translate3d/, "GPU transform, no scroll rounding");
   assert.match(loop, /overflow-x-clip/, "focus can never scroll the window");
   assert.match(loop, /touch-pan-y/, "vertical page scrolling stays native on touch");
   assert.match(loop, /Previous \$\{controlNoun\}/);
-  console.log("   ✓ two-copy loop, 30 px/s, pause on interaction, no Pause button, preload on approach, transform, touch-safe");
+  console.log("   ✓ two-copy loop, no automatic movement, no Pause button needed, preload on approach, transform, touch-safe");
 }
 
 console.log("5. Homepage position and the collection panels' carousel...");

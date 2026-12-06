@@ -21,7 +21,7 @@ console.log("1. Defaults keep today's section...");
   assert.ok(brandStoryPayloadSchema.safeParse(BRAND_STORY_DEFAULT).success);
   const v = toBrandStoryView(BRAND_STORY_DEFAULT, url);
   assert.deepEqual([v.eyebrow, v.heading, v.cta?.label, v.cta?.href, v.image, v.imagePosition, v.background], ["Our Brand", "The Luftansa Story", "Discover Our Story", undefined, undefined, "left", "ivory"]);
-  assert.match(v.paragraphs[0], /^At Luftansa Fragrance Craft Hub, we believe every fragrance tells a story\./);
+  assert.match(v.paragraphs[0], /^At Luftansa Fragrances, we believe every fragrance tells a story\./);
   console.log("   ✓ eyebrow, heading, description, button (no link yet), image frame, layout");
 }
 

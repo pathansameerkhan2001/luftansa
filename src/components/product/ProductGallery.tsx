@@ -102,7 +102,7 @@ export function ProductGallery({ name, images }: Pick<ProductDetailData, "name" 
         <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
           <PerfumeBottleIcon aria-hidden="true" className="size-20 text-brand-gold/60 sm:size-24" strokeWidth={0.6} />
           <p className="mt-4 font-serif text-[26px] leading-tight font-semibold italic text-brand-black sm:text-[30px]">{name}</p>
-          <p className="mt-1.5 text-[11px] font-medium tracking-[0.22em] text-brand-text/55 uppercase">Luftansa Fragrance Craft Hub</p>
+          <p className="mt-1.5 text-[11px] font-medium tracking-[0.22em] text-brand-text/55 uppercase">Luftansa Fragrances</p>
         </div>
       </div>
     );

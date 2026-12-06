@@ -26,7 +26,7 @@ export const FAQS: readonly Faq[] = [
     id: "special",
     question: "What makes Luftansa fragrances special?",
     answer:
-      "At Luftansa Fragrance Craft Hub, we believe every fragrance tells a story. Our collection brings together distinctive scents and thoughtful craftsmanship, with fragrances created for every mood, moment and personality.",
+      "At Luftansa Fragrances, we believe every fragrance tells a story. Our collection brings together distinctive scents and thoughtful craftsmanship, with fragrances created for every mood, moment and personality.",
   },
   {
     id: "types",
@@ -73,12 +73,14 @@ export const FAQS: readonly Faq[] = [
   {
     id: "order",
     question: "How can I place an order?",
-    answer: `Choose your fragrance, size and quantity on its product page and tap Order on WhatsApp to send your order details to us on WhatsApp. You can also ${contactLine}. Our team then confirms availability, payment and delivery details with you.`,
+    answer: `Add your fragrance, size and quantity to your bag, then go to checkout. You can pay online securely through Razorpay, or choose Order on WhatsApp to send your order details to our team, who then confirm availability, payment and delivery with you. You can also ${contactLine}.`,
   },
   {
     id: "payments",
     question: "What payment methods are available?",
-    answer: POLICIES.payments ?? `Nothing is charged on this website. Payment is arranged with our team on WhatsApp when your order is confirmed. For any question about payment, please ${contactLine}.`,
+    answer:
+      POLICIES.payments ??
+      `Online orders are paid securely through Razorpay, with the payment methods shown in the Razorpay payment window (such as UPI, cards and net banking). WhatsApp orders are not paid on this website: payment is arranged with our team on WhatsApp when your order is confirmed. For any question about payment, please ${contactLine}.`,
   },
   {
     id: "support",
@@ -90,7 +92,7 @@ export const FAQS: readonly Faq[] = [
     question: "What is the delivery and return policy?",
     answer:
       [POLICIES.delivery, POLICIES.returns].filter(Boolean).join(" ") ||
-      `Delivery details for your order, including any charges and the expected delivery time, are confirmed with you on WhatsApp before your order is processed. Our Shipping Policy and Return Policy pages (linked at the bottom of every page) explain how this works. For any question about an order, please ${contactLine}.`,
+      `Any delivery charges are shown at checkout before you pay online, or confirmed with you on WhatsApp for WhatsApp orders. Our Shipping Policy, Cancellation & Refund Policy and Return Policy pages (linked at the bottom of every page) explain how this works. For any question about an order, please ${contactLine}.`,
     pendingConfirmation: !(POLICIES.delivery && POLICIES.returns),
   },
 ];

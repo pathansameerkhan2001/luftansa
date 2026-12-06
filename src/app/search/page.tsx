@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BesideHeading } from "@/components/motion/BotanicalBranch";
 import { Search } from "lucide-react";
 import { ProductCard } from "@/components/collection/ProductCard";
 import { STORE_NAME } from "@/data/store";
@@ -23,10 +22,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return (
     <main className="overflow-x-clip bg-brand-cream" data-search-page>
       <div className="mx-auto max-w-7xl px-4 pt-8 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
-        <div className="relative mx-auto max-w-2xl">
-          <BesideHeading top="tight" sprigClass="-top-1.5 -left-[52px] sm:-top-1 sm:-left-[60px]" />
-          <h1 className="text-center font-serif text-[36px] leading-tight font-semibold text-brand-black italic sm:text-[48px]">Search</h1>
-        </div>
+        <h1 className="mx-auto max-w-2xl text-center font-serif text-[36px] leading-tight font-semibold text-brand-black italic sm:text-[48px]">Search</h1>
         <form role="search" action="/search" method="get" className="mx-auto mt-6 max-w-xl">
           <div className="flex h-12 items-center gap-3 rounded-full border border-brand-gold/50 bg-white/80 px-5 focus-within:border-brand-gold focus-within:shadow-[0_0_0_3px_rgba(198,167,106,0.2)]">
             <Search aria-hidden="true" className="size-4 shrink-0 text-brand-text/60" strokeWidth={1.5} />

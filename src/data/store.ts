@@ -7,7 +7,9 @@
  * - Contact details below were supplied by Luftansa.
  */
 
-export const STORE_NAME = "Luftansa Fragrance Craft Hub";
+/** Customer-facing brand name, used everywhere a shopper sees the store (pages, metadata, checkout, footer).
+ *  The registered business name is not recorded in this codebase; legal documents must use it as registered. */
+export const STORE_NAME = "Luftansa Fragrances";
 
 export const CONTACT = {
   email: "luftansafragrancecrafthub@gmail.com",

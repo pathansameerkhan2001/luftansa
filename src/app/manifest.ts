@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: STORE_NAME,
     short_name: "Luftansa",
-    description: "Luxury fragrances crafted by Luftansa Fragrance Craft Hub.",
+    description: "Luxury perfumes, attars and roll-ons by Luftansa Fragrances.",
     start_url: "/",
     display: "browser",
     background_color: "#fffdf8",

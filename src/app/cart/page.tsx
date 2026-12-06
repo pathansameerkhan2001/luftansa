@@ -13,7 +13,7 @@ export default function CartPage() {
   return (
     <PageFrame width="max-w-6xl">
       <Breadcrumbs crumbs={[{ label: "Shopping Bag" }]} />
-      <PageHeader branch={false} eyebrow="Your selection" title="Shopping Bag" />
+      <PageHeader eyebrow="Your selection" title="Shopping Bag" />
       <CartView />
     </PageFrame>
   );

@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { revealClass, useReveal } from "@/components/motion/Reveal";
 import type { ReelView } from "@/lib/cms/modules/reels";
 import { InstagramGlyph } from "./InstagramGlyph";
 
@@ -119,7 +118,6 @@ export function ReelsCarousel({ reels }: { reels: readonly ReelView[] }) {
   const [page, setPage] = useState(0);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
-  const reveal = useReveal(trackRef, 0.1);
 
   const update = useCallback(() => {
     const track = trackRef.current;
@@ -172,8 +170,7 @@ export function ReelsCarousel({ reels }: { reels: readonly ReelView[] }) {
             key={reel.id}
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${reels.length}: ${reel.title}`}
-            className={`w-[68%] max-w-[280px] shrink-0 snap-start min-[480px]:w-[44%] sm:w-[230px] lg:w-[250px] xl:w-[264px] ${revealClass(reveal)}`}
-            style={reveal === "shown" ? { transitionDelay: `${Math.min(i, 6) * 80}ms` } : undefined}
+            className="w-[68%] max-w-[280px] shrink-0 snap-start min-[480px]:w-[44%] sm:w-[230px] lg:w-[250px] xl:w-[264px]"
           >
             <ReelCard reel={reel} />
           </li>

@@ -11,7 +11,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: `Our Story | ${STORE_NAME}`,
-  description: "How Luftansa Fragrance Craft Hub began, and the careful process behind every fragrance.",
+  description: "How Luftansa Fragrances began, and the careful process behind every fragrance.",
 };
 
 /** Where visitors go while the page is deactivated in Admin: the homepage brand story. */

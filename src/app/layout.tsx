@@ -6,9 +6,7 @@ import "./globals.css";
 import { CartBridge } from "@/components/cart/CartBridge";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { SiteHeader } from "@/components/header/SiteHeader";
-import { BrandIntro } from "@/components/intro/BrandIntro";
 import { StorefrontChrome } from "@/components/layout/StorefrontChrome";
-import { HummingbirdJourney } from "@/components/motion/HummingbirdJourney";
 
 // Geist + Geist Mono are self-hosted via Vercel's official `geist` package
 // (SIL OFL 1.1). They expose --font-geist-sans / --font-geist-mono.
@@ -35,14 +33,14 @@ const cormorant = localFont({
 // made from the Luftansa hummingbird logo. On Vercel, Next.js resolves their
 // absolute URLs from the production domain automatically.
 export const metadata: Metadata = {
-  title: "Luftansa Fragrance Craft Hub",
-  description: "Luxury fragrances crafted by Luftansa Fragrance Craft Hub.",
-  applicationName: "Luftansa Fragrance Craft Hub",
+  title: "Luftansa Fragrances",
+  description: "Luxury perfumes, attars and roll-ons by Luftansa Fragrances.",
+  applicationName: "Luftansa Fragrances",
   openGraph: {
     type: "website",
-    siteName: "Luftansa Fragrance Craft Hub",
-    title: "Luftansa Fragrance Craft Hub",
-    description: "Luxury fragrances crafted by Luftansa Fragrance Craft Hub.",
+    siteName: "Luftansa Fragrances",
+    title: "Luftansa Fragrances",
+    description: "Luxury perfumes, attars and roll-ons by Luftansa Fragrances.",
     locale: "en_IN",
   },
   twitter: { card: "summary_large_image" },
@@ -62,16 +60,12 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} antialiased`}
       >
-        {/* Logo intro: fresh homepage visits only, once per session; first so it covers the page before paint. */}
-        <BrandIntro />
         {/* Storefront header/footer (unchanged); hidden only inside /admin, which has its own layout. */}
         <StorefrontChrome>
           <SiteHeader />
         </StorefrontChrome>
-        {/* The page content; the site-wide hummingbird journey flies over it (never over the header or footer). */}
         <div id="main-content" tabIndex={-1} className="relative outline-none">
           {children}
-          <HummingbirdJourney />
         </div>
         <StorefrontChrome>
           <SiteFooter />

@@ -1,6 +1,4 @@
 import Image from "next/image";
-import { Reveal } from "@/components/motion/Reveal";
-import { REVEAL_CHILD, REVEAL_LINE } from "@/components/motion/reveal-classes";
 import { FlourishIcon } from "@/components/collection/icons";
 import { HERO_BANNER } from "@/components/hero/hero-banner";
 import { getAssetUrl } from "@/lib/assets";
@@ -105,30 +103,30 @@ export async function BestSellers() {
       </svg>
 
       <div className="mx-auto max-w-[1440px] px-4 pt-14 pb-16 sm:px-8 sm:pt-20 sm:pb-24">
-        <Reveal as="header" self={false} className="mx-auto max-w-3xl text-center">
+        <header className="mx-auto max-w-3xl text-center">
           <div aria-hidden="true" className="flex items-center justify-center gap-4 text-brand-gold sm:gap-6">
-            <span className={`h-px w-16 origin-right bg-gradient-to-r from-transparent to-brand-gold/80 min-[400px]:w-24 sm:w-48 ${REVEAL_LINE}`} />
-            <FlourishIcon className={`size-8 shrink-0 sm:size-9 ${REVEAL_CHILD}`} />
-            <span className={`h-px w-16 origin-left bg-gradient-to-l from-transparent to-brand-gold/80 min-[400px]:w-24 sm:w-48 ${REVEAL_LINE}`} />
+            <span className="h-px w-16 origin-right bg-gradient-to-r from-transparent to-brand-gold/80 min-[400px]:w-24 sm:w-48" />
+            <FlourishIcon className="size-8 shrink-0 sm:size-9" />
+            <span className="h-px w-16 origin-left bg-gradient-to-l from-transparent to-brand-gold/80 min-[400px]:w-24 sm:w-48" />
           </div>
-          <p className={`${REVEAL_CHILD} delay-100 mt-3 text-[11px] font-semibold tracking-[0.3em] text-brand-black uppercase sm:text-[12px]`}>
+          <p className="mt-3 text-[11px] font-semibold tracking-[0.3em] text-brand-black uppercase sm:text-[12px]">
             Best Sellers
           </p>
           <h2
             id="best-sellers-heading"
-            className={`${REVEAL_CHILD} delay-150 mt-1 font-serif text-[34px] leading-[1.08] font-semibold italic tracking-[-0.01em] text-brand-black min-[400px]:text-[38px] sm:text-[46px] lg:text-[54px]`}
+            className="mt-1 font-serif text-[34px] leading-[1.08] font-semibold italic tracking-[-0.01em] text-brand-black min-[400px]:text-[38px] sm:text-[46px] lg:text-[54px]"
           >
             Find Your Personality
           </h2>
-          <p className={`${REVEAL_CHILD} delay-250 mx-auto mt-3 max-w-2xl text-[14.5px] leading-relaxed text-pretty text-brand-text/80 sm:text-[16px]`}>
+          <p className="mx-auto mt-3 max-w-2xl text-[14.5px] leading-relaxed text-pretty text-brand-text/80 sm:text-[16px]">
             Five Luftansa signatures, each made for a different mood. Pick one to see its notes, its moment and its
             sizes.
           </p>
-        </Reveal>
+        </header>
 
-        <Reveal className="mt-10 sm:mt-14" delayMs={120}>
+        <div className="mt-10 sm:mt-14">
           <BestSellersShowcase items={items} />
-        </Reveal>
+        </div>
       </div>
     </section>
   );

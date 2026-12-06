@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { PerfumeBottleIcon } from "@/components/benefits/BenefitsStrip";
-import { Reveal } from "@/components/motion/Reveal";
 import { PRODUCT_MAIN_PHOTO_SIZES } from "./gallery-sizes";
 
 /**
@@ -36,7 +35,7 @@ export function ProblemSolution({ name, image }: { name: string; image?: { src: 
       </h2>
       <div className="mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-12 px-4 py-16 sm:px-8 sm:py-24 lg:grid-cols-[minmax(0,1.05fr)_1px_minmax(0,0.95fr)_minmax(0,0.85fr)] lg:gap-x-12 xl:gap-x-16">
         {/* Your Problems */}
-        <Reveal className="mx-auto w-full max-w-md lg:mx-0">
+        <div className="mx-auto w-full max-w-md lg:mx-0">
           <p data-problems className="flex items-center gap-3 text-[11px] font-medium tracking-[0.32em] text-brand-black/75 uppercase sm:text-[12px] lg:justify-start"><span aria-hidden="true" className="h-px w-8 bg-brand-gold" />
             The search
           </p>
@@ -53,7 +52,7 @@ export function ProblemSolution({ name, image }: { name: string; image?: { src: 
               </li>
             ))}
           </ul>
-        </Reveal>
+        </div>
 
         {/* Divider (desktop: vertical line; stacked: a short rule). */}
         <div aria-hidden="true" className="mx-auto h-px w-16 bg-brand-gold/50 lg:h-[78%] lg:w-px lg:bg-gradient-to-b lg:from-transparent lg:via-brand-black/70 lg:to-transparent" />
@@ -73,7 +72,7 @@ export function ProblemSolution({ name, image }: { name: string; image?: { src: 
         </div>
 
         {/* Our Solution */}
-        <Reveal className="mx-auto w-full max-w-md text-center lg:mx-0 lg:text-left" delayMs={120}>
+        <div className="mx-auto w-full max-w-md text-center lg:mx-0 lg:text-left">
           <p data-solution className="flex items-center justify-center gap-3 text-[11px] font-medium tracking-[0.32em] text-brand-black/75 uppercase sm:text-[12px] lg:justify-start"><span aria-hidden="true" className="h-px w-8 bg-brand-gold" />
             The Luftansa way
           </p>
@@ -85,7 +84,7 @@ export function ProblemSolution({ name, image }: { name: string; image?: { src: 
             Making the most unique blends using the finest ingredients available on earth.
           </p>
           <span aria-hidden="true" className="mx-auto mt-7 block h-px w-12 bg-brand-gold lg:mx-0" />
-        </Reveal>
+        </div>
       </div>
     </section>
   );
