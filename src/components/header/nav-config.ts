@@ -36,6 +36,8 @@ export const UTILITY_LINKS = {
   account: { label: "Account", href: "/account" },
   wishlist: { label: "Wishlist", href: "/wishlist" },
   cart: { label: "Shopping bag", href: "/cart" },
+  /** The protected dashboard: signed-out visitors are sent to the admin sign-in page. */
+  admin: { label: "Admin Login", href: "/admin" },
 } as const;
 
 export function isActivePath(pathname: string, href: string): boolean {

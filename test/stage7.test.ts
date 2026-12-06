@@ -187,7 +187,7 @@ console.log("4. Images: LCP first, nothing else ahead of it...");
   assert.match(read("src/components/collection/ProductCard.tsx"), /priority \? \{ priority: true, fetchPriority: "high" as const \} : \{\}/);
   const footer = read("src/components/footer/SiteFooter.tsx");
   const header = read("src/components/header/BrandLogo.tsx");
-  for (const attr of [/quality=\{85\}/, /sizes="\(min-width: 1024px\) 120px, 96px"/]) {
+  for (const attr of [/quality=\{85\}/, /sizes="\(min-width: 1024px\) 150px, 100px"/]) {
     assert.match(header, attr);
     assert.match(footer, attr, "footer logo reuses the header's file");
   }

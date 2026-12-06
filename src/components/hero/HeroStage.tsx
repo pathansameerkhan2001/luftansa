@@ -45,7 +45,7 @@ export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) 
       className="relative w-full bg-brand-cream"
     >
       {/* Height: square on phones, 3:2 on tablets, the first screen below the header on desktop (lg+, 600–1040px); fixed boxes, so no layout shift. */}
-      <div className="relative aspect-square w-full overflow-hidden sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-8rem),1040px)]">
+      <div className="relative aspect-square w-full overflow-hidden sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-9.25rem),1040px)]">
         {slides.map((slide, i) => (
           <div
             key={slide.src + i}

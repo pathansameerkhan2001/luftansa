@@ -24,6 +24,11 @@ const nextConfig: NextConfig = {
         source: "/images/notes/:file",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
+      {
+        // Fragrance Oils Wholesale built-in image: content-hashed too (scripts/optimize-wholesale-image.mjs).
+        source: "/images/wholesale/:file",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
   images: {

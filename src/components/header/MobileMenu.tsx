@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Heart, Menu, User, X } from "lucide-react";
+import { ChevronDown, Heart, LockKeyhole, Menu, User, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { SHOW_WISHLIST_ICON, UTILITY_LINKS, isActiveItem, isActivePath, type NavItem, type NavLink } from "./nav-config";
 
@@ -165,10 +165,13 @@ export function MobileMenu({ items }: { items: readonly NavItem[] }) {
           {[
             { ...UTILITY_LINKS.account, Icon: User },
             ...(SHOW_WISHLIST_ICON ? [{ ...UTILITY_LINKS.wishlist, Icon: Heart }] : []),
+            // Also an icon in the phone header (UtilityNav); labelled here too.
+            { ...UTILITY_LINKS.admin, Icon: LockKeyhole },
           ].map(({ label, href, Icon }) => (
             <Link
               key={href}
               href={href}
+              prefetch={href === UTILITY_LINKS.admin.href ? false : undefined}
               onClick={() => setOpenedOn(null)}
               className="flex items-center gap-3 py-2 text-[12px] uppercase tracking-[0.18em] text-brand-text transition-colors hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
             >
