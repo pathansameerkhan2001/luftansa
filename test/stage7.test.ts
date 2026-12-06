@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { GOOGLE_REVIEWS_PAGE_URL, PLACES_FIELD_MASK, fetchGoogleReviews, googleReviewsConfig, parsePlaceDetails } from "@/lib/reviews/google-reviews";
+import { SUPPLIED_REVIEWS, contributorId, suppliedReviewsNotIn } from "@/data/customer-reviews";
 import { IMAGE_DEVICE_SIZES, IMAGE_WIDTHS, snapWidth } from "@/lib/media/image-variants";
 import { MEDIA_CACHE_CONTROL, MEDIA_IMMUTABLE_CACHE_CONTROL, mediaCacheControl } from "@/lib/media/serve";
 import { serveMediaVariant, variantCacheStats } from "@/lib/media/resize";
@@ -121,9 +122,47 @@ console.log("3. Reviews section: after the FAQs, a call to action without data..
   assert.match(section, /Read All Reviews on Google/);
   assert.match(section, /target="_blank"\s+rel="noopener noreferrer"/);
   assert.match(section, /\{data \? <Summary data=\{data\} \/> : null\}/, "rating and count only with verified data");
-  assert.match(section, /hasCards \? \([\s\S]*data-reviews-cta/, "no data: a call to action, no review content");
-  assert.doesNotMatch(section, /\b(4\.\d|5\.0)\b.*stars|reviews: \[\{/, "no hard-coded rating or reviews");
-  console.log("   ✓ placement; live data or call to action; Google link opens in a new tab");
+  assert.match(section, /hasCards \? \([\s\S]*data-reviews-cta/, "no reviews at all: a call to action");
+  assert.doesNotMatch(section, /\b(4\.\d|5\.0)\b.*stars|reviews: \[\{/, "no hard-coded rating or reviews in the section");
+  assert.match(section, /Discover why customers love Luftansa Fragrances\./);
+  assert.match(section, /\[\.\.\.live\.map\(fromLive\), \.\.\.suppliedReviewsNotIn\(live, supplied\)\.map\(fromSupplied\)\]/, "live reviews first, supplied ones after, never twice");
+  assert.match(section, /review\.source === "live" \? "Live from Google" : "Google review"/, "supplied reviews are labelled apart from live API results");
+  assert.match(section, /data-reviews-note/, "and explained (shown as written, dates as collected)");
+  assert.match(section, /<ReviewsCarousel label=/, "horizontal carousel");
+  const carousel = read("src/components/reviews/ReviewsCarousel.tsx");
+  assert.match(carousel, /^"use client";/, "only the carousel controls ship script");
+  assert.match(carousel, /snap-x snap-mandatory/, "native swipe / trackpad scrolling with snap points");
+  assert.match(carousel, /behavior: reduced \? "auto" : "smooth"/, "smooth, unless reduced motion");
+  assert.match(carousel, /\$\{view\.pages > 1 \? "" : "invisible"\}/, "controls row always reserved: no layout shift");
+  assert.doesNotMatch(carousel, /setInterval|setTimeout/, "never moves by itself");
+  console.log("   ✓ placement; live data, supplied reviews or call to action; Google link opens in a new tab");
+}
+
+console.log("3b. Supplied customer reviews: exactly as supplied, linked, never duplicated...");
+{
+  assert.equal(SUPPLIED_REVIEWS.length, 6, "the six supplied reviews, no more");
+  assert.deepEqual(SUPPLIED_REVIEWS.map((r) => [r.author, r.date, r.profileInfo]), [
+    ["Umar Farooq", "3 months ago", "Local Guide · 24 reviews · 51 photos"],
+    ["Mohammed", "9 months ago", "3 reviews · 1 photo"],
+    ["Syed ghous Syed ghous", "4 months ago", "1 review"],
+    ["Shaik Imran", "Edited 9 months ago", "1 review · 2 photos"],
+    ["shaik Nayab", "4 months ago", "Local Guide · 6 reviews · 27 photos"],
+    ["Esaak Shaik", "8 months ago", "1 review · 1 photo"],
+  ]);
+  assert.deepEqual(SUPPLIED_REVIEWS.map((r) => contributorId(r.profileUrl)), ["111835625162512726897", "106847839982613378676", "108808838929758198396", "103681070932641819659", "100783037797693361683", "113146997388417976094"]);
+  for (const r of SUPPLIED_REVIEWS) assert.equal(r.profileUrl, `https://www.google.com/maps/contrib/${contributorId(r.profileUrl)}/reviews?hl=en-GB`, `${r.author}: supplied profile link`);
+  assert.ok(SUPPLIED_REVIEWS.every((r) => r.rating === 5));
+  assert.equal(SUPPLIED_REVIEWS[0].text, "Great experience at Luftansa Fragrance! The fragrances are amazing, long-lasting, and there’s a great variety to choose from. Friendly service and reasonable prices. Definitely worth visiting! ⭐⭐⭐⭐⭐", "wording, apostrophe and emoji kept");
+  assert.equal(SUPPLIED_REVIEWS[3].text, "Arabian honey 🍯 Is Best fragrance in my collection of luftansa perfume");
+  assert.equal(SUPPLIED_REVIEWS[4].text, "Good quality fragrance in kadala and reasonable price Highly recommend...", "not corrected");
+  assert.deepEqual(SUPPLIED_REVIEWS.filter((r) => r.reactions).map((r) => [r.author, r.reactions!.emoji, r.reactions!.count]), [["Syed ghous Syed ghous", "❤️", 2]], "reactions only where supplied");
+  // Never shown twice next to live results: same contributor, or same name when the live review has no profile link.
+  const liveSame = [{ author: "U. Farooq", authorUrl: "https://www.google.com/maps/contrib/111835625162512726897/reviews" }, { author: "mohammed" }];
+  assert.deepEqual(suppliedReviewsNotIn(liveSame).map((r) => r.author), ["Syed ghous Syed ghous", "Shaik Imran", "shaik Nayab", "Esaak Shaik"]);
+  assert.equal(suppliedReviewsNotIn([{ author: "Mohammed", authorUrl: "https://www.google.com/maps/contrib/1" }]).length, 6, "a different contributor with the same name is a different reviewer");
+  assert.equal(suppliedReviewsNotIn([]).length, 6);
+  assert.doesNotMatch(read("src/data/customer-reviews.ts"), /photoUrl|avatar|userRatingCount|reviewCount/, "no invented photos or totals");
+  console.log("   ✓ six reviews kept verbatim with their profile links; deduplicated against live results");
 }
 
 console.log("4. Images: LCP first, nothing else ahead of it...");

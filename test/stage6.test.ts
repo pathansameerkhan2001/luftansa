@@ -71,9 +71,9 @@ console.log("2. Announcement ticker: seamless, accessible, light...");
 console.log("3. Notes carousel autoplay is opt-in...");
 {
   const notes = read("src/components/notes/ExploreByNotes.tsx");
-  assert.match(notes, /autoplayMs=\{NOTES_AUTOPLAY_MS\}/);
+  assert.match(notes, /driftSpeed=\{NOTES_DRIFT_SPEED\}/);
   const loop = read("src/components/collection/LoopCarousel.tsx");
-  assert.match(loop, /export function LoopCarousel\(\{ label, children, slideClassName, controlNoun = "items", autoplayMs \}/, "off unless a carousel passes autoplayMs");
+  assert.match(loop, /export function LoopCarousel\(\{ label, children, slideClassName, controlNoun = "items", driftSpeed \}/, "off unless a carousel passes driftSpeed");
   assert.match(loop, /threshold: 0\.25/, "runs only while in view");
   console.log("   ✓ autoplay only for the notes carousel");
 }
