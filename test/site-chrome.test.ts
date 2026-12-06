@@ -57,7 +57,7 @@ console.log("2. Header layout: logo + brand name left, navigation, tools right..
   const header = read("src/components/header/SiteHeader.tsx");
   const order = ["<BrandLogo />", "<DesktopNav", "<UtilityNav />", "<MobileMenu"].map((t) => header.indexOf(t));
   assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || v > order[i - 1]), "logo, nav, tools, menu (left to right)");
-  assert.match(header, /h-16 [^"]*lg:h-\[76px\]/, "fixed row height: no layout shift");
+  assert.match(header, /h-16 [^"]*lg:h-\[88px\]/, "fixed row height: no layout shift");
   assert.match(header, /announcement === undefined \? <AnnouncementBar \/> : announcement/, "admin previews can still replace the bar");
 
   const tools = read("src/components/header/UtilityNav.tsx");
