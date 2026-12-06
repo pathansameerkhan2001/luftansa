@@ -22,6 +22,7 @@ import {
   Megaphone,
   Package,
   PanelTop,
+  GalleryHorizontal,
   Settings,
   ScrollText,
   ShieldCheck,
@@ -46,6 +47,7 @@ export interface AdminNavGroup {
 const DASHBOARD: AdminNavItem = { label: "Dashboard", href: "/admin", Icon: LayoutDashboard, description: "Store overview and recent activity." };
 const PRODUCTS: AdminNavItem = { label: "Products", href: "/admin/products", Icon: Package, description: "Fragrances, sizes, prices, images and SEO." };
 const HERO: AdminNavItem = { label: "Hero Section", href: "/admin/hero", Icon: PanelTop, description: "Homepage hero images, videos, heading and button." };
+const HERO_SLIDES: AdminNavItem = { label: "Hero Slides", href: "/admin/hero-slides", Icon: GalleryHorizontal, description: "Several homepage hero slides: images or videos, text, order, autoplay and transition." };
 const ANNOUNCEMENT: AdminNavItem = { label: "Announcement Bar", href: "/admin/announcement-bar", Icon: Megaphone, description: "Messages in the bar above the header: order, schedule and display." };
 const BRAND_STORY: AdminNavItem = { label: "Brand Story", href: "/admin/brand-story", Icon: BookOpen, description: "Homepage “Our Brand” section: image, story, button and layout." };
 const COLLECTIONS: AdminNavItem = { label: "Homepage Collections", href: "/admin/collections", Icon: LayoutGrid, description: "Personality and Roll-On collections: products, headings, badges and design." };
@@ -80,7 +82,7 @@ const MEDIA: AdminNavItem = { label: "Media Library", href: "/admin/media", Icon
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   { label: "Store Management", items: [DASHBOARD, PRODUCTS] },
   { label: "Orders", items: [ORDERS, ...ORDER_SECTIONS, CUSTOMERS, RETURNS] },
-  { label: "Website", items: [HERO, ANNOUNCEMENT, NAV_COLLECTIONS, COLLECTIONS, BRAND_STORY, OUR_STORY, REELS, TRUST_TAGS, PRODUCT_PAGE, POLICIES] },
+  { label: "Website", items: [HERO_SLIDES, HERO, ANNOUNCEMENT, NAV_COLLECTIONS, COLLECTIONS, BRAND_STORY, OUR_STORY, REELS, TRUST_TAGS, PRODUCT_PAGE, POLICIES] },
   { label: "Media", items: [MEDIA] },
 ];
 

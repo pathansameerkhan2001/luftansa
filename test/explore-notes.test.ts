@@ -65,25 +65,33 @@ console.log("3. Cards: whole image, no description, title + Explore Collection..
   assert.match(section, /aspect-square/, "square frame for square compositions: no stretching, no bands");
   assert.doesNotMatch(section, /\{description\}/, "no description on the cards");
   assert.match(section, /Explore Collection/);
-  assert.match(section, /<LoopCarousel label="Fragrance note collections" controlNoun="collections" slideClassName=\{SLIDE\}>/);
+  assert.match(section, /<LoopCarousel label="Fragrance note collections" controlNoun="collections" slideClassName=\{SLIDE\} autoplayMs=\{NOTES_AUTOPLAY_MS\}>/);
+  assert.match(section, /export const NOTES_AUTOPLAY_MS = 4500;/, "calm autoplay: one collection every 4.5 s");
   assert.match(read("src/app/notes/page.tsx"), /<ExploreByNotes headingLevel="h1" layout="grid" \/>/);
   console.log("   ✓ contain in a square frame, no descriptions, CTA kept; /notes keeps a grid");
 }
 
-console.log("4. Carousel: seamless, moved only by the visitor, accessible...");
+console.log("4. Carousel: seamless, opt-in autoplay that yields to the visitor, accessible...");
 {
   const loop = read("src/components/collection/LoopCarousel.tsx");
   assert.match(loop, /\{slides\(0\)\}\s*\{slides\(1\)\}/, "two copies: seamless wrap");
   assert.match(loop, /aria-hidden=\{copy === 1 \? true : undefined\}\s*inert=\{copy === 1\}/, "the copy is hidden from assistive tech and the keyboard");
-  assert.doesNotMatch(loop, /speed \* dt|speed = \d+/, "never moves by itself (no automatic drift)");
-  assert.match(loop, /if \(st\.tween\) frame = requestAnimationFrame\(tick\)/, "the frame loop runs only during an arrow glide");
-  assert.doesNotMatch(loop, /data-carousel-pause|userPaused|aria-pressed/, "no Pause/Play button");
+  assert.doesNotMatch(loop, /speed \* dt|speed = \d+/, "no continuous drift: autoplay steps one card with the arrows' glide");
+  assert.match(loop, /if \(st\.tween\) frame = requestAnimationFrame\(tick\)/, "the frame loop runs only while a card glides (also during autoplay)");
+  // Autoplay is opt-in and yields to the visitor (Stage 6, approved).
+  assert.match(loop, /autoplayMs\?: number;/, "autoplay only when a carousel asks for it");
+  assert.match(loop, /const autoplaying = Boolean\(autoplayMs\) && !reducedMotion && !userPaused && !hovering && !focusWithin && inView && pageVisible;/, "pauses for reduced motion, Pause, hover, focus, off-screen and hidden tab");
+  assert.match(loop, /if \(s\.current\.drag\) setMoves/, "never fights a drag or swipe");
+  assert.match(loop, /e\.key !== "ArrowRight" && e\.key !== "ArrowLeft"/, "arrow keys move it");
+  assert.match(loop, /slides\[\(slides\.indexOf\(slide\) \+ dir \+ slides\.length\) % slides\.length\][\s\S]*target\.focus\(\)/, "on a card, focus follows to the next/previous card (never left on a hidden card)");
+  assert.match(loop, /Pause \$\{controlNoun\} slideshow[\s\S]*data-carousel-toggle/, "Pause/Play button (WCAG 2.2.2)");
+  assert.match(loop, /motion-reduce:hidden/, "no Pause button when nothing moves (reduced motion), without a layout change");
   assert.match(loop, /img\[loading="lazy"\][\s\S]*img\.loading = "eager"/, "requests every slide image as the carousel approaches");
   assert.match(loop, /translate3d/, "GPU transform, no scroll rounding");
   assert.match(loop, /overflow-x-clip/, "focus can never scroll the window");
   assert.match(loop, /touch-pan-y/, "vertical page scrolling stays native on touch");
   assert.match(loop, /Previous \$\{controlNoun\}/);
-  console.log("   ✓ two-copy loop, no automatic movement, no Pause button needed, preload on approach, transform, touch-safe");
+  console.log("   ✓ two-copy loop, opt-in autoplay with Pause, preload on approach, transform, touch-safe");
 }
 
 console.log("5. Homepage position and the collection panels' carousel...");

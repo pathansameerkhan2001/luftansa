@@ -87,3 +87,33 @@ body {
   }
 }
 
+/*
+ * Announcement ticker (AnnouncementTicker.tsx): one transform animation over
+ * two identical halves; moving by exactly one half per cycle makes the loop
+ * seamless. Starts once the client has sized the loop (data-ready); paused
+ * on hover, focus, the Pause button and while off-screen; never runs for
+ * visitors who prefer reduced motion.
+ */
+@keyframes ticker-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ticker-track[data-ready] {
+  animation: ticker-scroll var(--ticker-duration, 60s) linear infinite;
+  will-change: transform;
+}
+
+.ticker-track[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track[data-ready] {
+    animation: none;
+  }
+}

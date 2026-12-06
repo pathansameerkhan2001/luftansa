@@ -106,14 +106,21 @@ console.log("3. No decorative animation system remains...");
 
 console.log("4. Kept: functional interaction only...");
 {
+  // Stage 6 (approved): the announcement ticker loops, with every safeguard.
   const ticker = read("src/components/header/AnnouncementTicker.tsx");
-  assert.ok(!/"use client"|animation|setInterval/.test(ticker), "announcement ticker is a static row (no client JS)");
-  const loop = read("src/components/collection/LoopCarousel.tsx");
-  assert.ok(!/speed \* dt|holdUntil/.test(loop), "notes carousel never moves by itself");
-  assert.match(loop, /startGlide\.current\(\)/, "arrows still glide one card");
+  assert.ok(!/setInterval|requestAnimationFrame/.test(ticker), "ticker motion is CSS only (no per-frame JavaScript)");
+  assert.match(ticker, /motion-reduce:flex-wrap motion-reduce:justify-center/, "static alternative for reduced motion (first set, wrapping)");
+  assert.match(ticker, /"flex shrink-0 items-center gap-14 pr-14 motion-reduce:hidden"/, "repeats and second half never shown with reduced motion");
+  assert.match(ticker, /const paused = userPaused \|\| hover \|\| focus \|\| offscreen;/, "pauses on hover, focus, Pause and off-screen");
+  assert.match(ticker, /Pause announcements/, "Pause button (WCAG 2.2.2)");
   const css = read("src/app/globals.css");
+  assert.match(css, /@keyframes ticker-scroll[\s\S]*translate3d\(-50%, 0, 0\)/, "moves exactly one half per cycle: seamless");
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.ticker-track\[data-ready\] \{\s*animation: none;/, "no animation with reduced motion");
+  const loop = read("src/components/collection/LoopCarousel.tsx");
+  assert.ok(!/speed \* dt|holdUntil/.test(loop), "notes carousel never drifts continuously (autoplay steps one card, opt-in)");
+  assert.match(loop, /startGlide\.current\(\)/, "arrows still glide one card");
   for (const k of ["dropdown-in", "panel-in", "dialog-in", "value-in"]) assert.match(css, new RegExp(`@keyframes ${k}`), `${k} kept (menu/dialog feedback)`);
-  console.log("   ✓ static announcement row, manual carousel, menu and dialog transitions");
+  console.log("   ✓ accessible looping ticker, opt-in carousel autoplay, menu and dialog transitions");
 }
 
 console.log("5. Stage 2: cart and checkout layout stability...");
