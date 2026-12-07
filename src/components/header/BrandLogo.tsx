@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { Fragment } from "react";
 import Link from "next/link";
 import { BRAND_ASSETS, getAssetUrl } from "@/lib/assets";
 import { HEADER_BRAND_NAME, LOGO_MARK_WINDOW } from "./brand-mark";
@@ -44,21 +43,25 @@ export function BrandLogo() {
         />
       </span>
       {/*
-        The name as a stacked two-line lockup where space is tight (phones, and
-        1024–1279px beside the full menu), on one line where there is room
-        (640–1023px and from 1280px). The space between the words stays in the
+        Two-line lockup at every width, left-aligned: "Luftansa" large and bold
+        (semibold plus a hairline stroke, the site's "Luftansa" wordmark
+        treatment: only the 500/600 weights are bundled), "Fragrances" smaller
+        and lighter directly beneath. The space between the words stays in the
         text, so the link's accessible name is "Luftansa Fragrances".
       */}
-      <span
-        className="flex min-w-0 flex-col py-1 font-serif text-[20px] leading-[1.02] font-semibold tracking-[0.015em] whitespace-nowrap text-brand-black min-[375px]:text-[22px] min-[400px]:text-[25px] sm:flex-row sm:gap-[0.28em] sm:text-[28px] sm:leading-none lg:flex-col lg:gap-0 lg:text-[30px] lg:leading-[1.02] xl:flex-row xl:gap-[0.28em] xl:text-[36px] xl:leading-none"
-        data-header-wordmark
-      >
-        {words.map((w, i) => (
-          <Fragment key={w}>
-            {i ? " " : null}
-            <span>{w}</span>
-          </Fragment>
-        ))}
+      <span className="flex min-w-0 flex-col items-start py-1 font-serif whitespace-nowrap text-brand-black" data-header-wordmark>
+        <span
+          className="text-[23px] leading-none font-semibold tracking-[0.01em] [-webkit-text-stroke:0.35px_currentColor] min-[375px]:text-[25px] min-[400px]:text-[27px] sm:text-[30px] lg:text-[32px] lg:[-webkit-text-stroke:0.45px_currentColor] xl:text-[36px]"
+          data-wordmark-primary
+        >
+          {words[0]}
+        </span>{" "}
+        <span
+          className="mt-[0.18em] text-[14px] leading-none font-medium tracking-[0.06em] text-brand-black/80 min-[375px]:text-[15px] min-[400px]:text-[16px] sm:text-[17.5px] lg:text-[18.5px] xl:text-[20.5px]"
+          data-wordmark-secondary
+        >
+          {words.slice(1).join(" ")}
+        </span>
       </span>
     </Link>
   );

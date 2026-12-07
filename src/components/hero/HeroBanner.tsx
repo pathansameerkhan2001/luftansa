@@ -99,13 +99,13 @@ function CroppedHeroImage({
   positionStyle: CSSProperties;
   hideOn?: "phone" | "wider";
   priority: boolean;
-  /** Dedicated mobile image (composed for phones): shown whole at its own shape, never side-trimmed. */
+  /** Dedicated mobile image (composed for phones): shown whole at its own shape (box = image ratio, object-fit: contain), never cropped. */
   whole?: boolean;
 }) {
   const props = heroImageProps(src, alt, { fill: true }, priority);
   const img = (
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
-    <img {...props} alt={alt} className={`object-cover ${positionClass}`} style={{ ...props.style, ...positionStyle }} />
+    <img {...props} alt={alt} className={`${whole ? "object-contain" : "object-cover"} ${positionClass}`} style={{ ...props.style, ...positionStyle }} />
   );
   const box = { "--hero-a": aspect.toFixed(4), "--hero-t": heroBoxAspect(aspect).toFixed(4), "--hero-tp": (whole ? aspect : heroPhoneBoxAspect(aspect)).toFixed(4) } as CSSProperties;
   return (

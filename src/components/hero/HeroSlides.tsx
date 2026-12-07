@@ -33,9 +33,10 @@ const subscribeReduced = (cb: () => void) => {
 function SlideImage({ img, alt, position, hideOn, phoneQuery, widerQuery }: { img: HeroImgProps; alt: string; position: string; hideOn?: "phone" | "wider"; phoneQuery: string; widerQuery: string }) {
   const el = (
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps on the server)
-    <img {...img} alt={alt} draggable={false} className="absolute inset-0 size-full object-cover" style={{ objectPosition: position }} />
+    <img {...img} alt={alt} draggable={false} className={`absolute inset-0 size-full ${hideOn === "wider" ? "object-contain" : "object-cover"}`} style={{ objectPosition: position }} />
   );
   if (!hideOn) return el;
+  // A dedicated mobile image ("wider" hidden) is shown whole (contain): the box takes the first slide's mobile image shape.
   // Art direction: on the other breakpoint this picture resolves to a blank GIF and is display:none,
   // so each device downloads and announces only the image it shows.
   return (
