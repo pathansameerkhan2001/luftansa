@@ -90,6 +90,7 @@ function CroppedHeroImage({
   positionStyle,
   hideOn,
   priority,
+  whole = false,
 }: {
   src: string;
   alt: string;
@@ -98,13 +99,15 @@ function CroppedHeroImage({
   positionStyle: CSSProperties;
   hideOn?: "phone" | "wider";
   priority: boolean;
+  /** Dedicated mobile image (composed for phones): shown whole at its own shape, never side-trimmed. */
+  whole?: boolean;
 }) {
   const props = heroImageProps(src, alt, { fill: true }, priority);
   const img = (
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
     <img {...props} alt={alt} className={`object-cover ${positionClass}`} style={{ ...props.style, ...positionStyle }} />
   );
-  const box = { "--hero-a": aspect.toFixed(4), "--hero-t": heroBoxAspect(aspect).toFixed(4), "--hero-tp": heroPhoneBoxAspect(aspect).toFixed(4) } as CSSProperties;
+  const box = { "--hero-a": aspect.toFixed(4), "--hero-t": heroBoxAspect(aspect).toFixed(4), "--hero-tp": (whole ? aspect : heroPhoneBoxAspect(aspect)).toFixed(4) } as CSSProperties;
   return (
     <div
       className={`relative w-full overflow-hidden h-[calc(100cqw/var(--hero-tp))] sm:h-[calc(100cqw/var(--hero-t))] lg:h-[max(calc(100cqw/var(--hero-a)),min(calc(106cqw/var(--hero-t)),calc(100svh-9.25rem),1040px))] ${
@@ -181,7 +184,7 @@ export function HeroBanner({
             ) : (
               <>
                 <CroppedHeroImage src={desktop.imageSrc} alt={desktop.alt} aspect={aspects.desktop} positionClass="" positionStyle={{ objectPosition: desktop.position }} hideOn="phone" priority={priority} />
-                <CroppedHeroImage src={mobile.imageSrc} alt={mobile.alt} aspect={mobileAspect} positionClass="" positionStyle={{ objectPosition: mobile.position }} hideOn="wider" priority={priority} />
+                <CroppedHeroImage src={mobile.imageSrc} alt={mobile.alt} aspect={mobileAspect} positionClass="" positionStyle={{ objectPosition: mobile.position }} hideOn="wider" priority={priority} whole />
               </>
             )}
             {desktop.videoSrc || mobile.videoSrc ? (

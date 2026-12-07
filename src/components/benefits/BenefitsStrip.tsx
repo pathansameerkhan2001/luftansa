@@ -1,4 +1,4 @@
-import { Clock, Gem, Gift, type LucideIcon } from "lucide-react";
+import { Clock, Gem, Gift, ShieldCheck, type LucideIcon } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 
 /** Line-art perfume bottle drawn to match Lucide's 24px / stroke style. */
@@ -30,7 +30,7 @@ export interface Benefit {
 }
 
 export const DEFAULT_BENEFITS: readonly Benefit[] = [
-  { Icon: PerfumeBottleIcon, title: "Signature Scents", description: "A diverse range of fine fragrances" },
+  { Icon: ShieldCheck, title: "Trusted Brand", description: "A fragrance brand you can trust." },
   { Icon: Clock, title: "Long Lasting", description: "All-day performance" },
   { Icon: Gem, title: "Premium Quality", description: "Expertly crafted blends" },
   { Icon: Gift, title: "Perfect for Gifting", description: "Elegant and luxury packaging" },
