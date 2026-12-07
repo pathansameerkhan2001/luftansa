@@ -7,6 +7,7 @@ import { CartBridge } from "@/components/cart/CartBridge";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { SiteHeader } from "@/components/header/SiteHeader";
 import { StorefrontChrome } from "@/components/layout/StorefrontChrome";
+import { RevealObserver } from "@/components/layout/RevealObserver";
 
 // Geist + Geist Mono are self-hosted via Vercel's official `geist` package
 // (SIL OFL 1.1). They expose --font-geist-sans / --font-geist-mono.
@@ -56,7 +57,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} antialiased`}
       >
@@ -72,6 +73,8 @@ export default function RootLayout({
           {/* Shopping bag: receives "add to bag" events and confirms them. */}
           <CartBridge />
         </StorefrontChrome>
+        {/* Scroll reveals for elements marked data-reveal / data-reveal-stagger (none in /admin). */}
+        <RevealObserver />
       </body>
     </html>
   );

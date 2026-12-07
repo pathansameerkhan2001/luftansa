@@ -38,9 +38,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               autoComplete="off"
               enterKeyHint="search"
               placeholder="Fragrance, note or roll-on"
-              className="w-full min-w-0 bg-transparent text-[15px] text-brand-black placeholder:text-brand-text/50 focus:outline-none"
+              className="h-10 w-full min-w-0 bg-transparent text-[15px] text-brand-black placeholder:text-brand-text/50 focus:outline-none"
             />
-            <button type="submit" className="shrink-0 rounded-full bg-brand-black px-4 py-1.5 text-[12px] font-medium tracking-[0.12em] text-white uppercase hover:bg-brand-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold">
+            <button type="submit" className="min-h-9 shrink-0 rounded-full bg-brand-black px-4 py-1.5 text-[12px] font-medium tracking-[0.12em] text-white uppercase transition-[background-color,scale] duration-200 hover:bg-brand-text active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold">
               Search
             </button>
           </div>

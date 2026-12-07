@@ -157,8 +157,8 @@ export async function GoogleReviews({ supplied = SUPPLIED_REVIEWS }: { supplied?
   const hasCards = cards.length > 0;
   const hasSupplied = cards.some((c) => c.source === "supplied");
   return (
-    <section aria-labelledby="reviews-heading" className="relative bg-brand-ivory" data-google-reviews={data ? "live" : hasCards ? "supplied" : "link"}>
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-8 sm:py-20">
+    <section aria-labelledby="reviews-heading" className="cv-auto relative bg-brand-ivory" data-google-reviews={data ? "live" : hasCards ? "supplied" : "link"}>
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-8 sm:py-20" data-reveal>
         <p className="flex items-center justify-center gap-4 text-[11px] font-semibold tracking-[0.34em] text-[#7a5a2b] uppercase sm:text-[12px]">
           <span aria-hidden="true" className="h-px w-10 bg-brand-gold/60 sm:w-14" />
           Google Reviews

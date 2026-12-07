@@ -119,3 +119,6 @@ await jiti.import("./stage7.test.ts");
 
 console.log("\nLoading wholesale.test.ts via jiti...");
 await jiti.import("./wholesale.test.ts");
+
+console.log("\nLoading motion-performance.test.ts via jiti...");
+await jiti.import("./motion-performance.test.ts");

@@ -54,7 +54,7 @@ export function TrustTags({ tags }: { tags: readonly TrustTagView[] }) {
 export function TrustTagsSection({ tags }: { tags: readonly TrustTagView[] }) {
   if (tags.length === 0) return null;
   return (
-    <section aria-labelledby="quality-promises-heading" className="border-y border-brand-gold/20 bg-brand-ivory" data-trust-section>
+    <section aria-labelledby="quality-promises-heading" className="cv-auto border-y border-brand-gold/20 bg-brand-ivory" data-trust-section>
       <div className="mx-auto max-w-[1100px] px-4 py-10 sm:px-8 sm:py-12">
         <h2 id="quality-promises-heading" className="sr-only">
           Our quality promises

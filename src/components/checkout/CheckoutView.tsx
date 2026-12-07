@@ -467,7 +467,7 @@ export function CheckoutView() {
             <h2 id="co-summary" className="font-serif text-[24px] font-semibold text-brand-black">
               Order summary
             </h2>
-            <Link href="/cart" className={`text-[13px] font-medium text-brand-black underline decoration-brand-gold underline-offset-4 ${FOCUS}`}>
+            <Link href="/cart" className={`inline-flex min-h-10 items-center text-[13px] font-medium text-brand-black underline decoration-brand-gold underline-offset-4 ${FOCUS}`}>
               Edit bag
             </Link>
           </div>

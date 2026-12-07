@@ -63,7 +63,7 @@ export default async function AdminLoginPage({
         {/* Plain link (no prefetch): the login route sets one-time state cookies. */}
         <a
           href={loginHref}
-          className="mt-7 inline-flex h-12 w-full items-center justify-center rounded-xl bg-brand-black text-[15px] font-semibold text-white transition-colors hover:bg-brand-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+          className="mt-7 inline-flex h-12 w-full items-center justify-center rounded-xl bg-brand-black text-[15px] font-semibold text-white transition-[background-color,scale] duration-200 hover:bg-brand-text active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
         >
           Sign in with Cognito
         </a>

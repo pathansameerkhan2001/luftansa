@@ -200,7 +200,7 @@ export function CartView() {
             );
           })}
         </ul>
-        <Link href="/perfumes" className={`mt-4 inline-flex text-[13.5px] font-medium text-brand-black underline decoration-brand-gold underline-offset-4 ${FOCUS}`}>
+        <Link href="/perfumes" className={`mt-2 inline-flex min-h-11 items-center text-[13.5px] font-medium text-brand-black underline decoration-brand-gold underline-offset-4 ${FOCUS}`}>
           Continue shopping
         </Link>
       </section>

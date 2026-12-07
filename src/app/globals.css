@@ -25,8 +25,9 @@
   --font-serif: var(--font-cormorant), "Times New Roman", Georgia, serif;
 
   /*
-   * Interaction feedback only (hover, menus, dialogs): short and calm.
-   * The site has no decorative or scroll-driven animation.
+   * Interaction feedback (hover, press, menus, dialogs) and one-time
+   * entrances (scroll reveals, page fade): short and calm, opacity and
+   * transform only. No decorative or looping motion.
    */
   --ease-luxe: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -116,4 +117,104 @@ body {
   .ticker-track[data-ready] {
     animation: none;
   }
+}
+
+/* ------------------------------------------------------------------ motion --- */
+
+/*
+ * Scroll reveals (src/components/layout/RevealObserver.tsx). Only elements that
+ * start below the fold are ever hidden, and only once JavaScript has armed
+ * them (html[data-motion]); the attribute is removed after the entrance, so
+ * hover transitions on the same elements are untouched afterwards.
+ */
+html[data-motion] [data-reveal-state="hidden"] {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+}
+html[data-motion] [data-reveal-state="shown"] {
+  transition:
+    opacity 700ms var(--ease-luxe),
+    transform 700ms var(--ease-luxe);
+  /* Staggered cards: 70ms apart, capped so a long grid never makes anyone wait. */
+  transition-delay: calc(min(var(--i, 0), 7) * 70ms);
+}
+@media (max-width: 639px) {
+  html[data-motion] [data-reveal-state="hidden"] {
+    transform: translate3d(0, 14px, 0);
+  }
+}
+
+/*
+ * Page transition (src/app/template.tsx): the next page fades in after an
+ * in-site navigation. Opacity only and no forward fill, so nothing stays
+ * layered or transformed once it has finished.
+ */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+[data-page-enter] {
+  animation: page-in 260ms var(--ease-luxe) backwards;
+}
+
+/* In-page links (#faqs, #wholesale-enquiry...) glide; Next.js turns it off for route changes (data-scroll-behavior). */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-motion] [data-reveal-state] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  [data-page-enter] {
+    animation: none;
+  }
+}
+
+/*
+ * Buttons and pill-shaped call-to-action links, site-wide defaults (base layer:
+ * any component's own utilities still win):
+ *   - a slight press (scale 0.97) for tactile feedback; not for disclosure
+ *     toggles (menus, accordions, tabs), which open in place instead;
+ *   - a visible gold focus ring for keyboard users where none is set.
+ */
+@layer base {
+  :where(button, [role="button"], input[type="submit"], input[type="button"], a) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :where(
+      button:not([aria-expanded], [role="tab"], [role="switch"], [data-no-press]),
+      input[type="submit"],
+      input[type="button"],
+      a[class~="rounded-full"]
+    ):not(:disabled, [aria-disabled="true"]):active {
+    scale: 0.97;
+  }
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid #8c6d37;
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where(button, input[type="submit"], input[type="button"], a):active {
+      scale: none;
+    }
+  }
+}
+
+/*
+ * Sections far down the page (homepage sections after the collections,
+ * product-page extras, the footer): the browser skips their layout and paint
+ * until they come near the viewport, which shortens the main-thread work of
+ * the first load. `auto` remembers each section's real height once seen, so
+ * the scrollbar settles and nothing shifts on screen. Never used on anything
+ * that contains position: fixed elements (paint containment would trap them).
+ */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 760px;
 }

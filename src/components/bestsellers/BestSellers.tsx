@@ -75,7 +75,7 @@ export async function BestSellers() {
   const textureSrc = HERO_BANNER.key ? getAssetUrl(HERO_BANNER.key) : HERO_BANNER.src;
 
   return (
-    <section aria-labelledby="best-sellers-heading" className="relative isolate overflow-hidden bg-brand-cream">
+    <section aria-labelledby="best-sellers-heading" className="cv-auto relative isolate overflow-hidden bg-brand-cream">
       {/* Subtle photographic texture: the hero's ivory silk, heavily softened. */}
       {textureSrc ? (
         <Image
@@ -103,7 +103,7 @@ export async function BestSellers() {
       </svg>
 
       <div className="mx-auto max-w-[1440px] px-4 pt-14 pb-16 sm:px-8 sm:pt-20 sm:pb-24">
-        <header className="mx-auto max-w-3xl text-center">
+        <header className="mx-auto max-w-3xl text-center" data-reveal>
           <div aria-hidden="true" className="flex items-center justify-center gap-4 text-brand-gold sm:gap-6">
             <span className="h-px w-16 origin-right bg-gradient-to-r from-transparent to-brand-gold/80 min-[400px]:w-24 sm:w-48" />
             <FlourishIcon className="size-8 shrink-0 sm:size-9" />
@@ -124,7 +124,7 @@ export async function BestSellers() {
           </p>
         </header>
 
-        <div className="mt-10 sm:mt-14">
+        <div className="mt-10 sm:mt-14" data-reveal>
           <BestSellersShowcase items={items} />
         </div>
       </div>

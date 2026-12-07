@@ -39,7 +39,10 @@ export const SOCIAL_LINKS: {
   instagram?: string;
   facebook?: string;
   youtube?: string;
-} = {};
+} = {
+  // Confirmed by Luftansa (December 2026).
+  instagram: "https://www.instagram.com/luftansa_fragrances/",
+};
 
 /**
  * Customer policies, written exactly as Luftansa confirms them.

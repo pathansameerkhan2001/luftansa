@@ -8,7 +8,7 @@ export function RelatedFragrances({ products }: { products: readonly ProductCard
   if (products.length === 0) return null;
 
   return (
-    <section aria-labelledby="related-heading" className="overflow-x-clip bg-brand-ivory">
+    <section aria-labelledby="related-heading" className="cv-auto overflow-x-clip bg-brand-ivory">
       <div className="mx-auto max-w-[1320px] px-4 py-14 sm:px-8 sm:py-20">
         <header className="relative mx-auto max-w-2xl text-center">
           <p className="flex items-center justify-center gap-4 text-[11px] font-medium tracking-[0.32em] text-brand-black uppercase sm:text-[12px]">
