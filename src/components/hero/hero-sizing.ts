@@ -13,14 +13,25 @@
  *     portrait mobile banner) is shown whole at its own shape;
  *   - nothing is ever trimmed from the top or bottom.
  *
+ * Phones (below `sm`) get a moderately taller box (heroPhoneBoxAspect): up to
+ * PHONE_MAX_SIDE_CROP of the width is trimmed, so the logo and bottles render
+ * larger on a narrow screen. Tablets and desktop keep heroBoxAspect.
+ *
  * On large screens the height is also capped by the viewport (HeroBanner),
  * which only trims less.
  */
 export const MAX_SIDE_CROP = 0.25;
 export const MIN_BOX_ASPECT = 1.25;
+export const PHONE_MAX_SIDE_CROP = 0.35;
 
 /** Width ÷ height of the hero box for an image of the given aspect ratio (width ÷ height). */
 export function heroBoxAspect(imageAspect: number): number {
   if (!Number.isFinite(imageAspect) || imageAspect <= 0) return imageAspect;
   return Math.max(imageAspect * (1 - MAX_SIDE_CROP), Math.min(imageAspect, MIN_BOX_ASPECT));
+}
+
+/** Phone (below `sm`) box: as heroBoxAspect, trimming at most PHONE_MAX_SIDE_CROP of the width. */
+export function heroPhoneBoxAspect(imageAspect: number): number {
+  if (!Number.isFinite(imageAspect) || imageAspect <= 0) return imageAspect;
+  return Math.max(imageAspect * (1 - PHONE_MAX_SIDE_CROP), Math.min(imageAspect, MIN_BOX_ASPECT));
 }

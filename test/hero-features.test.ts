@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { heroBoxAspect, MAX_SIDE_CROP, MIN_BOX_ASPECT } from "@/components/hero/hero-sizing";
+import { heroBoxAspect, heroPhoneBoxAspect, MAX_SIDE_CROP, MIN_BOX_ASPECT, PHONE_MAX_SIDE_CROP } from "@/components/hero/hero-sizing";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -26,10 +26,26 @@ console.log("1. Hero box: taller, sides trimmed at most 25%, never top/bottom...
   console.log("   ✓ 2.67:1 banner → 2:1 box (+33%); ≤25% side trim; no vertical crop; portrait/square untouched");
 }
 
+console.log("1b. Phone hero box: moderately taller, sides trimmed at most 35%...");
+{
+  assert.equal(PHONE_MAX_SIDE_CROP, 0.35);
+  const live = 1200 / 450;
+  assert.equal(Math.round((375 / heroPhoneBoxAspect(live)) * 10) / 10, 216.3, "375px phone: 216.3px (was 187.5px)");
+  for (const a of [0.56, 0.8, 1, 1.25, 1.5, 1.78, 2, 2.667, 3.5, 5]) {
+    const t = heroPhoneBoxAspect(a);
+    assert.ok(t <= heroBoxAspect(a) + 1e-9, `${a}: phone box never shorter than the tablet/desktop box`);
+    assert.ok(t <= a + 1e-9, `${a}: no top/bottom crop`);
+    assert.ok(t >= a * (1 - PHONE_MAX_SIDE_CROP) - 1e-9, `${a}: at most 35% of the width trimmed`);
+    assert.ok(t >= Math.min(a, MIN_BOX_ASPECT) - 1e-9, `${a}: never narrower than 1.25:1 unless the image itself is`);
+  }
+  assert.equal(heroPhoneBoxAspect(0.8), 0.8, "portrait mobile banner: shown whole");
+  console.log("   ✓ 2.67:1 banner → 1.73:1 phone box; ≤35% side trim; portrait untouched");
+}
+
 console.log("2. Hero wiring...");
 {
   const banner = read("src/components/hero/HeroBanner.tsx");
-  assert.match(banner, /h-\[calc\(100cqw\/var\(--hero-t\)\)\]/, "height reserved by CSS from the box ratio (no layout shift)");
+  assert.match(banner, /h-\[calc\(100cqw\/var\(--hero-tp\)\)\] sm:h-\[calc\(100cqw\/var\(--hero-t\)\)\]/, "height reserved by CSS from the box ratio, taller on phones (no layout shift)");
   assert.match(banner, /lg:h-\[max\(calc\(100cqw\/var\(--hero-a\)\),min\(calc\(106cqw\/var\(--hero-t\)\),calc\(100svh-9\.25rem\),1040px\)\)\]/, "large screens: 6% taller, capped by the first screen below the header, never below the image's own height");
   assert.match(banner, /className=\{`object-cover \$\{positionClass\}`\}/, "fills the box around the admin focal point");
   assert.match(banner, /if \(aspects\.desktop && mobileAspect\)/, "unknown image shape: today's whole-banner rendering");
@@ -50,7 +66,7 @@ console.log("3. Benefits: one horizontal row, swipeable below lg...");
   assert.doesNotMatch(strip, /grid-cols-2/, "never two rows");
   assert.match(strip, /className="flex snap-x snap-mandatory scroll-px-4 overflow-x-auto overscroll-x-contain/, "one swipeable row");
   assert.match(strip, /lg:grid lg:snap-none lg:grid-cols-4 lg:overflow-visible/, "desktop: four in one row");
-  assert.match(strip, /w-\[min\(44vw,190px\)\] shrink-0 snap-start/, "phones: next item peeks in");
+  assert.match(strip, /w-\[min\(46vw,200px\)\] shrink-0 snap-start/, "phones: next item peeks in");
   assert.match(strip, /i > 0 \? "border-l border-brand-black\/15" : ""/, "hairline dividers between items");
   assert.match(strip, /className="overflow-x-clip bg-brand-ivory"/, "never widens the page");
   assert.match(strip, /tabIndex=\{0\}/, "keyboard scrollable");

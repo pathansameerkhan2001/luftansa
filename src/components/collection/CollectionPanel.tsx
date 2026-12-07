@@ -12,7 +12,7 @@ const BACKGROUND: Record<CollectionPanelView["background"], string> = {
 
 function ViewAllLink({ href, label, panel }: { href: string; label: string; panel: string }) {
   const className =
-    "group/va inline-flex min-h-11 items-center gap-2 border-b border-brand-gold pt-1 pb-0.5 text-[17px] font-semibold text-brand-black transition-colors hover:text-[#6b5328] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-gold sm:text-[19px]";
+    "group/va inline-flex min-h-11 items-center gap-2 border-b border-brand-gold pt-1 pb-0.5 text-[15.5px] font-semibold text-brand-black transition-colors hover:text-[#6b5328] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-gold sm:text-[19px]";
   const body = (
     <>
       {label}
@@ -55,14 +55,14 @@ export function CollectionPanel({
     <section
       id={panel.anchor}
       aria-labelledby={headingId}
-      className={`relative flex h-full flex-col rounded-[24px] border border-brand-gold/45 px-4 pt-6 pb-4 shadow-[0_18px_40px_-28px_rgba(120,92,40,0.4)] min-[400px]:px-5 sm:rounded-[30px] sm:px-8 sm:pt-8 sm:pb-6 xl:px-7 2xl:px-9 ${BACKGROUND[panel.background]}`}
+      className={`relative flex h-full flex-col rounded-[24px] border border-brand-gold/45 px-4 pt-5 pb-4 shadow-[0_18px_40px_-28px_rgba(120,92,40,0.4)] min-[400px]:px-5 sm:rounded-[30px] sm:px-8 sm:pt-8 sm:pb-6 xl:px-7 2xl:px-9 ${BACKGROUND[panel.background]}`}
       data-collection-panel={panel.key}
     >
       <header className="text-center">
         {panel.showWordmark ? (
           <div className="flex items-center justify-center gap-3 sm:gap-5" data-wordmark>
             {line}
-            <span aria-hidden="true" className="font-serif text-[36px] leading-none font-semibold text-brand-black italic [-webkit-text-stroke:0.9px_currentColor] sm:text-[46px] sm:[-webkit-text-stroke:1.1px_currentColor] 2xl:text-[50px]">
+            <span aria-hidden="true" className="font-serif text-[32px] leading-none font-semibold text-brand-black italic [-webkit-text-stroke:0.9px_currentColor] sm:text-[46px] sm:[-webkit-text-stroke:1.1px_currentColor] 2xl:text-[50px]">
               Luftansa
             </span>
             {endLine}
@@ -70,13 +70,13 @@ export function CollectionPanel({
         ) : null}
         <h2
           id={headingId}
-          className={`font-serif text-[23px] leading-[1.1] font-semibold tracking-[0.06em] text-balance text-brand-black uppercase min-[400px]:text-[25px] sm:text-[34px] xl:text-[31px] 2xl:text-[38px] ${panel.showWordmark ? "mt-2.5 sm:mt-3" : ""}`}
+          className={`font-serif text-[21px] leading-[1.1] font-semibold tracking-[0.06em] text-balance text-brand-black uppercase min-[400px]:text-[24px] sm:text-[34px] xl:text-[31px] 2xl:text-[38px] ${panel.showWordmark ? "mt-2.5 sm:mt-3" : ""}`}
         >
           {panel.showWordmark ? <span className="sr-only">Luftansa </span> : null}
           {panel.heading}
         </h2>
         {panel.subtitle ? (
-          <p className="mx-auto mt-2 max-w-xl font-serif text-[16.5px] leading-snug font-medium text-pretty text-brand-black/90 italic sm:mt-2.5 sm:text-[20px] 2xl:text-[21px]">{panel.subtitle}</p>
+          <p className="mx-auto mt-1.5 max-w-xl font-serif text-[15px] leading-snug font-medium text-pretty text-brand-black/90 italic sm:mt-2.5 sm:text-[20px] 2xl:text-[21px]">{panel.subtitle}</p>
         ) : null}
         {panel.viewAll ? (
           <div className="mt-1.5 flex justify-center sm:mt-2">
@@ -85,7 +85,7 @@ export function CollectionPanel({
         ) : null}
       </header>
 
-      <div className="mt-5 flex flex-1 flex-col sm:mt-6">
+      <div className="mt-4 flex flex-1 flex-col sm:mt-6">
         <ProductCarousel label={`${panel.heading} products`}>
           {panel.cards.map((card) => (
             <div key={card.slug} className="h-full">
