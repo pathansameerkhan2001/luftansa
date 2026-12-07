@@ -118,7 +118,7 @@ export function AnnouncementTicker({ messages }: { messages: readonly Announceme
     >
       <div
         ref={viewRef}
-        className="h-full min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_3%,#000_97%,transparent)] motion-reduce:py-2 motion-reduce:[mask-image:none]"
+        className="h-full min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_6%,#000_92%,transparent)] sm:[mask-image:linear-gradient(90deg,transparent,#000_3%,#000_97%,transparent)] motion-reduce:py-2 motion-reduce:[mask-image:none]"
         onFocus={onFocus}
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocus(false);

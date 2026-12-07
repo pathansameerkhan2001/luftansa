@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import type { CSSProperties } from "react";
 import { MOBILE_MAX_WIDTH_PX } from "@/lib/cms/fields";
 import type { HeroView } from "@/lib/cms/modules/hero";
-import { heroBoxAspect } from "./hero-sizing";
+import { heroBoxAspect, heroPhoneBoxAspect } from "./hero-sizing";
 import { HeroVideo } from "./HeroVideo";
 import { HeroPreload, heroImageProps } from "./hero-image";
 
@@ -79,7 +79,8 @@ function FittedHeroImage({ src, alt, hideOn, priority }: { src: string; alt: str
  * capped by the first screen below the header (100svh − 9.25rem, at most 1040px),
  * never below the image's own height. Desktop
  * (lg+) is 6% taller than the box ratio (trimming ~3% more per side) for a
- * more spacious hero; phones and tablets keep the box ratio exactly.
+ * more spacious hero; tablets keep the box ratio exactly, and phones use the
+ * moderately taller phone box (heroPhoneBoxAspect).
  */
 function CroppedHeroImage({
   src,
@@ -103,10 +104,10 @@ function CroppedHeroImage({
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
     <img {...props} alt={alt} className={`object-cover ${positionClass}`} style={{ ...props.style, ...positionStyle }} />
   );
-  const box = { "--hero-a": aspect.toFixed(4), "--hero-t": heroBoxAspect(aspect).toFixed(4) } as CSSProperties;
+  const box = { "--hero-a": aspect.toFixed(4), "--hero-t": heroBoxAspect(aspect).toFixed(4), "--hero-tp": heroPhoneBoxAspect(aspect).toFixed(4) } as CSSProperties;
   return (
     <div
-      className={`relative w-full overflow-hidden h-[calc(100cqw/var(--hero-t))] lg:h-[max(calc(100cqw/var(--hero-a)),min(calc(106cqw/var(--hero-t)),calc(100svh-9.25rem),1040px))] ${
+      className={`relative w-full overflow-hidden h-[calc(100cqw/var(--hero-tp))] sm:h-[calc(100cqw/var(--hero-t))] lg:h-[max(calc(100cqw/var(--hero-a)),min(calc(106cqw/var(--hero-t)),calc(100svh-9.25rem),1040px))] ${
         hideOn === "phone" ? "hidden sm:block" : hideOn === "wider" ? "sm:hidden" : ""
       }`}
       style={box}
