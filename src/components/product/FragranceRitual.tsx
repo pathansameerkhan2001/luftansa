@@ -37,7 +37,7 @@ const RITUAL: { Icon: LucideIcon; title: string; body: string }[] = [
  */
 export function FragranceRitual({ links }: { links: SocialAssistLinks }) {
   return (
-    <section aria-labelledby="ritual-heading" className="relative overflow-hidden bg-brand-cream" data-ritual-section>
+    <section aria-labelledby="ritual-heading" className="cv-auto relative overflow-hidden bg-brand-cream" data-ritual-section>
       {/* Soft gold glow at the top edge. */}
       <div
         aria-hidden="true"

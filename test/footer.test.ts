@@ -75,8 +75,10 @@ console.log("4. Contact details and social links come only from configuration...
   assert.match(FOOTER, /telHref/);
   assert.match(FOOTER, /whatsappHref\(\)/);
   assert.match(FOOTER, /CONTACT\.addressLines/);
-  // Instagram: configured profile only, never a guessed handle.
+  // Instagram: configured profile only (store.ts holds the confirmed one), never hard-coded in the footer.
   assert.doesNotMatch(FOOTER, /instagram\.com|facebook\.com|youtube\.com/i, "no hard-coded social URLs");
+  assert.equal(SOCIAL_LINKS.instagram, "https://www.instagram.com/luftansa_fragrances/", "the profile Luftansa confirmed");
+  assert.equal(resolveInstagramProfileUrl(SOCIAL_LINKS.instagram, null), "https://www.instagram.com/luftansa_fragrances/");
   assert.match(FOOTER, /resolveInstagramProfileUrl\(SOCIAL_LINKS\.instagram, reelsSection\)/);
   assert.equal(resolveInstagramProfileUrl(undefined, null), undefined, "nothing configured → no Instagram link");
   assert.equal(resolveInstagramProfileUrl(undefined, { source: "fallback", items: [] }), undefined, "defaults never produce a link");
@@ -109,7 +111,13 @@ console.log("6. Accessibility...");
   const blanks = [...FOOTER.matchAll(/<a\b[^>]*target="_blank"[^>]*>/g)].map((m) => m[0]);
   assert.ok(blanks.length >= 3);
   for (const a of blanks) assert.match(a, /rel="noopener noreferrer"/);
-  assert.equal((FOOTER.match(/opens in a new tab|opens Google Maps in a new tab/g) ?? []).length, blanks.length, "every new-tab link announces it");
+  assert.equal((FOOTER.match(/opens in a new tab|opens Google Maps in a new tab/g) ?? []).length, blanks.length, "every new-tab link announces it (social icons: in their tooltip)");
+  // Follow Us: the real Instagram and WhatsApp marks, named exactly "Instagram" and "WhatsApp".
+  assert.match(FOOTER, /<FooterHeading id="footer-follow-heading">Follow Us<\/FooterHeading>/);
+  assert.match(FOOTER, /label: "Instagram", href: instagram, icon: <InstagramIcon /);
+  assert.match(FOOTER, /label: "WhatsApp", href: whatsappHref\(\), icon: <WhatsAppIcon className="[^"]*text-\[#25D366\]"/, "WhatsApp mark in WhatsApp green, store number");
+  assert.match(FOOTER, /aria-label=\{i\.label\}/);
+  assert.doesNotMatch(FOOTER, /MessageCircle|InstagramGlyph/, "no generic chat or camera icons");
   assert.match(FOOTER, /focus-visible:outline-2/, "visible keyboard focus");
   assert.match(FOOTER, /min-h-10/, "40px link rows");
   assert.match(FOOTER, /size-11/, "44px social buttons");

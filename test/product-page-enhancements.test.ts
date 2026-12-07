@@ -25,8 +25,8 @@ console.log("1. Instagram link: only a confirmed profile, never invented...");
   // store.ts takes precedence when set; an invalid one falls through.
   assert.equal(resolveInstagramProfileUrl("https://instagram.com/other/", cms({ heading: "Reels", instagramProfileUrl: profile })), "https://instagram.com/other/");
   assert.equal(resolveInstagramProfileUrl("javascript:alert(1)", cms({ heading: "Reels", instagramProfileUrl: profile })), profile);
-  // The repository itself confirms no profile yet.
-  assert.equal(SOCIAL_LINKS.instagram, undefined);
+  // The profile Luftansa confirmed (December 2026).
+  assert.equal(SOCIAL_LINKS.instagram, "https://www.instagram.com/luftansa_fragrances/");
   console.log("   ✓ store.ts or the admin-saved profile only; invalid, default and Reel links rejected");
 }
 

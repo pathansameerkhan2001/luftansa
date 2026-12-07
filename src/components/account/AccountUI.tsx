@@ -95,9 +95,9 @@ export function SetupNotice({ id = "account-setup-notice" }: { id?: string }) {
 }
 
 export function ContactLinks() {
-  const link = `inline-flex items-center gap-1.5 text-[13.5px] font-medium text-brand-black underline decoration-brand-gold/60 underline-offset-4 hover:decoration-brand-black ${FOCUS}`;
+  const link = `inline-flex min-h-10 items-center gap-1.5 text-[13.5px] font-medium text-brand-black underline decoration-brand-gold/60 underline-offset-4 hover:decoration-brand-black ${FOCUS}`;
   return (
-    <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+    <ul className="mt-2 flex flex-wrap gap-x-5">
       <li>
         <a href={whatsappHref("Hello Luftansa, I need help with my order.")} target="_blank" rel="noopener noreferrer" className={link}>
           <MessageCircle aria-hidden="true" className="size-4 text-brand-gold" strokeWidth={1.75} />

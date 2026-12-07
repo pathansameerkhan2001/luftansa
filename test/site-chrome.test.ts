@@ -131,10 +131,16 @@ console.log("5. Stage 2: cart and checkout layout stability...");
   for (const f of ["src/components/cart/CartView.tsx", "src/components/checkout/CheckoutView.tsx"]) {
     assert.match(read(f), /if \(!hydrated\) return <p className="mt-10 min-h-\[60svh\][^"]*">Loading/,`${f}: loading placeholder reserves 60svh (no footer jump)`);
   }
-  // The homepage renders every section directly (deferred rendering was measured and not adopted).
+  // The homepage renders every section directly (no lazy-loaded sections). Below-the-fold sections
+  // skip layout until near the viewport (content-visibility), measured in December 2026: product-page
+  // mobile TBT 2958 → 1314ms, listing 1562 → 571ms, CLS unchanged.
   const home = read("src/app/page.tsx");
   assert.match(home, /<HeroSection \/>\s*<HomeBenefits \/>\s*<HomeCollections \/>\s*<ExploreByNotes \/>\s*<BestSellers \/>\s*<BrandStory \/>\s*<InstagramReels \/>\s*<FaqSection \/>/,"homepage sections in order, rendered directly");
-  assert.doesNotMatch(read("src/app/globals.css"), /content-visibility/, "no deferred-rendering rule");
+  assert.match(read("src/app/globals.css"), /\.cv-auto \{\s*content-visibility: auto;\s*contain-intrinsic-size: auto 760px;/, "skip work off screen; remembered height (no shift)");
+  // Never on anything holding position: fixed elements (product purchase bar, drawers, dialogs).
+  for (const f of ["src/components/product/ProductPurchase.tsx", "src/components/product/ProductGallery.tsx", "src/components/header/MobileMenu.tsx", "src/components/cart/CartView.tsx", "src/components/checkout/CheckoutView.tsx"]) {
+    assert.doesNotMatch(read(f), /cv-auto/, `${f}: no deferred rendering`);
+  }
   console.log("   ✓ cart/checkout placeholders reserve space; homepage sections rendered directly");
 }
 

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Pause, Play } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 
 export interface ResolvedHeroImage {
   src: string;
@@ -30,7 +30,17 @@ export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) 
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const reducedMotion = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, getReducedMotionServer);
-  const rotating = count > 1 && !paused && !reducedMotion;
+  // Only rotates while the hero is on screen (no timer work once scrolled past).
+  const [inView, setInView] = useState(true);
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (count < 2 || !el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.2 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [count]);
+  const rotating = count > 1 && !paused && !reducedMotion && inView;
 
   useEffect(() => {
     if (!rotating) return;
@@ -40,6 +50,7 @@ export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) 
 
   return (
     <section
+      ref={sectionRef}
       aria-label="Luftansa Fragrances"
       aria-roledescription={count > 1 ? "carousel" : undefined}
       className="relative w-full bg-brand-cream"

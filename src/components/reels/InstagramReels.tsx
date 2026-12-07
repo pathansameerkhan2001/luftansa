@@ -35,14 +35,14 @@ export async function InstagramReels() {
   if (!view) return null;
 
   return (
-    <section aria-labelledby="reels-heading" className="relative overflow-hidden bg-brand-ivory" data-reels-section>
+    <section aria-labelledby="reels-heading" className="cv-auto relative overflow-hidden bg-brand-ivory" data-reels-section>
       {/* Soft silk-like sweep along the bottom edge. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-[radial-gradient(120%_100%_at_50%_120%,rgba(198,167,106,0.2),rgba(198,167,106,0)_70%)]"
       />
       <div className="relative mx-auto max-w-[1440px] px-4 pt-16 pb-16 sm:px-10 sm:pt-24 sm:pb-24">
-        <div className="mx-auto max-w-3xl text-center">
+        <div className="mx-auto max-w-3xl text-center" data-reveal>
           <header>
             <InstagramGlyph className="mx-auto size-9 sm:size-10" />
             <div className="mt-3 flex items-center justify-center gap-4 sm:gap-6">

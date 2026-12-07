@@ -66,12 +66,13 @@ export function BrandStoryView({ view }: { view: View }) {
   return (
     <section
       aria-labelledby="brand-story-heading"
-      className={BACKGROUND[view.background]}
+      className={`cv-auto ${BACKGROUND[view.background]}`}
       data-brand-story
       data-image-position={view.imagePosition}
       data-story-layout={image ? "split" : "text"}
     >
       <div
+        data-reveal-stagger
         className={
           image
             ? "mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-8 sm:py-20 md:gap-12 lg:grid-cols-2 lg:gap-16 lg:py-24 xl:gap-20"

@@ -127,9 +127,9 @@ export function ExploreByNotes({
   const page = headingLevel === "h1";
 
   return (
-    <section aria-labelledby="explore-notes-heading" className="overflow-x-clip bg-brand-cream" data-explore-notes={layout}>
+    <section aria-labelledby="explore-notes-heading" className="cv-auto overflow-x-clip bg-brand-cream" data-explore-notes={layout}>
       <div className={`mx-auto max-w-[1600px] px-4 pb-14 sm:px-8 sm:pb-20 xl:pt-8 ${page ? "pt-24 sm:pt-[104px] md:pt-16" : "pt-14 sm:pt-16"}`}>
-        <header className="relative mx-auto max-w-3xl text-center">
+        <header className="relative mx-auto max-w-3xl text-center" data-reveal>
           <p className="flex items-center justify-center gap-2.5 text-[10px] font-medium tracking-[0.24em] whitespace-nowrap text-[#6b5328] uppercase min-[400px]:gap-3 min-[400px]:text-[11px] min-[400px]:tracking-[0.3em] sm:gap-5 sm:text-[13px] sm:tracking-[0.34em]">
             <span aria-hidden="true" className="h-px w-6 shrink-0 bg-brand-gold/80 min-[400px]:w-12 sm:w-20" />
             Explore our collections
@@ -147,7 +147,7 @@ export function ExploreByNotes({
         </header>
 
         {layout === "carousel" ? (
-          <div className="mt-9 sm:mt-12">
+          <div className="mt-9 sm:mt-12" data-reveal>
             <LoopCarousel label="Fragrance note collections" controlNoun="collections" slideClassName={SLIDE} driftSpeed={NOTES_DRIFT_SPEED}>
               {categories.map((category) => (
                 <NoteCard key={category.slug} category={category} sizes={CAROUSEL_SIZES} maxImageWidth={640} />
@@ -155,7 +155,7 @@ export function ExploreByNotes({
             </LoopCarousel>
           </div>
         ) : (
-          <ul className="mt-10 grid grid-cols-1 gap-6 sm:mt-14 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3 lg:gap-6">
+          <ul className="mt-10 grid grid-cols-1 gap-6 sm:mt-14 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3 lg:gap-6" data-reveal-stagger>
             {categories.map((category) => (
               <li key={category.slug} className="mx-auto w-full max-w-[400px] sm:max-w-none">
                 <NoteCard category={category} sizes={GRID_SIZES} maxImageWidth={800} />

@@ -10,7 +10,7 @@ export const LISTING_IMAGE_SIZES = "(min-width: 1280px) 290px, (min-width: 1024p
 /** Product listing grid used by every listing page (one column on small phones, up to four on desktop). */
 export function ProductGrid({ products, label }: { products: readonly ProductCardData[]; label: string }) {
   return (
-    <ul className="mt-10 grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 sm:mt-12 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4" aria-label={label}>
+    <ul className="mt-10 grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 sm:mt-12 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4" aria-label={label} data-reveal-stagger>
       {products.map((p, i) => (
         <li key={p.slug}>
           <div data-listing-product={p.slug} className="relative h-full">

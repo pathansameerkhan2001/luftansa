@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
 import type { ReactNode } from "react";
-import { InstagramGlyph } from "@/components/reels/InstagramGlyph";
+import { InstagramIcon, WhatsAppIcon } from "@/components/social/BrandIcons";
 import { CONTACT, mailHref, SOCIAL_LINKS, STORE_NAME, telHref, whatsappHref } from "@/data/store";
 import { BRAND_ASSETS, getAssetUrl } from "@/lib/assets";
 import { loadPublished } from "@/lib/cms/loader";
@@ -133,23 +133,29 @@ function FooterHeading({ children, id }: { children: ReactNode; id?: string }) {
 
 /* ---------------------------------------------------------------- social --- */
 
-/** Only confirmed profiles: Instagram when configured (store settings or Admin → Instagram Reels), and the store's WhatsApp number. */
+/**
+ * Follow Us: the real Instagram and WhatsApp marks in their brand colours.
+ * Instagram: the confirmed profile (SOCIAL_LINKS, or the one saved in Admin →
+ * Instagram Reels). WhatsApp: the store's configured number (whatsappHref).
+ */
 function SocialLinks({ instagram }: { instagram?: string }) {
   const items = [
-    ...(instagram ? [{ label: "Instagram", href: instagram, icon: <InstagramGlyph mono className="size-[18px]" /> }] : []),
-    { label: "WhatsApp", href: whatsappHref(), icon: <MessageCircle className="size-[18px]" strokeWidth={1.75} /> },
+    ...(instagram ? [{ label: "Instagram", href: instagram, icon: <InstagramIcon className="size-[21px]" /> }] : []),
+    { label: "WhatsApp", href: whatsappHref(), icon: <WhatsAppIcon className="size-[21px] text-[#25D366]" /> },
   ];
 
   return (
-    <ul className="mt-4 flex flex-wrap gap-2.5" data-footer-social>
+    <ul className="mt-4 flex flex-wrap gap-3" data-footer-social>
       {items.map((i) => (
         <li key={i.label}>
           <a
             href={i.href}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`${STORE_NAME} on ${i.label} (opens in a new tab)`}
-            className="inline-flex size-11 items-center justify-center rounded-full bg-brand-ivory text-brand-black ring-1 ring-brand-gold/45 transition-[background-color,translate] duration-300 hover:-translate-y-0.5 hover:bg-brand-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8c6d37] motion-reduce:hover:translate-y-0"
+            aria-label={i.label}
+            title={`${i.label} (opens in a new tab)`}
+            className="inline-flex size-11 items-center justify-center rounded-full bg-white shadow-[0_1px_2px_rgba(23,23,23,0.06)] ring-1 ring-brand-gold/40 transition-[translate,box-shadow,scale] duration-300 ease-luxe hover:-translate-y-0.5 hover:shadow-[0_10px_20px_-10px_rgba(60,45,20,0.45)] hover:ring-brand-gold active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8c6d37] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            data-footer-social-link={i.label.toLowerCase()}
           >
             {i.icon}
           </a>
@@ -180,7 +186,7 @@ function ContactDetails() {
         </span>
       </a>
       <a href={whatsappHref()} target="_blank" rel="noopener noreferrer" className={`flex min-h-10 items-start gap-3 py-2.5 ${LINK}`}>
-        <MessageCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#8c6d37]" strokeWidth={1.75} />
+        <WhatsAppIcon className="mt-0.5 size-4 shrink-0 text-[#8c6d37]" />
         <span>
           Chat on WhatsApp<span className="sr-only"> (opens in a new tab)</span>
         </span>
@@ -212,23 +218,28 @@ export async function SiteFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative border-t border-brand-gold/30 bg-brand-cream text-brand-black" data-site-footer>
+    <footer className="cv-auto relative border-t border-brand-gold/30 bg-brand-cream text-brand-black" data-site-footer>
       {/* Gold rule along the top edge. */}
       <div aria-hidden="true" className="h-[3px] bg-[linear-gradient(90deg,transparent,#c6a76a_20%,#e4cf9e_50%,#c6a76a_80%,transparent)]" />
 
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 pt-14 pb-12 sm:px-8 sm:pt-16 md:grid-cols-3 md:gap-x-10 xl:grid-cols-[1.45fr_1fr_0.9fr_1fr_1.45fr] xl:gap-x-10">
+      {/*
+        Phones: brand, then Shop beside Customer Care + Policies (two balanced
+        columns), then contact and Follow Us. Tablets: three columns. Desktop
+        (from 1024px): brand, Shop, Customer Care + Policies, contact.
+      */}
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-5 gap-y-9 px-4 pt-11 pb-10 min-[400px]:gap-x-8 sm:px-8 sm:pt-14 sm:pb-12 md:grid-cols-[0.9fr_1fr_1.45fr] md:gap-x-8 lg:grid-cols-[1.35fr_0.9fr_1fr_1.25fr] lg:gap-x-12">
         {/* Brand */}
-        <div className="col-span-2 md:col-span-3 xl:col-span-1">
+        <div className="col-span-2 md:col-span-3 lg:col-span-1" data-footer-about>
           <FooterBrand />
-          <p className="mt-5 max-w-md text-[14px] leading-relaxed text-brand-text/80">
+          <p className="mt-4 max-w-md text-[14px] leading-relaxed text-brand-text/80">
             Luftansa Fragrances brings together distinctive scents and thoughtful craftsmanship, created for every mood,
             moment and personality.
           </p>
         </div>
 
         <LinkColumn id="footer-shop" title="Shop" links={shop} />
-        <LinkColumn id="footer-care" title="Customer Care" links={care} />
-        <div className="col-span-2 md:col-span-1">
+        <div className="space-y-8">
+          <LinkColumn id="footer-care" title="Customer Care" links={care} />
           <LinkColumn id="footer-policies" title="Policies" links={policies} />
         </div>
 
@@ -236,21 +247,21 @@ export async function SiteFooter() {
         <section
           id="footer-contact"
           aria-labelledby="footer-contact-heading"
-          className="col-span-2 scroll-mt-6 md:col-span-3 md:grid md:grid-cols-3 md:gap-x-10 xl:col-span-1 xl:block"
+          className="col-span-2 scroll-mt-6 sm:grid sm:grid-cols-[1.4fr_1fr] sm:gap-x-8 md:col-span-1 md:block"
         >
-          <div className="md:col-span-2">
+          <div>
             <FooterHeading id="footer-contact-heading">Get in Touch</FooterHeading>
             <ContactDetails />
           </div>
-          <div className="mt-8 md:mt-0 xl:mt-8">
-            <h3 className="text-[12px] font-semibold tracking-[0.12em] text-brand-black uppercase min-[400px]:text-[13px] min-[400px]:tracking-[0.18em]">Follow Us</h3>
+          <div className="mt-7 sm:mt-0 md:mt-7">
+            <FooterHeading id="footer-follow-heading">Follow Us</FooterHeading>
             <SocialLinks instagram={instagram} />
           </div>
         </section>
       </div>
 
       <div className="bg-brand-black text-brand-cream">
-        <p className="mx-auto max-w-7xl px-4 py-5 text-center text-[12.5px] sm:px-8" data-footer-copyright>
+        <p className="mx-auto max-w-7xl px-4 py-4 text-center text-[12.5px] leading-relaxed text-balance sm:px-8 sm:py-5" data-footer-copyright>
           © {year} {STORE_NAME}. All rights reserved.
         </p>
       </div>
