@@ -2,15 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, MessageCircle, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight, MessageCircle, ShoppingBag, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { PerfumeBottleIcon } from "@/components/benefits/BenefitsStrip";
 import { PricePanel, SizePriceCards } from "@/components/pricing/PurchaseControls";
 import { ProductPhoto } from "@/components/product/ProductPhoto";
 import { formatInr, type ProductOption } from "@/data/products";
-import { BUY_NOW_VIA_WHATSAPP, whatsappHref } from "@/data/store";
+import { whatsappHref } from "@/data/store";
+import { cart } from "@/lib/cart/cart-store";
 import { defaultOption } from "@/lib/storefront/default-option";
-import { whatsAppOrderHref } from "@/lib/storefront/whatsapp-order";
+import { maxQuantityFor } from "@/lib/storefront/quantity";
 
 type NoteTier = "top" | "middle" | "base";
 
@@ -117,6 +119,8 @@ export function BestSellersShowcase({ items }: { items: readonly BestSellerItem[
     Object.fromEntries(items.map((i) => [i.slug, defaultOption(i.options)?.id ?? ""])),
   );
   const [status, setStatus] = useState("");
+  const [leaving, setLeaving] = useState(false);
+  const router = useRouter();
   const bottleRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -153,23 +157,32 @@ export function BestSellersShowcase({ items }: { items: readonly BestSellerItem[
     }
   };
 
-  // No online cart yet: ordering goes through WhatsApp with the selection prefilled.
   const knownNotes = item.notes.filter((n): n is typeof n & { name: string } => Boolean(n.name));
 
-  const orderHref =
-    selected && BUY_NOW_VIA_WHATSAPP
-      ? whatsAppOrderHref({
-          productName: item.name,
-          productId: item.slug,
-          variantId: selected.id,
-          variantLabel: selected.label,
-          unitPriceInr: selected.priceInr,
-          quantity: 1,
-        })
-      : undefined;
+  // Buy now through the website's own bag and checkout (src/lib/cart/cart-store.ts → /checkout):
+  // the selected fragrance and size, quantity 1. The bag is kept in the browser, so it survives a
+  // refresh; checkout re-prices every line on the server.
+  const max = maxQuantityFor(selected);
+  const soldOut = Boolean(selected) && max === 0;
+  const buyNow = () => {
+    if (!selected || soldOut) return;
+    cart.put({
+      productId: item.slug,
+      variantId: selected.id,
+      name: item.name,
+      sizeLabel: selected.label,
+      priceInr: selected.priceInr,
+      quantity: 1,
+      maxQuantity: max,
+      ...(item.image ? { image: { src: item.image.src, alt: item.image.alt } } : {}),
+    });
+    setLeaving(true);
+    setStatus(`${item.name}, ${selected.label}: going to checkout…`);
+    router.push("/checkout");
+  };
 
   return (
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-8 md:gap-y-10 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-x-8 xl:grid-cols-[auto_minmax(0,1.1fr)_minmax(0,1fr)] xl:gap-x-10">
+    <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-x-8 md:gap-y-10 lg:grid-cols-[auto_minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-x-8 xl:grid-cols-[auto_minmax(0,1.2fr)_minmax(0,1fr)] xl:gap-x-10">
       {/* Bottle selectors */}
       <div
         ref={rowRef}
@@ -273,13 +286,13 @@ export function BestSellersShowcase({ items }: { items: readonly BestSellerItem[
           {item.name}
         </h3>
         {/* Bottle size + confirmed product facts. */}
-        <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Product details">
+        <ul className="mt-2 flex flex-wrap gap-1" aria-label="Product details">
           {[selected ? `${selected.label} bottle` : undefined, item.concentration, item.gender]
             .filter((v): v is string => Boolean(v))
             .map((fact) => (
               <li
                 key={fact}
-                className="rounded-full border border-brand-gold/45 bg-white/70 px-2.5 py-0.5 text-[11.5px] font-medium text-brand-text"
+                className="rounded-full border border-brand-gold/35 bg-white/70 px-2 py-px text-[10.5px] leading-[1.6] font-medium tracking-[0.02em] break-words text-brand-text sm:text-[11px]"
               >
                 {fact}
               </li>
@@ -350,20 +363,28 @@ export function BestSellersShowcase({ items }: { items: readonly BestSellerItem[
         ) : null}
 
         <div className="mt-3">
-          {orderHref && selected ? (
-            <a
-              href={orderHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-whatsapp-order
-              className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-full bg-brand-black text-[15px] font-semibold tracking-[0.02em] text-white transition-colors duration-200 hover:bg-brand-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-gold"
+          {selected && soldOut ? (
+            <span
+              aria-disabled="true"
+              data-best-seller-checkout
+              className="inline-flex h-12 w-full items-center justify-center rounded-full border border-brand-gold/50 bg-white text-[15px] font-semibold text-brand-text/55"
             >
-              <MessageCircle aria-hidden="true" className="size-5" strokeWidth={1.5} />
-              Order on WhatsApp
+              Out of stock in {selected.label}
+            </span>
+          ) : selected ? (
+            <button
+              type="button"
+              onClick={buyNow}
+              disabled={leaving}
+              data-best-seller-checkout
+              className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-full bg-brand-black text-[15px] font-semibold tracking-[0.02em] text-white transition-[background-color,box-shadow,scale] duration-200 hover:bg-brand-text hover:shadow-[0_14px_28px_-16px_rgba(23,23,23,0.7)] active:scale-[0.98] disabled:cursor-progress disabled:opacity-80 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-gold"
+            >
+              <ShoppingBag aria-hidden="true" className="size-5" strokeWidth={1.5} />
+              Checkout
               <span className="sr-only">
-                : {item.name}, {selected.label}, {formatInr(selected.priceInr)} (opens WhatsApp in a new tab)
+                : {item.name}, {selected.label}, quantity 1, {formatInr(selected.priceInr)}
               </span>
-            </a>
+            </button>
           ) : (
             <a
               href={whatsappHref(`Hello Luftansa, I would like to know more about ${item.name}.`)}

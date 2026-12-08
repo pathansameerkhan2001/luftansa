@@ -102,6 +102,19 @@ export const cart = {
     }
     write(lines);
   },
+  /**
+   * Buy now: puts exactly this size and quantity in the bag (replacing that
+   * line's quantity instead of adding to it, so repeated clicks never double
+   * it). Other lines in the bag are kept.
+   */
+  put(line: Omit<CartLine, "quantity"> & { quantity?: number }): void {
+    const lines = [...read()];
+    const next = { ...line, quantity: cap(line.quantity ?? 1, line.maxQuantity) };
+    const i = lines.findIndex((l) => same(l, line.productId, line.variantId));
+    if (i >= 0) lines[i] = next;
+    else lines.push(next);
+    write(lines);
+  },
   setQuantity(productId: string, variantId: string, quantity: number): void {
     write(read().map((l) => (same(l, productId, variantId) ? { ...l, quantity: cap(quantity, l.maxQuantity) } : l)));
   },
