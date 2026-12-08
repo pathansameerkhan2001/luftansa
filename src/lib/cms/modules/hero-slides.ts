@@ -20,7 +20,8 @@
  *   otherwise                 -> today's built-in hero.
  */
 import { z } from "zod";
-import type { CmsModuleDefinition } from "../schemas";
+import { hasBeenPublished, selectPublished } from "../published";
+import type { CmsModuleDefinition, ContentEntry } from "../schemas";
 import { heroMediaKeys, heroPayloadSchema, resolveHeroView, type HeroPayload, type HeroView } from "./hero";
 
 export const MAX_HERO_SLIDES = 8;
@@ -93,3 +94,14 @@ export function resolveHeroSettings(items: readonly { payload: unknown }[]): Her
 
 /** Every Media Library key a slide references. */
 export const heroSlideMediaKeys = (payload: HeroSlidePayload) => heroMediaKeys(payload);
+
+/**
+ * Live Hero Slides that replace the single Hero Section on the homepage (pure):
+ * published, within schedule and valid, the same rule HeroSection applies
+ * (src/components/hero/HeroSection.tsx). Empty: the homepage shows the Hero Section.
+ */
+export function heroSlidesOverridingHero(entries: readonly ContentEntry[], now: Date): ContentEntry[] {
+  if (!entries.some(hasBeenPublished)) return [];
+  const live = new Set(selectPublished(entries, now).filter((item) => heroSlidePayloadSchema.safeParse(item.payload).success).map((item) => item.id));
+  return entries.filter((e) => live.has(e.id));
+}

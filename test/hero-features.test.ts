@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import type { ContentEntry } from "@/lib/cms/schemas";
+import { heroSlidesOverridingHero } from "@/lib/cms/modules/hero-slides";
 import { heroBoxAspect, heroPhoneBoxAspect, MAX_SIDE_CROP, MIN_BOX_ASPECT, PHONE_MAX_SIDE_CROP } from "@/components/hero/hero-sizing";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -79,6 +81,28 @@ console.log("3. Benefits: one horizontal row, swipeable below lg...");
   assert.match(strip, /className="overflow-x-clip bg-brand-ivory"/, "never widens the page");
   assert.match(strip, /tabIndex=\{0\}/, "keyboard scrollable");
   console.log("   ✓ single row, swipe with snap and peek, dividers, clipped, keyboard accessible");
+}
+
+console.log("Hero Slides override the Hero Section, and the Hero preview says so...");
+{
+  // Production state found on 2026-12-08: one published slide (no mobile image) and a Hero Section with a mobile image.
+  const base = { entityType: "CONTENT", displayOrder: 0, visibility: { desktop: true, mobile: true }, createdAt: "2026-12-07T06:57:05.747Z", updatedAt: "2026-12-07T06:57:06.655Z", version: 2 };
+  const slidePayload = { desktop: { image: { key: "hero/2026-12/wide-banner.png", alt: "A" }, focal: { x: 50, y: 50 } }, mobile: { focal: { x: 50, y: 50 } } };
+  const slide = { ...base, id: "a56b8a28299f4c04", module: "hero-slides", status: "PUBLISHED", draft: slidePayload, published: slidePayload, publishedAt: "2026-12-07T06:57:06.655Z" } as unknown as ContentEntry;
+  const now = new Date("2026-12-08T05:00:00Z");
+  assert.deepEqual(heroSlidesOverridingHero([slide], now).map((e) => e.id), ["a56b8a28299f4c04"], "a published slide replaces the Hero Section");
+  assert.deepEqual(heroSlidesOverridingHero([{ ...slide, status: "DRAFT" } as ContentEntry], now), [], "deactivated slide: the Hero Section shows");
+  assert.deepEqual(heroSlidesOverridingHero([{ ...slide, schedule: { endAt: "2026-12-01T00:00:00Z" } } as ContentEntry], now), [], "expired slide: the Hero Section shows");
+  assert.deepEqual(heroSlidesOverridingHero([{ ...slide, published: { desktop: {} } } as unknown as ContentEntry], now), [], "invalid slide is skipped, as on the homepage");
+  assert.deepEqual(heroSlidesOverridingHero([], now), [], "no slides: the Hero Section shows");
+
+  const section = read("src/components/hero/HeroSection.tsx");
+  assert.ok(section.indexOf("renderHeroSlides(slides.items") < section.indexOf("loadPublished<HeroPayload>(HERO_MODULE"), "homepage: slides are checked before the Hero Section");
+  const preview = read("src/app/admin/preview/hero/page.tsx");
+  assert.match(preview, /heroSlidesOverridingHero\(slideEntries, new Date\(\)\)/, "Hero preview checks for overriding slides");
+  assert.match(preview, /if \(overridden && version === "live"\) \{\s*\/\/[^\n]*\n\s*body = <HeroSection \/>;/, "live view renders the real homepage hero");
+  assert.match(preview, /data-hero-overridden/, "override warning is shown");
+  console.log("   ✓ slides take precedence; preview warns and shows what the homepage shows");
 }
 
 console.log("All hero sizing and benefits tests passed.");
