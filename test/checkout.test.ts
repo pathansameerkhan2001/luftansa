@@ -648,4 +648,46 @@ console.log("11. Wiring: routes, raw-body webhook, no secrets in browser code, c
   console.log("   ✓ routes, raw-body webhook, browser code free of secrets, bag icon, product page and checkout wiring");
 }
 
+console.log("12. Best Sellers showcase: Checkout (buy now) through the existing bag and /checkout...");
+{
+  // In-memory browser storage for the bag (src/lib/cart/cart-store.ts).
+  const store = new Map<string, string>();
+  const g = globalThis as unknown as { window?: unknown };
+  const hadWindow = "window" in g;
+  g.window = {
+    localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  try {
+    const { cart } = await import("../src/lib/cart/cart-store");
+    cart.clear();
+    const line = { productId: "daily-rizz", variantId: "50ml", name: "Daily Rizz", sizeLabel: "50 ml", priceInr: 630, maxQuantity: 10 };
+    cart.add({ productId: "black-velvet", variantId: "30ml", name: "Black Velvet", sizeLabel: "30 ml", priceInr: 400, quantity: 2 });
+    cart.put({ ...line, quantity: 1 });
+    cart.put({ ...line, quantity: 1 });
+    assert.deepEqual(
+      cart.lines().map((l) => `${l.productId}/${l.variantId}×${l.quantity}@${l.priceInr}`),
+      ["black-velvet/30ml×2@400", "daily-rizz/50ml×1@630"],
+      "buy now sets exactly the chosen size and quantity (never doubled) and keeps the rest of the bag",
+    );
+    cart.put({ ...line, variantId: "100ml", sizeLabel: "100 ml", priceInr: 1000, quantity: 1 });
+    assert.equal(cart.lines().find((l) => l.variantId === "100ml")?.priceInr, 1000, "a different size is its own line");
+    assert.deepEqual(JSON.parse(store.get("luftansa:cart:v1") ?? "[]").length, 3, "saved in the browser (survives a refresh)");
+    cart.put({ ...line, quantity: 5, maxQuantity: 2 });
+    assert.equal(cart.lines().find((l) => l.variantId === "50ml")?.quantity, 2, "stock limit respected");
+    cart.clear();
+  } finally {
+    if (!hadWindow) delete g.window;
+  }
+
+  const best = read("src/components/bestsellers/BestSellersShowcase.tsx");
+  assert.match(best, /cart\.put\(\{\s*productId: item\.slug,\s*variantId: selected\.id,\s*name: item\.name,\s*sizeLabel: selected\.label,\s*priceInr: selected\.priceInr,\s*quantity: 1,/, "selected product, size and price go to the bag");
+  assert.match(best, /router\.push\("\/checkout"\)/, "then to the existing checkout");
+  assert.match(best, /data-best-seller-checkout/, "Checkout button");
+  assert.doesNotMatch(best, /Order on WhatsApp|whatsAppOrderHref|data-whatsapp-order/, "WhatsApp is no longer the showcase's order button");
+  assert.match(best, /Out of stock in \{selected\.label\}/, "sold-out sizes cannot be checked out");
+  console.log("   ✓ exact size and quantity in the bag, rest of the bag kept, saved, stock limit, /checkout, no WhatsApp order button");
+}
+
 console.log("All checkout & Razorpay tests passed.");
