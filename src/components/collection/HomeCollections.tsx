@@ -14,7 +14,7 @@ export function HomeCollectionsView({ view }: { view: View }) {
   const single = view.panels.length === 1;
   return (
     <div className="overflow-x-clip bg-brand-cream" data-home-collections>
-      <div className={`relative mx-auto grid grid-cols-1 gap-6 px-4 pt-6 pb-8 sm:gap-10 sm:px-8 sm:pt-14 sm:pb-16 xl:gap-8 2xl:gap-10 ${single ? "max-w-[880px]" : "max-w-[1600px] xl:grid-cols-2"}`} data-reveal-stagger>
+      <div className={`relative mx-auto grid grid-cols-1 gap-6 px-4 pt-5 pb-8 min-[375px]:pt-[22px] sm:gap-10 sm:px-8 sm:pt-14 sm:pb-16 xl:gap-8 2xl:gap-10 ${single ? "max-w-[880px]" : "max-w-[1600px] xl:grid-cols-2"}`} data-reveal-stagger>
         {view.panels.map((panel) => (
           <div key={panel.key} className="h-full">
             <CollectionPanel panel={panel} decorative={view.decorative} imageRatio={view.imageRatio} badgePosition={view.badgePosition} />

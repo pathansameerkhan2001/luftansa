@@ -35,3 +35,13 @@ export function heroPhoneBoxAspect(imageAspect: number): number {
   if (!Number.isFinite(imageAspect) || imageAspect <= 0) return imageAspect;
   return Math.max(imageAspect * (1 - PHONE_MAX_SIDE_CROP), Math.min(imageAspect, MIN_BOX_ASPECT));
 }
+
+/**
+ * Dedicated mobile image box: shown whole at its exact natural aspect ratio
+ * (no dark letterboxing or cropping; uploading a 3:4 portrait mobile image
+ * produces ~500px height at 375px width).
+ */
+export function heroWholePhoneBoxAspect(imageAspect: number): number {
+  if (!Number.isFinite(imageAspect) || imageAspect <= 0) return imageAspect;
+  return imageAspect;
+}
