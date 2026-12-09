@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { ContentEntry } from "@/lib/cms/schemas";
 import { heroSlidesOverridingHero } from "@/lib/cms/modules/hero-slides";
-import { heroBoxAspect, heroPhoneBoxAspect, MAX_SIDE_CROP, MIN_BOX_ASPECT, PHONE_MAX_SIDE_CROP } from "@/components/hero/hero-sizing";
+import { heroBoxAspect, heroPhoneBoxAspect, heroWholePhoneBoxAspect, MAX_SIDE_CROP, MIN_BOX_ASPECT, PHONE_MAX_SIDE_CROP } from "@/components/hero/hero-sizing";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -44,15 +44,23 @@ console.log("1b. Phone hero box: moderately taller, sides trimmed at most 35%...
   console.log("   ✓ 2.67:1 banner → 1.73:1 phone box; ≤35% side trim; portrait untouched");
 }
 
+console.log("1c. Dedicated mobile hero box: exact natural aspect ratio (zero empty space, 3:4 portrait yields 500px at 375px)...");
+{
+  const live = 2048 / 768;
+  assert.equal(heroWholePhoneBoxAspect(live), live, "landscape asset keeps its own aspect ratio (no dark letterboxing)");
+  assert.equal(Math.round(375 / heroWholePhoneBoxAspect(0.75)), 500, "3:4 portrait asset renders at 500px height at 375px width");
+  console.log("   ✓ dedicated mobile image renders at exact aspect ratio (no empty space; 3:4 portrait -> 500px at 375px)");
+}
+
 console.log("2. Hero wiring...");
 {
   const banner = read("src/components/hero/HeroBanner.tsx");
   assert.match(banner, /h-\[calc\(100cqw\/var\(--hero-tp\)\)\] sm:h-\[calc\(100cqw\/var\(--hero-t\)\)\]/, "height reserved by CSS from the box ratio, taller on phones (no layout shift)");
   assert.match(banner, /lg:h-\[max\(calc\(100cqw\/var\(--hero-a\)\),min\(calc\(106cqw\/var\(--hero-t\)\),calc\(100svh-9\.25rem\),1040px\)\)\]/, "large screens: 6% taller, capped by the first screen below the header, never below the image's own height");
   assert.match(banner, /className=\{`\$\{whole \? "object-contain" : "object-cover"\} \$\{positionClass\}`\}/, "fills the box around the admin focal point (dedicated mobile image: contained)");
-  assert.match(banner, /"--hero-tp": \(whole \? aspect : heroPhoneBoxAspect\(aspect\)\)/, "dedicated mobile image: shown whole at its own shape (no side trim)");
+  assert.match(banner, /whole \? heroWholePhoneBoxAspect\(aspect\) : heroPhoneBoxAspect\(aspect\)/, "dedicated mobile image: prominent mobile stage height without cropping");
   assert.match(banner, /hideOn="wider" priority=\{priority\} whole \/>/, "the separate mobile image is the whole one");
-  assert.match(read("src/components/hero/HeroSection.tsx"), /mobile: first\.mobile\.image \? phoneAspect : heroPhoneBoxAspect\(phoneAspect\)/, "slides: dedicated mobile image shown whole");
+  assert.match(read("src/components/hero/HeroSection.tsx"), /mobile: first\.mobile\.image \? heroWholePhoneBoxAspect\(phoneAspect\) : heroPhoneBoxAspect\(phoneAspect\)/, "slides: dedicated mobile image uses mobile stage height");
   assert.match(banner, /\$\{whole \? "object-contain" : "object-cover"\}/, "dedicated mobile image: object-fit contain (never cropped)");
   assert.match(read("src/components/hero/HeroSlides.tsx"), /hideOn === "wider" \? "object-contain" : "object-cover"/, "slides: dedicated mobile images contained");
   assert.match(banner, /if \(aspects\.desktop && mobileAspect\)/, "unknown image shape: today's whole-banner rendering");

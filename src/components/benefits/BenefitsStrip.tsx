@@ -49,7 +49,7 @@ export function BenefitsStrip({ items = DEFAULT_BENEFITS }: { items?: readonly B
       <h2 id="benefits-heading" className="sr-only">
         Why choose Luftansa
       </h2>
-      <div className="mx-auto max-w-7xl py-3.5 sm:py-6 lg:px-4 lg:py-8 xl:px-8">
+      <div className="mx-auto max-w-7xl py-3.5 min-[375px]:py-4 sm:py-6 lg:px-4 lg:py-8 xl:px-8">
         {/* Focusable so keyboard users can scroll it too (it has no focusable children). */}
         <ul
           tabIndex={0}
@@ -61,17 +61,17 @@ export function BenefitsStrip({ items = DEFAULT_BENEFITS }: { items?: readonly B
             <li
               key={title}
               className={[
-                "flex w-[min(46vw,200px)] shrink-0 snap-start flex-col items-center gap-1.5 px-2 text-center sm:w-[276px] sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:text-left lg:w-auto lg:justify-center lg:gap-2.5 lg:px-2 xl:gap-3 xl:px-5",
+                "flex w-[min(46vw,200px)] shrink-0 snap-start flex-col items-center gap-1.5 px-1.5 text-center min-[375px]:px-2 sm:w-[276px] sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:text-left lg:w-auto lg:justify-center lg:gap-2.5 lg:px-2 xl:gap-3 xl:px-5",
                 // Hairline separators between items, never on the outer edge.
                 i > 0 ? "border-l border-brand-black/15" : "",
               ].join(" ")}
             >
-              <Icon aria-hidden="true" className="size-5 shrink-0 text-brand-black sm:size-8 lg:size-7 xl:size-8" strokeWidth={1.25} />
+              <Icon aria-hidden="true" className="size-5 shrink-0 text-brand-black min-[375px]:size-[21px] sm:size-8 lg:size-7 xl:size-8" strokeWidth={1.25} />
               <div className="min-w-0">
-                <h3 className="font-serif lining-nums text-[13px] leading-tight font-semibold text-brand-black sm:text-[16.5px] xl:text-[17.5px]">
+                <h3 className="font-serif lining-nums text-[13px] leading-tight font-semibold text-brand-black min-[375px]:text-[13.5px] sm:text-[16.5px] xl:text-[17.5px]">
                   {title}
                 </h3>
-                <p className="mt-0.5 text-[10.5px] leading-snug text-brand-text/75 sm:text-[12.5px] lg:text-[12px] xl:text-[12.5px]">
+                <p className="mt-0.5 text-balance text-[11px] leading-snug text-brand-text/75 min-[375px]:text-[11.5px] sm:text-[12.5px] lg:text-[12px] xl:text-[12.5px]">
                   {description}
                 </p>
               </div>

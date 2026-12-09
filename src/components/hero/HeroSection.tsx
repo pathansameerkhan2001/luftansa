@@ -10,7 +10,7 @@ import type { HeroImgProps, HeroSlideClient } from "./HeroSlides";
 // Code-split slideshow: its script loads only when slides are rendered.
 import { HeroSlidesLazy as HeroSlides } from "./HeroSlidesLazy";
 import { heroImageProps } from "./hero-image";
-import { heroBoxAspect, heroPhoneBoxAspect } from "./hero-sizing";
+import { heroBoxAspect, heroPhoneBoxAspect, heroWholePhoneBoxAspect } from "./hero-sizing";
 import { HeroStage, type ResolvedHeroImage } from "./HeroStage";
 
 /**
@@ -77,8 +77,8 @@ export async function renderHeroSlides(items: readonly { id: string; payload: un
         first.mobile.image && first.mobile.image.key !== first.desktop.image.key ? getImageAspect(first.mobile.image.key) : undefined,
       ]);
   const phoneAspect = first.mobile.image ? mobileAspect : desktopAspect;
-  // A dedicated mobile image is composed for phones: shown whole at its own shape; otherwise the desktop image, side-trimmed.
-  const box = desktopAspect && phoneAspect ? { desktop: heroBoxAspect(desktopAspect), mobile: first.mobile.image ? phoneAspect : heroPhoneBoxAspect(phoneAspect) } : null;
+  // A dedicated mobile image is composed for phones: shown whole at mobile stage height; otherwise the desktop image, side-trimmed.
+  const box = desktopAspect && phoneAspect ? { desktop: heroBoxAspect(desktopAspect), mobile: first.mobile.image ? heroWholePhoneBoxAspect(phoneAspect) : heroPhoneBoxAspect(phoneAspect) } : null;
 
   const slides: HeroSlideClient[] = valid.map(({ id, payload }, i) => {
     const view = resolveHeroView(payload, getAssetUrl);
