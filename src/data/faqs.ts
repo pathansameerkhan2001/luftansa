@@ -7,7 +7,6 @@
  * customers to Luftansa support instead of making promises. Replace those
  * answers once the policy text is confirmed.
  */
-import { BOTTLE_SIZES_ML, formatInr, STANDARD_PRICES_INR } from "./products";
 import { CONTACT, POLICIES } from "./store";
 
 export interface Faq {
@@ -18,7 +17,6 @@ export interface Faq {
   pendingConfirmation?: boolean;
 }
 
-const sizesAndPrices = BOTTLE_SIZES_ML.map((ml) => `${ml} ml at ${formatInr(STANDARD_PRICES_INR[ml])}`).join(", ");
 const contactLine = `email ${CONTACT.email} or call / WhatsApp ${CONTACT.phone}`;
 
 export const FAQS: readonly Faq[] = [
@@ -62,7 +60,7 @@ export const FAQS: readonly Faq[] = [
   {
     id: "sizes",
     question: "What bottle sizes are available?",
-    answer: `Our perfume sprays are available in ${sizesAndPrices}. Available sizes are shown on each product page.`,
+    answer: "Our perfume sprays are available in 30 ml at ₹449, 50 ml at ₹749, and 100 ml at ₹1,299. Available sizes are shown on each product page.",
   },
   {
     id: "gifts",

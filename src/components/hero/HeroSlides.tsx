@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ImgHTMLAttributes, type PointerEvent } from "react";
 import type { HeroTransition } from "@/lib/cms/modules/hero-slides";
 import { HeroVideo } from "./HeroVideo";
@@ -85,9 +85,9 @@ function SlideImage({ img, alt, position, aspect, hideOn, phoneQuery, widerQuery
  *   loaded and the browser is idle, so they never compete with it. Videos:
  *   only the visible slide's video is mounted, phones only ever get a mobile
  *   video, and nothing plays with reduced motion (HeroVideo).
- * - Autoplay (setting): pauses on hover, keyboard focus, the Pause button,
+ * - Autoplay (setting): pauses on hover, keyboard focus,
  *   while off-screen and while the tab is hidden; never with reduced motion.
- * - Controls: previous/next, one button per slide, Pause/Play (WCAG 2.2.2),
+ * - Controls: previous/next, one button per slide,
  *   Left/Right arrow keys, and swipe on touch screens.
  * - Inactive slides are aria-hidden and inert (their links are not focusable);
  *   slide changes are announced politely only while not autoplaying.
@@ -114,7 +114,6 @@ export function HeroSlides({
   const [active, setActive] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [previous, setPrevious] = useState<number | null>(null);
-  const [userPaused, setUserPaused] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const [inView, setInView] = useState(true);
@@ -178,7 +177,7 @@ export function HeroSlides({
     };
   }, []);
 
-  const playing = autoplay && count > 1 && !reduced && !userPaused;
+  const playing = autoplay && count > 1 && !reduced;
   const running = playing && !hovering && !focusWithin && inView && pageVisible;
   useEffect(() => {
     if (!running) return;
@@ -201,7 +200,6 @@ export function HeroSlides({
   const boxStyle = box ? ({ "--hero-tp": box.mobile.toFixed(4), "--hero-t": box.desktop.toFixed(4) } as CSSProperties) : undefined;
   const boxClass = box ? HERO_BOX_HEIGHT : "aspect-square sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-9.25rem),1040px)]";
   const animate = !reduced;
-  const showVideoPaused = userPaused;
 
   return (
     <section
@@ -294,8 +292,6 @@ export function HeroSlides({
                     mobileSrc={slide.mobile.videoSrc}
                     desktopPosition={slide.desktop.position}
                     mobilePosition={slide.mobile.position}
-                    paused={showVideoPaused}
-                    showControl={count < 2}
                   />
                 ) : null}
 
@@ -357,12 +353,6 @@ export function HeroSlides({
             <button type="button" onClick={() => step(1)} aria-label="Next slide" className={CONTROL}>
               <ChevronRight aria-hidden="true" className="size-5" strokeWidth={2} />
             </button>
-            {autoplay || slides.some((s) => s.desktop.videoSrc || s.mobile.videoSrc) ? (
-              // Hidden by CSS for reduced motion (nothing moves then): no change after hydration.
-              <button type="button" onClick={() => setUserPaused((p) => !p)} aria-label={userPaused ? "Play hero slideshow" : "Pause hero slideshow"} className={`${CONTROL} motion-reduce:hidden`} data-hero-toggle>
-                {userPaused ? <Play aria-hidden="true" className="size-4" /> : <Pause aria-hidden="true" className="size-4" />}
-              </button>
-            ) : null}
           </div>
         ) : null}
       </div>

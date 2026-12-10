@@ -237,7 +237,7 @@ function SlideSettings({ onChanged }: { onChanged: () => void }) {
               data-field="interval"
             />
             <span id="slide-interval-help" className="mt-1 block text-[12px] text-brand-text/55">
-              {HERO_INTERVAL_RANGE.min}–{HERO_INTERVAL_RANGE.max} seconds. Pauses while a visitor hovers, uses the keyboard or presses Pause.
+              {HERO_INTERVAL_RANGE.min}–{HERO_INTERVAL_RANGE.max} seconds. Pauses while a visitor hovers or uses the keyboard.
             </span>
           </label>
           <label className="block">

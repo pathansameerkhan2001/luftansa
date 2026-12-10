@@ -254,7 +254,7 @@ export function HeroEditor() {
           library={library}
           value={form.desktopVideoKey}
           error={errors.desktopVideo}
-          help={`Muted, loops and plays over the image (with a pause button). The image shows while it loads, if it fails, and for visitors who prefer reduced motion. MP4 or WebM up to ${videoLimit}.`}
+          help={`Muted, loops and plays over the image. The image shows while it loads, if it fails, and for visitors who prefer reduced motion. MP4 or WebM up to ${videoLimit}.`}
           onChange={(desktopVideoKey) => set({ desktopVideoKey })}
         />
       </Card>

@@ -84,7 +84,7 @@ console.log("4. Carousel: seamless, opt-in autoplay that yields to the visitor, 
   assert.match(loop, /if \(st\.tween \|\| st\.driftTarget > 0 \|\| st\.velocity > 0\) frame = requestAnimationFrame\(tick\);/, "the frame loop runs only while something moves or may move");
   // Autoplay is opt-in and yields to the visitor (Stage 6, approved).
   assert.match(loop, /driftSpeed\?: number;/, "autoplay only when a carousel asks for it");
-  assert.match(loop, /const autoplaying = Boolean\(driftSpeed\) && !reducedMotion && !userPaused && !hovering && !focusWithin && inView && pageVisible;/, "pauses for reduced motion, Pause, hover, focus, off-screen and hidden tab");
+  assert.match(loop, /const autoplaying = Boolean\(driftSpeed\) && !reducedMotion && !hovering && !focusWithin && inView && pageVisible;/, "pauses for reduced motion, hover, focus, off-screen and hidden tab");
   assert.match(loop, /s\.current\.driftTarget = autoplaying && driftSpeed \? driftSpeed : 0;/, "pausing eases the drift to a stop");
   assert.match(loop, /\} else if \(st\.drag \|\| now < st\.wheelUntil \|\| now < st\.resumeAt\) \{\s+st\.velocity = 0;/, "never fights a drag, swipe or trackpad scroll, and waits after one");
   assert.equal(loop.split("st.resumeAt = performance.now() + RESUME_AFTER_MS").length - 1, 3, "arrows, drag/swipe and trackpad all hold the drift briefly");
@@ -95,8 +95,7 @@ console.log("4. Carousel: seamless, opt-in autoplay that yields to the visitor, 
   assert.match(loop, /region\.removeEventListener\("wheel", onWheel\);\s+window\.clearTimeout\(settle\);/, "wheel listener and its timer are cleaned up");
   assert.match(loop, /e\.key !== "ArrowRight" && e\.key !== "ArrowLeft"/, "arrow keys move it");
   assert.match(loop, /slides\[\(slides\.indexOf\(slide\) \+ dir \+ slides\.length\) % slides\.length\][\s\S]*target\.focus\(\)/, "on a card, focus follows to the next/previous card (never left on a hidden card)");
-  assert.match(loop, /Pause \$\{controlNoun\} slideshow[\s\S]*data-carousel-toggle/, "Pause/Play button (WCAG 2.2.2)");
-  assert.match(loop, /motion-reduce:hidden/, "no Pause button when nothing moves (reduced motion), without a layout change");
+  assert.doesNotMatch(loop, /data-carousel-toggle|Pause \$\{controlNoun\}/, "no visible Pause button");
   assert.match(loop, /img\[loading="lazy"\][\s\S]*img\.loading = "eager"/, "requests every slide image as the carousel approaches");
   assert.match(loop, /isIntersecting && warm\(\), \{ rootMargin: "150% 0px" \}/, "…within ~1.5 screens");
   assert.doesNotMatch(loop, /requestIdleCallback|addEventListener\("load"/, "Stage 7: no longer downloads every slide image after each page load");
@@ -104,7 +103,7 @@ console.log("4. Carousel: seamless, opt-in autoplay that yields to the visitor, 
   assert.match(loop, /overflow-x-clip/, "focus can never scroll the window");
   assert.match(loop, /touch-pan-y/, "vertical page scrolling stays native on touch");
   assert.match(loop, /Previous \$\{controlNoun\}/);
-  console.log("   ✓ two-copy loop, opt-in autoplay with Pause, preload on approach, transform, touch-safe");
+  console.log("   ✓ two-copy loop, opt-in autoplay (no Pause button), preload on approach, transform, touch-safe");
 }
 
 console.log("5. Homepage position and the collection panels' carousel...");

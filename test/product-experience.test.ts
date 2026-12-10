@@ -127,6 +127,11 @@ console.log("7. Product page FAQs...");
   assert.ok(faqs.length > 0);
   assert.ok(faqs.every((f) => !f.pendingConfirmation));
   for (const id of PRODUCT_PAGE_FAQ_IDS) assert.ok(FAQS.some((f) => f.id === id), `FAQ ${id} exists`);
+  assert.equal(
+    FAQS.find((f) => f.question === "What bottle sizes are available?")?.answer,
+    "Our perfume sprays are available in 30 ml at ₹449, 50 ml at ₹749, and 100 ml at ₹1,299. Available sizes are shown on each product page.",
+    "bottle sizes FAQ shows the approved prices",
+  );
   console.log("   ✓ FAQ selection verified");
 }
 
