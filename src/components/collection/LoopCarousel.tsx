@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 
 interface LoopCarouselProps {
@@ -38,10 +38,8 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
  * while the track is moving: never while paused, off-screen or in a hidden tab.
  * It pauses while the pointer is over the carousel, while anything in it has
  * keyboard focus, while it is being dragged or swiped, while it is out of view
- * or the tab is hidden, and with the Pause button (WCAG 2.2.2); after any
- * manual move it waits RESUME_AFTER_MS before drifting again. Visitors who
- * prefer reduced motion get no autoplay (and no Pause button, since nothing
- * moves).
+ * or the tab is hidden; after any manual move it waits RESUME_AFTER_MS
+ * before drifting again. Visitors who prefer reduced motion get no autoplay.
  *
  * The slides are rendered twice; the second copy is hidden from assistive
  * technology and the keyboard (inert) and only completes the loop, so the
@@ -69,7 +67,6 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
   /** Starts the glide loop (set by the layout effect; a no-op before mount). */
   const startGlide = useRef<() => void>(() => {});
   // Autoplay state (only used with driftSpeed).
-  const [userPaused, setUserPaused] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const [inView, setInView] = useState(false);
@@ -239,7 +236,7 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
     };
   }, [driftSpeed]);
 
-  const autoplaying = Boolean(driftSpeed) && !reducedMotion && !userPaused && !hovering && !focusWithin && inView && pageVisible;
+  const autoplaying = Boolean(driftSpeed) && !reducedMotion && !hovering && !focusWithin && inView && pageVisible;
   useEffect(() => {
     // The frame loop eases the drift towards this speed (and stops itself once it reaches zero).
     s.current.driftTarget = autoplaying && driftSpeed ? driftSpeed : 0;
@@ -431,21 +428,6 @@ export function LoopCarousel({ label, children, slideClassName, controlNoun = "i
           <ChevronRight aria-hidden="true" className="size-5" strokeWidth={2.25} />
         </button>
       </div>
-      {driftSpeed ? (
-        // Hidden by CSS for reduced motion (nothing moves then), so the layout never changes after hydration.
-        <div className="-mt-2 flex justify-center motion-reduce:hidden">
-          <button
-            type="button"
-            onClick={() => setUserPaused((p) => !p)}
-            aria-label={userPaused ? `Play ${controlNoun} slideshow` : `Pause ${controlNoun} slideshow`}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-brand-gold/45 bg-white/70 px-4 text-[11.5px] font-semibold tracking-[0.14em] text-brand-black uppercase transition-colors hover:bg-brand-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
-            data-carousel-toggle
-          >
-            {userPaused ? <Play aria-hidden="true" className="size-3.5" strokeWidth={2} /> : <Pause aria-hidden="true" className="size-3.5" strokeWidth={2} />}
-            <span aria-hidden="true">{userPaused ? "Play" : "Pause"}</span>
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

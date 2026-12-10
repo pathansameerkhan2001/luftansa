@@ -4,7 +4,7 @@ import { LoopCarousel } from "@/components/collection/LoopCarousel";
 import { getAssetUrl } from "@/lib/assets";
 import { NOTE_CATEGORIES, type NoteCategory } from "@/data/note-categories";
 
-/** Homepage carousel: a slow continuous drift, in CSS px per second (calm; pauses on hover, keyboard focus, touch, off-screen and with Pause). */
+/** Homepage carousel: a slow continuous drift, in CSS px per second (calm; pauses on hover, keyboard focus, touch and off-screen). */
 export const NOTES_DRIFT_SPEED = 30;
 
 const BUTTON_CLASS =
@@ -108,7 +108,7 @@ function NoteCard({
  * "Explore by Notes": the fragrance-note collection cards (Server Component).
  * Homepage: a seamless carousel that drifts slowly and continuously
  * (LoopCarousel autoplay: eases to a stop on hover, keyboard focus, touch,
- * off-screen and with its Pause button; none with reduced motion; arrows,
+ * off-screen; none with reduced motion; arrows,
  * arrow keys, drag, swipe and trackpad scrolling). The /notes page passes
  * layout="grid".
  */

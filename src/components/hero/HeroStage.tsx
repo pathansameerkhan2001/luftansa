@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 
 export interface ResolvedHeroImage {
@@ -24,11 +23,13 @@ const getReducedMotionServer = () => true;
 
 /**
  * Image-only hero: crossfading slides when more than one is configured.
+ * Rotation pauses on hover, on keyboard focus and while off-screen; never with reduced motion.
  */
 export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) {
   const count = slides.length;
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
   const reducedMotion = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, getReducedMotionServer);
   // Only rotates while the hero is on screen (no timer work once scrolled past).
   const [inView, setInView] = useState(true);
@@ -40,7 +41,7 @@ export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) 
     io.observe(el);
     return () => io.disconnect();
   }, [count]);
-  const rotating = count > 1 && !paused && !reducedMotion && inView;
+  const rotating = count > 1 && !hovering && !focusWithin && !reducedMotion && inView;
 
   useEffect(() => {
     if (!rotating) return;
@@ -54,6 +55,12 @@ export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) 
       aria-label="Luftansa Fragrances"
       aria-roledescription={count > 1 ? "carousel" : undefined}
       className="relative w-full bg-brand-cream"
+      onPointerEnter={(e) => e.pointerType === "mouse" && setHovering(true)}
+      onPointerLeave={() => setHovering(false)}
+      onFocus={(e) => setFocusWithin((e.target as HTMLElement).matches(":focus-visible"))}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false);
+      }}
     >
       {/* Height: square on phones, 3:2 on tablets, the first screen below the header on desktop (lg+, 600–1040px); fixed boxes, so no layout shift. */}
       <div className="relative aspect-square w-full overflow-hidden sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-9.25rem),1040px)]">
@@ -84,17 +91,6 @@ export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) 
             />
           </div>
         ))}
-
-        {count > 1 ? (
-          <button
-            type="button"
-            onClick={() => setPaused((p) => !p)}
-            aria-label={paused ? "Play hero slideshow" : "Pause hero slideshow"}
-            className="absolute right-4 bottom-4 z-10 inline-flex size-10 items-center justify-center rounded-full bg-white/80 text-brand-black ring-1 ring-brand-gold/40 backdrop-blur transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
-          >
-            {paused ? <Play aria-hidden="true" className="size-4" /> : <Pause aria-hidden="true" className="size-4" />}
-          </button>
-        ) : null}
       </div>
     </section>
   );

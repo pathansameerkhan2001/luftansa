@@ -1,6 +1,5 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent } from "react";
 import type { AnnouncementMessageView } from "@/lib/cms/modules/announcement-bar";
 import { AnnouncementMessageItem } from "./AnnouncementMessage";
@@ -15,14 +14,14 @@ import { TICKER_SPEED_PX_PER_S, tickerRepeats } from "./ticker";
  * - Light DOM: the server renders the messages once per half; on the client
  *   the group is repeated only as often as the visible width needs, and the
  *   motion starts once that is measured (static text until then).
- * - Pauses on hover, on keyboard focus, with the Pause button (WCAG 2.2.2),
+ * - Pauses on hover, on keyboard focus,
  *   while the bar is scrolled out of view and while the tab is hidden.
  * - Accessibility: only the first set of messages is announced and focusable;
  *   the repeats are aria-hidden and not focusable. A focused link is brought
  *   into view (the loop pauses while it has focus).
  * - Reduced motion: no animation; the first set of messages is shown as a
  *   static, centred list that wraps on narrow screens (repeats, the second
- *   half and the Pause button are hidden).
+ *   half are hidden).
  * - Fixed one-line height while moving, so it causes no layout shift.
  */
 export function AnnouncementTicker({ messages }: { messages: readonly AnnouncementMessageView[] }) {
@@ -30,7 +29,6 @@ export function AnnouncementTicker({ messages }: { messages: readonly Announceme
   const viewRef = useRef<HTMLDivElement>(null);
   const [repeats, setRepeats] = useState(1);
   const [duration, setDuration] = useState(0);
-  const [userPaused, setUserPaused] = useState(false);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   const [offscreen, setOffscreen] = useState(false);
@@ -73,7 +71,7 @@ export function AnnouncementTicker({ messages }: { messages: readonly Announceme
     return () => io.disconnect();
   }, []);
 
-  const paused = userPaused || hover || focus || offscreen;
+  const paused = hover || focus || offscreen;
 
   /** Keyboard focus on a link outside the visible strip: move the loop so it is in view. */
   const onFocus = (e: FocusEvent<HTMLDivElement>) => {
@@ -148,15 +146,6 @@ export function AnnouncementTicker({ messages }: { messages: readonly Announceme
           ))}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => setUserPaused((p) => !p)}
-        aria-label={userPaused ? "Play announcements" : "Pause announcements"}
-        className="mx-1.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full text-white/75 ring-1 ring-white/25 transition-colors hover:text-brand-gold hover:ring-brand-gold/60 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-brand-gold motion-reduce:hidden sm:mx-3"
-        data-ticker-toggle
-      >
-        {userPaused ? <Play aria-hidden="true" className="size-3" strokeWidth={1.75} /> : <Pause aria-hidden="true" className="size-3" strokeWidth={1.75} />}
-      </button>
     </div>
   );
 }

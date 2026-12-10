@@ -92,7 +92,7 @@ body {
  * Announcement ticker (AnnouncementTicker.tsx): one transform animation over
  * two identical halves; moving by exactly one half per cycle makes the loop
  * seamless. Starts once the client has sized the loop (data-ready); paused
- * on hover, focus, the Pause button and while off-screen; never runs for
+ * on hover, keyboard focus and while off-screen; never runs for
  * visitors who prefer reduced motion.
  */
 @keyframes ticker-scroll {
