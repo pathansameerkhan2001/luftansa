@@ -57,13 +57,13 @@ console.log("2. Header layout: logo + brand name left, navigation, tools right..
   const header = read("src/components/header/SiteHeader.tsx");
   const order = ["<BrandLogo />", "<DesktopNav", "<UtilityNav />", "<MobileMenu"].map((t) => header.indexOf(t));
   assert.ok(order.every((i) => i > 0) && order.every((v, i) => i === 0 || v > order[i - 1]), "logo, nav, tools, menu (left to right)");
-  assert.match(header, /h-\[68px\] [^"]*lg:h-\[108px\]/, "fixed row height: no layout shift");
-  // Brand name: two left-aligned lines at every width, "Luftansa" large and bold over a smaller, lighter "Fragrances".
+  assert.match(header, /h-\[74px\] [^"]*lg:h-\[120px\]/, "fixed row height: no layout shift");
+  // Brand name: two centred lines at every width, "Luftansa" large and bold over a smaller, lighter "Fragrances".
   const mark = read("src/components/header/BrandLogo.tsx");
-  assert.match(mark, /flex min-w-0 flex-col items-start/, "stacked, left-aligned");
+  assert.match(mark, /flex min-w-0 flex-col items-center text-center/, "stacked, horizontally centred");
   assert.doesNotMatch(mark, /(sm|lg|xl):flex-row/, "never one horizontal line");
-  assert.match(mark, /text-\[23px\] leading-none font-semibold[^"]*-webkit-text-stroke[^"]*xl:text-\[36px\]"\s+data-wordmark-primary/, "Luftansa: bold and larger");
-  assert.match(mark, /text-\[14px\] leading-none font-medium[^"]*xl:text-\[20\.5px\]"\s+data-wordmark-secondary/, "Fragrances: smaller and lighter");
+  assert.match(mark, /text-\[23\.5px\] leading-none font-semibold[^"]*-webkit-text-stroke[^"]*xl:text-\[40px\]"\s+data-wordmark-primary/, "Luftansa: bold and larger");
+  assert.match(mark, /text-\[13\.5px\] leading-none font-medium[^"]*xl:text-\[21\.5px\]"\s+data-wordmark-secondary/, "Fragrances: smaller and lighter");
   assert.match(mark, /\{words\[0\]\}\s*<\/span>\{" "\}/, "accessible name keeps the space: Luftansa Fragrances");
   assert.match(header, /announcement === undefined \? <AnnouncementBar \/> : announcement/, "admin previews can still replace the bar");
 

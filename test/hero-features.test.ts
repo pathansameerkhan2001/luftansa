@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { ContentEntry } from "@/lib/cms/schemas";
 import { heroSlidesOverridingHero } from "@/lib/cms/modules/hero-slides";
-import { heroBoxAspect, heroPhoneBoxAspect, heroWholePhoneBoxAspect, MAX_SIDE_CROP, MIN_BOX_ASPECT, PHONE_MAX_SIDE_CROP } from "@/components/hero/hero-sizing";
+import { HERO_FIT_VARS, HERO_MAX_VERTICAL_TRIM, HERO_SIDE_KEEP, heroBoxAspect, heroFitSize, heroNeedsBackdrop, heroPhoneBoxAspect, heroWholePhoneBoxAspect, MAX_SIDE_CROP, MIN_BOX_ASPECT, PHONE_MAX_SIDE_CROP } from "@/components/hero/hero-sizing";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -52,17 +52,56 @@ console.log("1c. Dedicated mobile hero box: exact natural aspect ratio (zero emp
   console.log("   ✓ dedicated mobile image renders at exact aspect ratio (no empty space; 3:4 portrait -> 500px at 375px)");
 }
 
+console.log("1c. Universal fit: any shape, bounded trim, live banner unchanged...");
+{
+  // Class literals must match the constants (Tailwind needs literal class names).
+  assert.equal(HERO_FIT_VARS.cover, `[--fvk:${1 - HERO_MAX_VERTICAL_TRIM}] [--fsk:${HERO_SIDE_KEEP.phone}] sm:[--fsk:${HERO_SIDE_KEEP.tablet}] lg:[--fsk:${HERO_SIDE_KEEP.desktop.toFixed(4)}]`);
+  assert.ok(+HERO_SIDE_KEEP.desktop.toFixed(4) <= HERO_SIDE_KEEP.desktop, "rounded keep never leaves a hairline band");
+
+  const cap = 900 - 148; // 1440×900 desktop: first screen below the header
+  const lgBox = (a: number, w = 1440) => ({ width: w, height: Math.min((1.06 * w) / heroBoxAspect(a), cap, 1040) });
+  const kept = (a: number, box: { width: number; height: number }, keep: number) => {
+    const s = heroFitSize(a, box, keep);
+    const elA = s.width / s.height;
+    return { ...s, sides: elA < a ? 1 - elA / a : 0, topBottom: elA > a ? 1 - a / elA : 0 };
+  };
+  for (const a of [3, 2.667, 16 / 9, 4 / 3, 1, 0.75, 0.5]) {
+    for (const [box, keep] of [[lgBox(a), HERO_SIDE_KEEP.desktop], [{ width: 820, height: Math.min(820 / heroBoxAspect(a), 1180 - 148) }, HERO_SIDE_KEEP.tablet], [{ width: 375, height: 375 / heroPhoneBoxAspect(a) }, HERO_SIDE_KEEP.phone]] as const) {
+      const k = kept(a, box, keep);
+      assert.ok(k.sides <= 1 - keep + 1e-9, `${a}: side trim ${k.sides} within ${1 - keep}`);
+      assert.ok(k.topBottom <= HERO_MAX_VERTICAL_TRIM + 1e-9, `${a}: top/bottom trim ${k.topBottom} within 15%`);
+      assert.ok(k.width <= box.width + 1e-9 && k.height <= box.height + 1e-9, "never overflows the box");
+    }
+    assert.ok(lgBox(a).height <= cap, `${a}: desktop hero never taller than the first screen`);
+  }
+  // Live hero (2048×768 desktop): fills the box edge to edge at 1440, as before (752px tall, no bands).
+  const live2 = 2048 / 768;
+  assert.equal(Math.round(lgBox(live2).height), 752);
+  assert.deepEqual(heroFitSize(live2, lgBox(live2), HERO_SIDE_KEEP.desktop), lgBox(live2), "live banner fills its box");
+  // Square desktop upload at 1440×900: 752px tall (was 1440px), shown whole-width-for-shape over the backdrop.
+  assert.equal(Math.round(heroFitSize(1, lgBox(1), HERO_SIDE_KEEP.desktop).width), 885);
+  // Dedicated mobile image: whole (keep 1, no vertical trim) in its own-shape box.
+  assert.deepEqual(heroFitSize(0.75, { width: 375, height: 500 }, 1, 1), { width: 375, height: 500 });
+  // Backdrop only where space can appear; never for the live wide banner.
+  assert.equal(heroNeedsBackdrop(live2, live2), false);
+  assert.equal(heroNeedsBackdrop(1, 1), true);
+  assert.equal(heroNeedsBackdrop(16 / 9, live2), true, "a slide of another shape");
+  console.log("   ✓ ≤25–35% sides, ≤15% top/bottom, never taller than the first screen; live banner unchanged");
+}
+
 console.log("2. Hero wiring...");
 {
   const banner = read("src/components/hero/HeroBanner.tsx");
-  assert.match(banner, /h-\[calc\(100cqw\/var\(--hero-tp\)\)\] sm:h-\[calc\(100cqw\/var\(--hero-t\)\)\]/, "height reserved by CSS from the box ratio, taller on phones (no layout shift)");
-  assert.match(banner, /lg:h-\[max\(calc\(100cqw\/var\(--hero-a\)\),min\(calc\(106cqw\/var\(--hero-t\)\),calc\(100svh-9\.25rem\),1040px\)\)\]/, "large screens: 6% taller, capped by the first screen below the header, never below the image's own height");
-  assert.match(banner, /className=\{`\$\{whole \? "object-contain" : "object-cover"\} \$\{positionClass\}`\}/, "fills the box around the admin focal point (dedicated mobile image: contained)");
+  const sizing = read("src/components/hero/hero-sizing.ts");
+  assert.match(sizing, /h-\[calc\(100cqw\/var\(--hero-tp\)\)\] sm:h-\[min\(calc\(100cqw\/var\(--hero-t\)\),max\(calc\(100svh-9\.25rem\),480px\)\)\]/, "height reserved by CSS from the box ratio, taller on phones; tablets capped by the first screen (no layout shift)");
+  assert.match(sizing, /lg:h-\[min\(calc\(106cqw\/var\(--hero-t\)\),calc\(100svh-9\.25rem\),1040px\)\]/, "large screens: 6% taller, capped by the first screen below the header");
+  assert.match(banner, /\$\{HERO_BOX_HEIGHT\}/, "Hero Section uses the shared box height");
+  assert.match(read("src/components/hero/HeroSlides.tsx"), /const boxClass = box \? HERO_BOX_HEIGHT :/, "Hero Slides use the same box height");
+  assert.match(banner, /\[container-type:size\] \$\{whole \? HERO_FIT_VARS\.whole : HERO_FIT_VARS\.cover\}/, "box is a size container; dedicated mobile image fitted whole, others bounded cover");
   assert.match(banner, /whole \? heroWholePhoneBoxAspect\(aspect\) : heroPhoneBoxAspect\(aspect\)/, "dedicated mobile image: prominent mobile stage height without cropping");
   assert.match(banner, /hideOn="wider" priority=\{priority\} whole \/>/, "the separate mobile image is the whole one");
   assert.match(read("src/components/hero/HeroSection.tsx"), /mobile: first\.mobile\.image \? heroWholePhoneBoxAspect\(phoneAspect\) : heroPhoneBoxAspect\(phoneAspect\)/, "slides: dedicated mobile image uses mobile stage height");
-  assert.match(banner, /\$\{whole \? "object-contain" : "object-cover"\}/, "dedicated mobile image: object-fit contain (never cropped)");
-  assert.match(read("src/components/hero/HeroSlides.tsx"), /hideOn === "wider" \? "object-contain" : "object-cover"/, "slides: dedicated mobile images contained");
+  assert.match(read("src/components/hero/HeroSlides.tsx"), /contents \$\{HERO_FIT_VARS\.whole\}[\s\S]*hideOn="wider"/, "slides: dedicated mobile images shown whole");
   assert.match(banner, /if \(aspects\.desktop && mobileAspect\)/, "unknown image shape: today's whole-banner rendering");
   assert.match(banner, /<HeroVideo /, "video kept");
   const section = read("src/components/hero/HeroSection.tsx");

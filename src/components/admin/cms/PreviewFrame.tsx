@@ -13,12 +13,32 @@ import { ExternalLink, Monitor, RefreshCw, Smartphone, Tablet } from "lucide-rea
 import { useEffect, useRef, useState } from "react";
 import { ADMIN_FOCUS, BTN_ICON, FilterTabs } from "./ui";
 
+export interface PreviewDevice {
+  id: string;
+  label: string;
+  width: number;
+  height: number;
+  Icon: typeof Monitor;
+}
+
 export const PREVIEW_DEVICES = [
   { id: "desktop", label: "Desktop", width: 1280, height: 800, Icon: Monitor },
   { id: "tablet", label: "Tablet", width: 768, height: 1024, Icon: Tablet },
   { id: "mobile", label: "Mobile", width: 390, height: 844, Icon: Smartphone },
-] as const;
-type DeviceId = (typeof PREVIEW_DEVICES)[number]["id"];
+] as const satisfies readonly PreviewDevice[];
+
+/**
+ * Hero previews: every width the hero is checked at (desktop 1440, tablet 820,
+ * phones 430 / 375 / 320), each in a frame of that real width and a typical
+ * screen height, so the first-screen height caps match the device too.
+ */
+export const HERO_PREVIEW_DEVICES = [
+  { id: "desktop", label: "Desktop", width: 1440, height: 900, Icon: Monitor },
+  { id: "tablet", label: "Tablet", width: 820, height: 1180, Icon: Tablet },
+  { id: "mobile-430", label: "Phone", width: 430, height: 932, Icon: Smartphone },
+  { id: "mobile-375", label: "Phone", width: 375, height: 812, Icon: Smartphone },
+  { id: "mobile-320", label: "Small phone", width: 320, height: 568, Icon: Smartphone },
+] as const satisfies readonly PreviewDevice[];
 
 export function PreviewFrame({
   title,
@@ -28,6 +48,7 @@ export function PreviewFrame({
   note,
   hasLive = true,
   frameHeight,
+  devices = PREVIEW_DEVICES,
 }: {
   title: string;
   /** Preview of the saved draft. */
@@ -40,8 +61,10 @@ export function PreviewFrame({
   hasLive?: boolean;
   /** Fixed frame height in CSS px for short previews (default: the device height). */
   frameHeight?: number;
+  /** Device widths offered (default: desktop 1280, tablet 768, mobile 390). */
+  devices?: readonly PreviewDevice[];
 }) {
-  const [device, setDevice] = useState<DeviceId>("desktop");
+  const [device, setDevice] = useState<string>(devices[0].id);
   const [version, setVersion] = useState<"draft" | "live">("draft");
   const [manual, setManual] = useState(0);
   const [boxWidth, setBoxWidth] = useState(0);
@@ -55,7 +78,7 @@ export function PreviewFrame({
     return () => ro.disconnect();
   }, []);
 
-  const d = PREVIEW_DEVICES.find((x) => x.id === device)!;
+  const d = devices.find((x) => x.id === device) ?? devices[0];
   const height = frameHeight ?? d.height;
   const scale = boxWidth ? Math.min(1, boxWidth / d.width) : 0;
   const src = version === "draft" ? draftSrc : liveSrc;
@@ -67,7 +90,7 @@ export function PreviewFrame({
           label="Preview device"
           value={device}
           onChange={setDevice}
-          options={PREVIEW_DEVICES.map((x) => ({ value: x.id, label: `${x.label} · ${x.width}px` }))}
+          options={devices.map((x) => ({ value: x.id, label: `${x.label} · ${x.width}px` }))}
         />
         <div className="flex flex-wrap items-center gap-2">
           <FilterTabs

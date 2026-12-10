@@ -41,9 +41,9 @@ export function SearchToggle() {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => (open ? close() : setOpenedOn(pathname))}
-        className="inline-flex size-9 items-center justify-center text-brand-text min-[375px]:size-10 transition-colors duration-200 hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
+        className="inline-flex size-9 items-center justify-center text-brand-text min-[375px]:size-10 lg:size-11 transition-colors duration-200 hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
       >
-        <Icon aria-hidden="true" className="size-5" strokeWidth={1.5} />
+        <Icon aria-hidden="true" className="size-5 min-[375px]:size-[21px] lg:size-[22px]" strokeWidth={1.5} />
       </button>
 
       <div

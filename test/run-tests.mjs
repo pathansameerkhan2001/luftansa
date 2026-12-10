@@ -102,6 +102,9 @@ await jiti.import("./order-lifecycle.test.ts");
 console.log("\nLoading admin-orders.test.ts via jiti...");
 await jiti.import("./admin-orders.test.ts");
 
+console.log("\nLoading admin-dashboard.test.ts via jiti...");
+await jiti.import("./admin-dashboard.test.ts");
+
 console.log("\nLoading receipt.test.ts via jiti...");
 await jiti.import("./receipt.test.ts");
 
