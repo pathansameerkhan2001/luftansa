@@ -12,7 +12,7 @@ import { HERO_MODULE, heroPayloadSchema, type HeroPayload } from "@/lib/cms/modu
 import { formatBytes } from "@/lib/media/client-upload";
 import { FocalPointPicker, MediaField, useMediaLibrary } from "@/components/admin/cms/MediaPicker";
 import { Card, TextField } from "@/components/admin/cms/FormFields";
-import { PreviewFrame } from "@/components/admin/cms/PreviewFrame";
+import { HERO_PREVIEW_DEVICES, PreviewFrame } from "@/components/admin/cms/PreviewFrame";
 import { PublishBar, VisibilityControls } from "@/components/admin/cms/PublishBar";
 import { useCmsSingleton, useUnsavedChangesWarning } from "@/components/admin/cms/useCmsEntry";
 import { FeedbackBanner, INPUT, PageIntro, Spinner, useFeedback } from "@/components/admin/cms/ui";
@@ -337,6 +337,7 @@ export function HeroEditor() {
         </h2>
         <div className="mt-4">
           <PreviewFrame
+            devices={HERO_PREVIEW_DEVICES}
             title="Hero Section"
             draftSrc="/admin/preview/hero?version=draft"
             liveSrc="/admin/preview/hero?version=live"

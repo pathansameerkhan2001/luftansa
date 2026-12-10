@@ -98,7 +98,7 @@ export function MobileMenu({ items }: { items: readonly NavItem[] }) {
         onClick={() => setOpenedOn(pathname)}
         className="-mr-1.5 inline-flex size-9 items-center justify-center text-brand-text transition-colors hover:text-brand-gold min-[375px]:-mr-2 min-[375px]:size-10 focus-visible:outline-1 focus-visible:outline-brand-gold"
       >
-        <Menu aria-hidden="true" className="size-5" strokeWidth={1.5} />
+        <Menu aria-hidden="true" className="size-5 min-[375px]:size-[21px]" strokeWidth={1.5} />
       </button>
 
       {/* Backdrop */}

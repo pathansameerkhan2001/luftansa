@@ -20,7 +20,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, GalleryHorizontal, Images, Monitor, Pe
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card, TextField } from "@/components/admin/cms/FormFields";
 import { FocalPointPicker, MediaField, useMediaLibrary, type MediaLibraryState } from "@/components/admin/cms/MediaPicker";
-import { PreviewFrame } from "@/components/admin/cms/PreviewFrame";
+import { HERO_PREVIEW_DEVICES, PreviewFrame } from "@/components/admin/cms/PreviewFrame";
 import { cmsApi, useCmsSingleton, useUnsavedChangesWarning, type CmsEntry } from "@/components/admin/cms/useCmsEntry";
 import { adminFetch, BTN_ICON, BTN_PRIMARY, BTN_SECONDARY, ConfirmDialog, EmptyState, FeedbackBanner, INPUT, PageIntro, Spinner, StatusBadge, useFeedback } from "@/components/admin/cms/ui";
 import { formatBytes } from "@/lib/media/client-upload";
@@ -447,6 +447,7 @@ export function HeroSlidesManager() {
         </h2>
         <div className="mt-4">
           <PreviewFrame
+            devices={HERO_PREVIEW_DEVICES}
             title="Hero Slides"
             draftSrc="/admin/preview/hero-slides?version=draft"
             liveSrc="/admin/preview/hero-slides?version=live"

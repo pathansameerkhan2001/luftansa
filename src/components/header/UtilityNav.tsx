@@ -5,8 +5,8 @@ import { SHOW_CART_ICON, SHOW_WISHLIST_ICON, UTILITY_LINKS } from "./nav-config"
 import { SearchToggle } from "./SearchToggle";
 
 const ICON_LINK =
-  "group/icon relative inline-flex size-9 items-center min-[375px]:size-10 justify-center text-brand-text transition-colors duration-200 hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold";
-const ICON = "size-5";
+  "group/icon relative inline-flex size-9 items-center min-[375px]:size-10 lg:size-11 justify-center text-brand-text transition-colors duration-200 hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold";
+const ICON = "size-5 min-[375px]:size-[21px] lg:size-[22px]";
 
 const LINKS: { label: string; href: string; Icon: LucideIcon; hideOnMobile?: boolean; prefetch?: false }[] = [
   // Account: in the menu drawer on phones, an icon from 640px.
@@ -23,7 +23,7 @@ const LINKS: { label: string; href: string; Icon: LucideIcon; hideOnMobile?: boo
 /** Header tools on the right: search, account, Admin Login and shopping bag. */
 export function UtilityNav() {
   return (
-    <ul aria-label="Shop tools" className="flex items-center">
+    <ul aria-label="Shop tools" className="flex items-center lg:gap-0.5">
       <li>
         <SearchToggle />
       </li>

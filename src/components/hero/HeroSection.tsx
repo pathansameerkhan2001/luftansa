@@ -9,8 +9,9 @@ import { HeroBanner } from "./HeroBanner";
 import type { HeroImgProps, HeroSlideClient } from "./HeroSlides";
 // Code-split slideshow: its script loads only when slides are rendered.
 import { HeroSlidesLazy as HeroSlides } from "./HeroSlidesLazy";
+import { getImageProps } from "next/image";
 import { heroImageProps } from "./hero-image";
-import { heroBoxAspect, heroPhoneBoxAspect, heroWholePhoneBoxAspect } from "./hero-sizing";
+import { heroBoxAspect, heroNeedsBackdrop, heroPhoneBoxAspect, heroWholePhoneBoxAspect } from "./hero-sizing";
 import { HeroStage, type ResolvedHeroImage } from "./HeroStage";
 
 /**
@@ -52,6 +53,14 @@ function heroImg(src: string, alt: string, priority: boolean): HeroImgProps {
   return { ...rest, src: props.src };
 }
 
+/** Tiny blurred backdrop image (same as HeroBanner's): lazily loaded, only for slides that may not fill the box. */
+function backdropImg(src: string): HeroImgProps {
+  const { props } = getImageProps({ src, alt: "", width: 96, height: 54, quality: 50, loading: "lazy" });
+  const { style: _style, ...rest } = props;
+  void _style;
+  return { ...rest, src: props.src };
+}
+
 /**
  * Renders the active Hero Slides (Admin → Hero Slides), or null when there are
  * none to show. One slide is shown exactly like the single Hero Section; two
@@ -65,33 +74,61 @@ export async function renderHeroSlides(items: readonly { id: string; payload: un
   if (valid.length === 0) return null;
   if (valid.length === 1) return renderHeroPayload(valid[0].payload, { desktop: true, mobile: true });
 
-  // Box shape: with text on any slide, the Hero Section's text layout (6:5 phones, 8:5 tablets, tall desktop),
+  // Every slide's image shapes (cached per image), so each one is fitted by the same rule as the Hero Section.
+  const aspects = await Promise.all(
+    valid.map(({ payload }) =>
+      Promise.all([
+        getImageAspect(payload.desktop.image.key),
+        payload.mobile.image && payload.mobile.image.key !== payload.desktop.image.key ? getImageAspect(payload.mobile.image.key) : undefined,
+      ]),
+    ),
+  );
+
+  // Box shape: with text on any slide, the Hero Section's text layout (square phones, 3:2 tablets, tall desktop),
   // so headings, descriptions and buttons always have room; image-only slides take the first slide's image
-  // shape (taller than a wide banner on phones, sides trimmed at most 25%).
+  // shape (taller than a wide banner on phones, sides trimmed at most 25%), exactly like the Hero Section.
+  // Every other slide is fitted inside that box by the universal rule: within the trim limits around its own
+  // focal point, otherwise whole over its blurred copy (never a heavy crop because its shape differs).
   const first = valid[0].payload;
   const hasText = valid.some(({ payload }) => Boolean(payload.heading || payload.subtitle || payload.cta));
-  const [desktopAspect, mobileAspect] = hasText
-    ? [undefined, undefined]
-    : await Promise.all([
-        getImageAspect(first.desktop.image.key),
-        first.mobile.image && first.mobile.image.key !== first.desktop.image.key ? getImageAspect(first.mobile.image.key) : undefined,
-      ]);
-  const phoneAspect = first.mobile.image ? mobileAspect : desktopAspect;
+  const [desktopAspect, mobileAspect] = aspects[0];
+  const phoneAspect = first.mobile.image ? (mobileAspect ?? (first.mobile.image.key === first.desktop.image.key ? desktopAspect : undefined)) : desktopAspect;
   // A dedicated mobile image is composed for phones: shown whole at mobile stage height; otherwise the desktop image, side-trimmed.
-  const box = desktopAspect && phoneAspect ? { desktop: heroBoxAspect(desktopAspect), mobile: first.mobile.image ? heroWholePhoneBoxAspect(phoneAspect) : heroPhoneBoxAspect(phoneAspect) } : null;
+  const box =
+    !hasText && desktopAspect && phoneAspect
+      ? { desktop: heroBoxAspect(desktopAspect), mobile: first.mobile.image ? heroWholePhoneBoxAspect(phoneAspect) : heroPhoneBoxAspect(phoneAspect) }
+      : null;
+  // Image shape each box was made for (none for the fixed text-layout boxes: any shape may leave space).
+  const boxDesktopImage = box ? desktopAspect : undefined;
+  const boxPhoneImage = box ? phoneAspect : undefined;
 
   const slides: HeroSlideClient[] = valid.map(({ id, payload }, i) => {
     const view = resolveHeroView(payload, getAssetUrl);
     const separateMobile = Boolean(payload.mobile.image) && (view.mobile.imageSrc !== view.desktop.imageSrc || view.mobile.alt !== view.desktop.alt);
+    const [dA, mA0] = aspects[i];
+    const mA = separateMobile ? (mA0 ?? (payload.mobile.image?.key === payload.desktop.image.key ? dA : undefined)) : dA;
+    // Wider screens: as the Hero Section (heroNeedsBackdrop). Phones: the box is always filled by an image of its own shape.
+    const desktopBackdrop = Boolean(dA) && (!boxDesktopImage || heroNeedsBackdrop(dA, boxDesktopImage));
+    const phoneBackdrop = Boolean(mA) && (!boxPhoneImage || Math.abs(mA! / boxPhoneImage - 1) > 0.02);
     return {
       id,
-      desktop: { img: heroImg(view.desktop.imageSrc, view.desktop.alt, i === 0), alt: view.desktop.alt, position: view.desktop.position, videoSrc: view.desktop.videoSrc },
+      desktop: {
+        img: heroImg(view.desktop.imageSrc, view.desktop.alt, i === 0),
+        alt: view.desktop.alt,
+        position: view.desktop.position,
+        videoSrc: view.desktop.videoSrc,
+        ...(dA ? { aspect: dA } : {}),
+        ...(desktopBackdrop || (!separateMobile && phoneBackdrop) ? { backdrop: backdropImg(view.desktop.imageSrc) } : {}),
+      },
       mobile: {
         ...(separateMobile ? { img: heroImg(view.mobile.imageSrc, view.mobile.alt, i === 0) } : {}),
         alt: view.mobile.alt,
         position: view.mobile.position,
         videoSrc: view.mobile.videoSrc,
+        ...(mA ? { aspect: mA } : {}),
+        ...(separateMobile && phoneBackdrop ? { backdrop: backdropImg(view.mobile.imageSrc) } : {}),
       },
+      backdropOn: { phone: phoneBackdrop, wider: desktopBackdrop },
       ...(view.heading ? { heading: view.heading } : {}),
       ...(view.subtitle ? { subtitle: view.subtitle } : {}),
       ...(view.cta ? { cta: view.cta } : {}),

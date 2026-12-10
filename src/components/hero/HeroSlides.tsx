@@ -6,15 +6,27 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CS
 import type { HeroTransition } from "@/lib/cms/modules/hero-slides";
 import { HeroVideo } from "./HeroVideo";
 import { HeroPreload } from "./hero-image";
+import { HERO_BOX_HEIGHT, HERO_FIT_STYLE, HERO_FIT_VARS } from "./hero-sizing";
 
 /** Image attributes prepared on the server (next/image getImageProps): src, srcSet, sizes, loading, fetchPriority… */
 export type HeroImgProps = ImgHTMLAttributes<HTMLImageElement> & { src: string };
 
+/** Image shape (width ÷ height, when known) and a tiny blurred backdrop for slides that may not fill the box. */
+interface SlideMedia {
+  alt: string;
+  position: string;
+  videoSrc?: string;
+  aspect?: number;
+  backdrop?: HeroImgProps;
+}
+
 export interface HeroSlideClient {
   id: string;
-  desktop: { img: HeroImgProps; alt: string; position: string; videoSrc?: string };
-  /** Absent when phones show the desktop image (focal point may still differ). */
-  mobile: { img?: HeroImgProps; alt: string; position: string; videoSrc?: string };
+  desktop: SlideMedia & { img: HeroImgProps };
+  /** No `img` when phones show the desktop image (focal point may still differ). */
+  mobile: SlideMedia & { img?: HeroImgProps };
+  /** Where the backdrop is shown (the image may leave space in the box there). */
+  backdropOn?: { phone: boolean; wider: boolean };
   heading?: string;
   subtitle?: string;
   cta?: { label: string; href: string };
@@ -30,13 +42,24 @@ const subscribeReduced = (cb: () => void) => {
   return () => mq.removeEventListener("change", cb);
 };
 
-function SlideImage({ img, alt, position, hideOn, phoneQuery, widerQuery }: { img: HeroImgProps; alt: string; position: string; hideOn?: "phone" | "wider"; phoneQuery: string; widerQuery: string }) {
+/** The universal fit (hero-sizing.ts) when the image shape is known; otherwise a plain cover of the box. */
+const fit = (aspect: number | undefined, extra: CSSProperties = {}): CSSProperties =>
+  aspect ? ({ ...HERO_FIT_STYLE, "--fa": aspect.toFixed(4), ...extra } as CSSProperties) : extra;
+
+function Backdrop({ img, className }: { img: HeroImgProps; className: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- decorative backdrop, props from next/image getImageProps (server)
+    <img {...img} alt="" aria-hidden="true" draggable={false} className={`pointer-events-none absolute inset-0 size-full scale-110 object-cover blur-2xl ${className}`} />
+  );
+}
+
+function SlideImage({ img, alt, position, aspect, hideOn, phoneQuery, widerQuery }: { img: HeroImgProps; alt: string; position: string; aspect?: number; hideOn?: "phone" | "wider"; phoneQuery: string; widerQuery: string }) {
+  // A dedicated mobile image ("wider" hidden) is shown whole; the desktop image fills the box within the trim limits.
   const el = (
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps on the server)
-    <img {...img} alt={alt} draggable={false} className={`absolute inset-0 size-full ${hideOn === "wider" ? "object-contain" : "object-cover"}`} style={{ objectPosition: position }} />
+    <img {...img} alt={alt} draggable={false} className="absolute inset-0 size-full object-cover" style={fit(aspect, { objectPosition: position })} />
   );
   if (!hideOn) return el;
-  // A dedicated mobile image ("wider" hidden) is shown whole (contain): the box takes the first slide's mobile image shape.
   // Art direction: on the other breakpoint this picture resolves to a blank GIF and is display:none,
   // so each device downloads and announces only the image it shows.
   return (
@@ -174,10 +197,9 @@ export function HeroSlides({
     if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(e.clientY - t.y)) step(dx < 0 ? 1 : -1);
   };
 
-  const boxStyle = box ? ({ "--hero-tm": box.mobile.toFixed(4), "--hero-td": box.desktop.toFixed(4) } as CSSProperties) : undefined;
-  const boxClass = box
-    ? "h-[calc(100cqw/var(--hero-tm))] sm:h-[calc(100cqw/var(--hero-td))] lg:h-[min(calc(106cqw/var(--hero-td)),calc(100svh-9.25rem),1040px)]"
-    : "aspect-square sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-9.25rem),1040px)]";
+  // Same box rules as the Hero Section (hero-sizing.ts HERO_BOX_HEIGHT), from the first slide's image shapes.
+  const boxStyle = box ? ({ "--hero-tp": box.mobile.toFixed(4), "--hero-t": box.desktop.toFixed(4) } as CSSProperties) : undefined;
+  const boxClass = box ? HERO_BOX_HEIGHT : "aspect-square sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-9.25rem),1040px)]";
   const animate = !reduced;
   const showVideoPaused = userPaused;
 
@@ -205,7 +227,7 @@ export function HeroSlides({
     >
       <div className="@container relative w-full overflow-hidden">
         <div
-          className={`relative w-full touch-pan-y select-none ${boxClass}`}
+          className={`relative w-full touch-pan-y select-none [container-type:size] ${boxClass}`}
           style={boxStyle}
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
@@ -242,17 +264,28 @@ export function HeroSlides({
                 data-active={isActive ? "true" : undefined}
               >
                 {render ? (
-                  sameImage ? (
-                    <div className="absolute inset-0 [&_img]:[object-position:var(--pos-m)] sm:[&_img]:[object-position:var(--pos-d)]" style={{ "--pos-m": slide.mobile.position, "--pos-d": slide.desktop.position } as CSSProperties}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- props from next/image getImageProps (server) */}
-                      <img {...slide.desktop.img} alt={slide.desktop.alt} draggable={false} className="absolute inset-0 size-full object-cover" />
-                    </div>
-                  ) : (
-                    <>
-                      <SlideImage img={slide.desktop.img} alt={slide.desktop.alt} position={slide.desktop.position} hideOn="phone" phoneQuery={phoneQuery} widerQuery={widerQuery} />
-                      <SlideImage img={slide.mobile.img!} alt={slide.mobile.alt} position={slide.mobile.position} hideOn="wider" phoneQuery={phoneQuery} widerQuery={widerQuery} />
-                    </>
-                  )
+                  <>
+                    {/* Blurred fill, only where this slide's image may not fill the shared box (its shape differs from the first slide's). */}
+                    {slide.desktop.backdrop ? (
+                      <Backdrop img={slide.desktop.backdrop} className={sameImage ? `${slide.backdropOn?.phone ? "block" : "hidden"} ${slide.backdropOn?.wider ? "sm:block" : "sm:hidden"}` : "hidden sm:block"} />
+                    ) : null}
+                    {slide.mobile.backdrop ? <Backdrop img={slide.mobile.backdrop} className="sm:hidden" /> : null}
+                    {sameImage ? (
+                      <div className={`absolute inset-0 ${HERO_FIT_VARS.cover} [&_img]:[object-position:var(--pos-m)] sm:[&_img]:[object-position:var(--pos-d)]`} style={{ "--pos-m": slide.mobile.position, "--pos-d": slide.desktop.position } as CSSProperties}>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- props from next/image getImageProps (server) */}
+                        <img {...slide.desktop.img} alt={slide.desktop.alt} draggable={false} className="absolute inset-0 size-full object-cover" style={fit(slide.desktop.aspect)} />
+                      </div>
+                    ) : (
+                      <>
+                        <div className={`contents ${HERO_FIT_VARS.cover}`}>
+                          <SlideImage img={slide.desktop.img} alt={slide.desktop.alt} position={slide.desktop.position} aspect={slide.desktop.aspect} hideOn="phone" phoneQuery={phoneQuery} widerQuery={widerQuery} />
+                        </div>
+                        <div className={`contents ${HERO_FIT_VARS.whole}`}>
+                          <SlideImage img={slide.mobile.img!} alt={slide.mobile.alt} position={slide.mobile.position} aspect={slide.mobile.aspect} hideOn="wider" phoneQuery={phoneQuery} widerQuery={widerQuery} />
+                        </div>
+                      </>
+                    )}
+                  </>
                 ) : null}
 
                 {isActive && render && (slide.desktop.videoSrc || slide.mobile.videoSrc) ? (

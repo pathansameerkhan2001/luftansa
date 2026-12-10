@@ -25,11 +25,11 @@ export function BrandLogo() {
   return (
     <Link
       href="/"
-      className="group flex min-w-0 shrink-0 items-center gap-1.5 focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-brand-gold min-[375px]:gap-2 sm:gap-3"
+      className="group flex min-w-0 shrink-0 items-center gap-1.5 focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-brand-gold min-[375px]:gap-2 sm:gap-3 lg:gap-3.5"
       data-header-brand
     >
-      {/* Fixed-size frame with the window's aspect ratio: no layout shift. 50 / 54 / 60 / 64 / 92px tall, inside the fixed 68 / 72 / 76 / 80 / 108px header row. */}
-      <span className="relative block h-[50px] shrink-0 overflow-hidden min-[375px]:h-[54px] min-[400px]:h-[60px] sm:h-[64px] lg:h-[92px]" style={{ aspectRatio: `${W.width} / ${W.height}` }}>
+      {/* Fixed-size frame with the window's aspect ratio: no layout shift. 54 / 58 / 64 / 72 / 98 / 104px tall, inside the fixed 74 / 78 / 84 / 92 / 120 / 126px header row. */}
+      <span className="relative block h-[54px] shrink-0 overflow-hidden min-[375px]:h-[58px] min-[400px]:h-[64px] sm:h-[72px] lg:h-[98px] xl:h-[104px]" style={{ aspectRatio: `${W.width} / ${W.height}` }}>
         <Image
           src={getAssetUrl(logo.key)}
           alt=""
@@ -43,21 +43,20 @@ export function BrandLogo() {
         />
       </span>
       {/*
-        Two-line lockup at every width, left-aligned: "Luftansa" large and bold
-        (semibold plus a hairline stroke, the site's "Luftansa" wordmark
-        treatment: only the 500/600 weights are bundled), "Fragrances" smaller
-        and lighter directly beneath. The space between the words stays in the
-        text, so the link's accessible name is "Luftansa Fragrances".
+        Two-line centred lockup at every width: "Luftansa" large and bold
+        (semibold plus a hairline stroke), "Fragrances" smaller and lighter
+        horizontally centred directly beneath. The space between the words
+        stays in the text, so the link's accessible name is "Luftansa Fragrances".
       */}
-      <span className="flex min-w-0 flex-col items-start py-1 font-serif whitespace-nowrap text-brand-black" data-header-wordmark>
+      <span className="flex min-w-0 flex-col items-center text-center py-1 font-serif whitespace-nowrap text-brand-black" data-header-wordmark>
         <span
-          className="text-[23px] leading-none font-semibold tracking-[0.01em] [-webkit-text-stroke:0.35px_currentColor] min-[375px]:text-[25px] min-[400px]:text-[27px] sm:text-[30px] lg:text-[32px] lg:[-webkit-text-stroke:0.45px_currentColor] xl:text-[36px]"
+          className="text-[23.5px] leading-none font-semibold tracking-[0.015em] [-webkit-text-stroke:0.4px_currentColor] min-[375px]:text-[25.5px] min-[400px]:text-[28px] sm:text-[32px] lg:text-[35px] lg:[-webkit-text-stroke:0.5px_currentColor] xl:text-[40px]"
           data-wordmark-primary
         >
           {words[0]}
         </span>{" "}
         <span
-          className="mt-[0.18em] text-[14px] leading-none font-medium tracking-[0.06em] text-brand-black/80 min-[375px]:text-[15px] min-[400px]:text-[16px] sm:text-[17.5px] lg:text-[18.5px] xl:text-[20.5px]"
+          className="mt-[0.2em] text-[13.5px] leading-none font-medium tracking-[0.08em] text-brand-black/80 min-[375px]:text-[14.5px] min-[400px]:text-[15.5px] sm:text-[17.5px] lg:text-[19px] xl:text-[21.5px]"
           data-wordmark-secondary
         >
           {words.slice(1).join(" ")}

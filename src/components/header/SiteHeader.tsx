@@ -32,7 +32,7 @@ export async function SiteHeader({ announcement }: { announcement?: ReactNode } 
 
       {/* `relative`: the search panel opens directly beneath this row. */}
       <div className="relative z-30 border-b border-brand-gold/25 bg-brand-ivory" data-header-row>
-        <div className="mx-auto flex h-[68px] max-w-7xl items-center gap-2 px-3 min-[375px]:h-[72px] min-[375px]:gap-3 min-[375px]:px-4 min-[400px]:h-[76px] sm:h-[80px] sm:px-6 lg:h-[108px] lg:gap-6 lg:px-8">
+        <div className="mx-auto flex h-[74px] max-w-7xl items-center gap-2 px-3 py-1.5 min-[375px]:h-[78px] min-[375px]:gap-3 min-[375px]:px-4 min-[400px]:h-[84px] sm:h-[92px] sm:px-6 sm:py-2 lg:h-[120px] lg:gap-6 lg:px-8 lg:py-2.5 xl:h-[126px]">
           <BrandLogo />
           <div className="hidden min-w-0 flex-1 justify-center lg:flex">
             <DesktopNav items={nav} />

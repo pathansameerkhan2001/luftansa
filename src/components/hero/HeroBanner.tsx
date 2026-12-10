@@ -4,21 +4,29 @@ import { ArrowRight } from "lucide-react";
 import type { CSSProperties } from "react";
 import { MOBILE_MAX_WIDTH_PX } from "@/lib/cms/fields";
 import type { HeroView } from "@/lib/cms/modules/hero";
-import { heroBoxAspect, heroPhoneBoxAspect, heroWholePhoneBoxAspect } from "./hero-sizing";
+import { HERO_BOX_HEIGHT, HERO_FIT_STYLE, HERO_FIT_VARS, heroBoxAspect, heroNeedsBackdrop, heroPhoneBoxAspect, heroWholePhoneBoxAspect } from "./hero-sizing";
 import { HeroVideo } from "./HeroVideo";
 import { HeroPreload, heroImageProps } from "./hero-image";
-
 
 /** 1×1 transparent GIF: the <source> a <picture> resolves to on the breakpoint where it is hidden, so it downloads nothing real. */
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const PHONE = `(max-width: ${MOBILE_MAX_WIDTH_PX}px)`;
 const WIDER = `(min-width: ${MOBILE_MAX_WIDTH_PX + 1}px)`;
 
-function HeroImage({ src, alt, position, hideOn, priority }: { src: string; alt: string; position: string; hideOn?: "phone" | "wider"; priority: boolean }) {
+/**
+ * Inline style for a hero <img>: with a known shape, the universal bounded fit
+ * (hero-sizing.ts: never more than the allowed trim, the rest shown whole over
+ * the backdrop); unknown, a plain cover of the box.
+ */
+function fitStyle(base: CSSProperties | undefined, aspect: number | undefined, extra: CSSProperties = {}): CSSProperties {
+  return aspect ? ({ ...base, ...HERO_FIT_STYLE, "--fa": aspect.toFixed(4), ...extra } as CSSProperties) : { ...base, ...extra };
+}
+
+function HeroImage({ src, alt, position, hideOn, priority, aspect }: { src: string; alt: string; position: string; hideOn?: "phone" | "wider"; priority: boolean; aspect?: number }) {
   const props = heroImageProps(src, alt, { fill: true }, priority);
   const img = (
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
-    <img {...props} alt={alt} className="object-cover" style={{ ...props.style, objectPosition: position }} />
+    <img {...props} alt={alt} className="object-cover" style={fitStyle(props.style, aspect, { objectPosition: position })} />
   );
   if (!hideOn) return img;
   // Art direction: on the other breakpoint this picture resolves to a blank GIF
@@ -71,16 +79,16 @@ function FittedHeroImage({ src, alt, hideOn, priority }: { src: string; alt: str
 }
 
 /**
- * Image-only hero with a known aspect ratio: a taller box than the image's own
- * shape, filled edge to edge (object-fit: cover), trimming at most a quarter of
- * the image's width from the sides around the focal point and never the top or
- * bottom (see hero-sizing.ts). The height is set by CSS from the box ratio, so
- * it is reserved before the image loads (no layout shift). Large screens: also
- * capped by the first screen below the header (100svh − 9.25rem, at most 1040px),
- * never below the image's own height. Desktop
- * (lg+) is 6% taller than the box ratio (trimming ~3% more per side) for a
- * more spacious hero; tablets keep the box ratio exactly, and phones use the
- * moderately taller phone box (heroPhoneBoxAspect).
+ * Image-only hero with a known aspect ratio (any shape: wide, landscape,
+ * square, portrait). The box is reserved by CSS from the image's shape before
+ * it loads (no layout shift):
+ *   - phones: heroPhoneBoxAspect (a dedicated mobile image: its own shape, shown whole);
+ *   - tablets: heroBoxAspect, at most the first screen below the header (never below 480px);
+ *   - large screens: 6% taller, capped by the first screen below the header (at most 1040px).
+ * Inside it the image is fitted by the universal rule (hero-sizing.ts): the
+ * full width wherever the trim stays within bounds around the admin's focal
+ * point, otherwise the whole image over a soft blurred copy of itself. So a
+ * square or portrait desktop upload never becomes a hero taller than the screen.
  */
 function CroppedHeroImage({
   src,
@@ -99,27 +107,31 @@ function CroppedHeroImage({
   positionStyle: CSSProperties;
   hideOn?: "phone" | "wider";
   priority: boolean;
-  /** Dedicated mobile image (composed for phones): shown whole at its own shape (box = image ratio, object-fit: contain), never cropped. */
+  /** Dedicated mobile image (composed for phones): shown whole at its own shape, never cropped. */
   whole?: boolean;
 }) {
   const props = heroImageProps(src, alt, { fill: true }, priority);
   const img = (
     // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
-    <img {...props} alt={alt} className={`${whole ? "object-contain" : "object-cover"} ${positionClass}`} style={{ ...props.style, ...positionStyle }} />
+    <img {...props} alt={alt} className={`object-cover ${positionClass}`} style={fitStyle(props.style, aspect, positionStyle)} />
   );
   const box = {
     "--hero-a": aspect.toFixed(4),
     "--hero-t": heroBoxAspect(aspect).toFixed(4),
     "--hero-tp": (whole ? heroWholePhoneBoxAspect(aspect) : heroPhoneBoxAspect(aspect)).toFixed(4),
   } as CSSProperties;
+  // Wider screens only (a phone box is always filled); never for a wide banner in its own box.
+  const backdrop = !whole && hideOn !== "wider" && heroNeedsBackdrop(aspect, aspect);
   return (
     <div
-      className={`relative w-full overflow-hidden h-[calc(100cqw/var(--hero-tp))] sm:h-[calc(100cqw/var(--hero-t))] lg:h-[max(calc(100cqw/var(--hero-a)),min(calc(106cqw/var(--hero-t)),calc(100svh-9.25rem),1040px))] ${
+      className={`relative w-full overflow-hidden [container-type:size] ${whole ? HERO_FIT_VARS.whole : HERO_FIT_VARS.cover} ${HERO_BOX_HEIGHT} ${
         hideOn === "phone" ? "hidden sm:block" : hideOn === "wider" ? "sm:hidden" : ""
       }`}
       style={box}
       data-hero-box
+      data-hero-fit={whole ? "whole" : "cover"}
     >
+      {backdrop ? <HeroBackdrop src={src} className="hidden sm:block" /> : null}
       {hideOn ? (
         <>
           <HeroPreload img={props} media={hideOn === "phone" ? WIDER : PHONE} />
@@ -135,8 +147,9 @@ function CroppedHeroImage({
   );
 }
 
-/** Soft blurred fill behind a height-capped desktop banner (decorative; tiny, lazily loaded, never on phones). */
-function HeroBackdrop({ src }: { src: string }) {
+
+/** Soft blurred fill behind a hero image that does not fill its box (decorative; tiny, lazily loaded; shown only where needed). */
+export function HeroBackdrop({ src, className = "hidden lg:block" }: { src: string; className?: string }) {
   const { props } = getImageProps({ src, alt: "", width: 96, height: 54, quality: 50 });
   return (
     // eslint-disable-next-line @next/next/no-img-element -- decorative backdrop built from next/image getImageProps
@@ -145,7 +158,7 @@ function HeroBackdrop({ src }: { src: string }) {
       alt=""
       aria-hidden="true"
       loading="lazy"
-      className="pointer-events-none absolute inset-0 hidden h-full w-full scale-110 object-cover blur-2xl lg:block"
+      className={`pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-2xl ${className}`}
     />
   );
 }
@@ -220,16 +233,19 @@ export function HeroBanner({
 
   return (
     <section aria-label={heading ? undefined : "Luftansa Fragrances"} aria-labelledby={heading ? "hero-heading" : undefined} className={`relative w-full bg-brand-cream ${className}`} data-hero="cms">
-      <div className="relative aspect-square w-full overflow-hidden sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-9.25rem),1040px)]">
+      <div className={`relative aspect-square w-full overflow-hidden [container-type:size] sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-9.25rem),1040px)] ${HERO_FIT_VARS.cover}`} data-hero-box data-hero-fit="cover">
+        {/* Fixed text-layout box: any image shape may leave space around it (bounded fit), filled by its blurred copy. */}
+        {aspects.desktop ? <HeroBackdrop src={desktop.imageSrc} className={sameImage ? "block" : "hidden sm:block"} /> : null}
+        {!sameImage && (aspects.mobile ?? aspects.desktop) ? <HeroBackdrop src={mobile.imageSrc} className="sm:hidden" /> : null}
         {sameImage ? (
           // One image; the focal point still differs per breakpoint.
           <div className="absolute inset-0 [&_img]:[object-position:var(--hero-pos-m)] sm:[&_img]:[object-position:var(--hero-pos-d)]" style={{ "--hero-pos-m": mobile.position, "--hero-pos-d": desktop.position } as CSSProperties}>
-            <HeroImageWithVar src={desktop.imageSrc} alt={desktop.alt} priority={priority} />
+            <HeroImageWithVar src={desktop.imageSrc} alt={desktop.alt} priority={priority} aspect={aspects.desktop} />
           </div>
         ) : (
           <>
-            <HeroImage src={desktop.imageSrc} alt={desktop.alt} position={desktop.position} hideOn="phone" priority={priority} />
-            <HeroImage src={mobile.imageSrc} alt={mobile.alt} position={mobile.position} hideOn="wider" priority={priority} />
+            <HeroImage src={desktop.imageSrc} alt={desktop.alt} position={desktop.position} hideOn="phone" priority={priority} aspect={aspects.desktop} />
+            <HeroImage src={mobile.imageSrc} alt={mobile.alt} position={mobile.position} hideOn="wider" priority={priority} aspect={aspects.mobile} />
           </>
         )}
 
@@ -272,8 +288,8 @@ export function HeroBanner({
   );
 }
 
-function HeroImageWithVar({ src, alt, priority }: { src: string; alt: string; priority: boolean }) {
+function HeroImageWithVar({ src, alt, priority, aspect }: { src: string; alt: string; priority: boolean; aspect?: number }) {
   const props = heroImageProps(src, alt, { fill: true }, priority);
   // eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> needs a plain <img> (props come from next/image getImageProps)
-  return <img {...props} alt={alt} className="object-cover" />;
+  return <img {...props} alt={alt} className="object-cover" style={fitStyle(props.style, aspect)} />;
 }
