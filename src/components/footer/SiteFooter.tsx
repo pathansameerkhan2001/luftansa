@@ -111,8 +111,10 @@ function LinkColumn({ title, links, id }: { title: string; links: FooterLink[]; 
       <ul className="mt-3 space-y-0.5">
         {links.map((l) => (
           <li key={l.href}>
-            {/* 40px rows: comfortable touch targets without looking spaced out. */}
-            <Link href={l.href} className={`inline-flex min-h-10 items-center transition-[color,translate] duration-300 hover:translate-x-0.5 motion-reduce:hover:translate-x-0 ${LINK}`}>
+            {/* 40px rows: comfortable touch targets without looking spaced out.
+                Not prefetched: scrolling to the footer would otherwise download every linked page
+                (~15 pages, ~150 KB) in the background on every page; each loads on click instead. */}
+            <Link href={l.href} prefetch={false} className={`inline-flex min-h-10 items-center transition-[color,translate] duration-300 hover:translate-x-0.5 motion-reduce:hover:translate-x-0 ${LINK}`}>
               {l.label}
             </Link>
           </li>

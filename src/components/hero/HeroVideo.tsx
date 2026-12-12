@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { MOBILE_MEDIA_QUERY } from "@/lib/cms/fields";
+// Not "@/lib/cms/fields": that module builds zod schemas and would ship zod to the browser.
+import { MOBILE_MEDIA_QUERY } from "@/lib/cms/breakpoints";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 

@@ -50,7 +50,7 @@ console.log("2. Allowed sizes...");
   assert.deepEqual(p("w=640&q=80"), { kind: "variant", width: 640, quality: 80 });
   assert.deepEqual(p("w=640"), { kind: "variant", width: 640, quality: 75 });
   for (const bad of ["w=641", "w=640&q=81", "q=75", "w=abc", "w=-16", "w=1e3"]) assert.equal(p(bad).kind, "invalid", `${bad} rejected`);
-  assert.equal(IMAGE_WIDTHS.length * IMAGE_QUALITIES.length, 153, "bounded number of variants per image (Stage 7: + 1440px)");
+  assert.equal(IMAGE_WIDTHS.length * IMAGE_QUALITIES.length, 162, "bounded number of variants per image (Stage 7: + 1440px; + 1536px for 2x tablets)");
   console.log("   ✓ widths and qualities bounded; unknown sizes rejected");
 }
 

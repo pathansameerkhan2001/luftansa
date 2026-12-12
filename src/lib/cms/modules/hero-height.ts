@@ -15,15 +15,9 @@
 import { z } from "zod";
 import type { CmsModuleDefinition } from "../schemas";
 
-export const HERO_DEVICES = ["desktop", "tablet", "mobile"] as const;
-export type HeroDevice = (typeof HERO_DEVICES)[number];
-
-/** Screen widths (CSS px) each height applies to. Mobile ends at MOBILE_MAX_WIDTH_PX (fields.ts), tablet at Tailwind `lg` (1024px). */
-export const HERO_DEVICE_WIDTHS: Record<HeroDevice, { min: number; max: number; label: string }> = {
-  desktop: { min: 1024, max: 2560, label: "1024px and wider" },
-  tablet: { min: 640, max: 1023, label: "640–1023px" },
-  mobile: { min: 320, max: 639, label: "narrower than 640px" },
-};
+// Devices and their screen widths live in a dependency-free module (browser components import them without zod).
+import { HERO_DEVICES, HERO_DEVICE_WIDTHS, type HeroDevice } from "../breakpoints";
+export { HERO_DEVICES, HERO_DEVICE_WIDTHS, type HeroDevice };
 
 /** Slider limits per device, in CSS px (whole tens). */
 export const HERO_HEIGHT_RANGE: Record<HeroDevice, { min: number; max: number }> = {

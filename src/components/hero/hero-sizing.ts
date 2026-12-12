@@ -32,8 +32,9 @@
  * which is pure CSS (container query units), so it holds at every width,
  * including the admin preview frames.
  */
-import type { HeroDevice, HeroHeight } from "@/lib/cms/modules/hero-height";
-import { HERO_DEVICE_WIDTHS } from "@/lib/cms/modules/hero-height";
+import type { HeroHeight } from "@/lib/cms/modules/hero-height";
+// Not the hero-height module itself: it builds zod schemas and this file is used by browser components.
+import { HERO_DEVICE_WIDTHS, type HeroDevice } from "@/lib/cms/breakpoints";
 
 /** Most of the image's width that may be trimmed (left + right) around the focal point. */
 export const HERO_MAX_SIDE_TRIM = 0.4;

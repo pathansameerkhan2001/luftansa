@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import type { BottleSizeMl, ProductOption } from "@/data/products";
 import { getNoteImage } from "@/data/fragrance-profiles";
@@ -172,8 +173,15 @@ export function fallbackStorefrontCatalogue(): UnifiedStorefrontProduct[] {
 /**
  * All active products for the public storefront.
  * DynamoDB is the single source of truth (the same data the admin manages).
+ *
+ * Read once per page render (React cache): the homepage's sections (Best
+ * Sellers, collections, reels...) and the product page each asked for the
+ * full catalogue separately, so one render made several identical DynamoDB
+ * scans. Callers only filter or copy the result; they never modify it.
  */
-export async function getActiveStorefrontProducts(): Promise<UnifiedStorefrontProduct[]> {
+export const getActiveStorefrontProducts = cache(readActiveStorefrontProducts);
+
+async function readActiveStorefrontProducts(): Promise<UnifiedStorefrontProduct[]> {
   const data = getDataServices();
   if (!data) {
     console.error("[storefront] DynamoDB is not configured; serving the outage fallback catalogue.");
