@@ -199,7 +199,8 @@ console.log("4. Images: LCP first, nothing else ahead of it...");
 
 console.log("5. Image sizes and caching...");
 {
-  assert.deepEqual([...IMAGE_DEVICE_SIZES], [640, 750, 828, 1080, 1200, 1440, 1920, 2048, 3840]);
+  assert.deepEqual([...IMAGE_DEVICE_SIZES], [640, 750, 828, 1080, 1200, 1440, 1536, 1920, 2048, 3840]);
+  assert.equal(snapWidth(1536), 1536, "768px tablets at 2x: no 1920px file");
   assert.ok((IMAGE_WIDTHS as readonly number[]).includes(1440));
   assert.equal(snapWidth(1440), 1440, "1440px laptops: no 1920px file");
   assert.match(read("next.config.ts"), /deviceSizes: \[\.\.\.IMAGE_DEVICE_SIZES\]/, "next/image asks only for widths /media serves");

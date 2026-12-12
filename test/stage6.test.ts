@@ -203,12 +203,14 @@ console.log("7. Storefront: precedence, loading, accessibility...");
   assert.match(slides, /const playing = autoplay && count > 1 && !reduced;/, "no autoplay with reduced motion");
   assert.match(slides, /const running = playing && !hovering && !focusWithin && inView && pageVisible;/, "pauses on hover, focus, off-screen, hidden tab");
   assert.doesNotMatch(slides, /Pause hero slideshow|data-hero-toggle/, "no visible Pause button");
-  assert.match(slides, /aria-label="Previous slide"[\s\S]*aria-label="Next slide"/);
-  assert.match(slides, /aria-current=\{i === active \? "true" : undefined\}/);
+  // Design: no on-screen arrows or pagination over the hero (removed entirely, not hidden).
+  assert.doesNotMatch(slides, /Previous slide|Next slide|Show slide|data-hero-controls|ChevronLeft|ChevronRight/, "no arrow or pagination controls");
+  assert.match(slides, /onPointerUp=\{onPointerUp\}/, "swipe still changes slides on touch screens");
+  assert.match(slides, /e\.key === "ArrowRight" \|\| e\.key === "ArrowLeft"/, "arrow keys still change slides");
   assert.match(slides, /touch-pan-y/, "vertical scrolling stays native; horizontal swipe changes slides");
   assert.match(slides, /isActive && render && \(slide\.desktop\.videoSrc \|\| slide\.mobile\.videoSrc\)/, "only the visible slide's video is mounted");
   assert.match(slides, /\(max-width: \$\{phoneMaxWidth\}px\)/, "art direction: phones download only their own image");
-  console.log("   ✓ slides before the single hero, LCP protected, accessible controls, reduced motion");
+  console.log("   ✓ slides before the single hero, LCP protected, no on-screen controls (swipe and keys kept), reduced motion");
 }
 
 console.log("8. Admin: page, navigation, preview...");

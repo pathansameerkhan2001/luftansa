@@ -82,9 +82,8 @@ export const optionalCtaSchema = z.preprocess(
     .optional(),
 );
 
-/** Desktop/mobile split used by every storefront section: phones are below 640px (Tailwind `sm`). */
-export const MOBILE_MAX_WIDTH_PX = 639;
-export const MOBILE_MEDIA_QUERY = `(max-width: ${MOBILE_MAX_WIDTH_PX}px)`;
+/** Desktop/mobile split used by every storefront section (defined in the dependency-free breakpoints.ts). */
+export { MOBILE_MAX_WIDTH_PX, MOBILE_MEDIA_QUERY } from "./breakpoints";
 
 /** CSS classes that apply desktop/mobile visibility. null = hidden everywhere. */
 export function visibilityClassName(v: { desktop: boolean; mobile: boolean }): string | null {

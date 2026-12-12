@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ImgHTMLAttributes, type PointerEvent } from "react";
 import type { HeroHeight } from "@/lib/cms/modules/hero-height";
 import type { HeroTransition } from "@/lib/cms/modules/hero-slides";
@@ -92,8 +92,9 @@ function SlideImage({ img, alt, position, aspect, hideOn, phoneQuery, widerQuery
  *   video, and nothing plays with reduced motion (HeroVideo).
  * - Autoplay (setting): pauses on hover, keyboard focus,
  *   while off-screen and while the tab is hidden; never with reduced motion.
- * - Controls: previous/next, one button per slide,
- *   Left/Right arrow keys, and swipe on touch screens.
+ * - No on-screen controls (no arrows, no pagination): the design shows the
+ *   slides only. Visitors can still swipe on touch screens, and use the
+ *   Left/Right arrow keys while focus is inside the hero (e.g. on a CTA).
  * - Inactive slides are aria-hidden and inert (their links are not focusable);
  *   slide changes are announced politely only while not autoplaying.
  */
@@ -293,7 +294,8 @@ export function HeroSlides({
                 {slide.heading || slide.subtitle || slide.cta ? (
                   <>
                     <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/65 via-black/20 to-transparent sm:bg-gradient-to-r sm:from-black/60 sm:via-black/25" />
-                    <div className="absolute inset-x-0 bottom-0 z-10 pb-16 sm:inset-y-0 sm:flex sm:items-center sm:pb-0">
+                    {/* Phones: the text sits near the bottom edge (no controls bar to clear any more). */}
+                    <div className="absolute inset-x-0 bottom-0 z-10 pb-8 sm:inset-y-0 sm:flex sm:items-center sm:pb-0">
                       <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
                         <div className="max-w-xl text-white" {...(slide.heading ? { "aria-labelledby": headingId } : {})}>
                           {/* h2: the homepage keeps one stable h1 (src/app/page.tsx). */}
@@ -324,36 +326,7 @@ export function HeroSlides({
             );
           })}
         </div>
-
-        {count > 1 ? (
-          <div className="absolute inset-x-0 bottom-3 z-20 flex items-center justify-center gap-2 px-3 sm:bottom-5 sm:gap-3" data-hero-controls>
-            <button type="button" onClick={() => step(-1)} aria-label="Previous slide" className={CONTROL}>
-              <ChevronLeft aria-hidden="true" className="size-5" strokeWidth={2} />
-            </button>
-            <ul className="flex items-center rounded-full bg-black/25 px-1.5 backdrop-blur-sm">
-              {slides.map((s, i) => (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    onClick={() => goTo(i, i > active ? 1 : -1)}
-                    aria-label={`Show slide ${i + 1} of ${count}`}
-                    aria-current={i === active ? "true" : undefined}
-                    className="group/dot inline-flex size-8 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white"
-                  >
-                    <span aria-hidden="true" className={`block h-2 rounded-full transition-[width,background-color] duration-300 motion-reduce:transition-none ${i === active ? "w-6 bg-brand-ivory" : "w-2 bg-white/55 group-hover/dot:bg-white/85"}`} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <button type="button" onClick={() => step(1)} aria-label="Next slide" className={CONTROL}>
-              <ChevronRight aria-hidden="true" className="size-5" strokeWidth={2} />
-            </button>
-          </div>
-        ) : null}
       </div>
     </section>
   );
 }
-
-const CONTROL =
-  "inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-white/85 text-brand-black ring-1 ring-brand-gold/40 backdrop-blur transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:size-11";
