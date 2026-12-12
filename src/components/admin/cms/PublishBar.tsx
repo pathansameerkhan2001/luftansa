@@ -11,7 +11,7 @@
  * "Unsaved changes" is shown separately while the form differs from the saved draft.
  */
 import { Eye, EyeOff, Loader2, Monitor, Rocket, Save, Smartphone, Undo2 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Visibility } from "@/lib/cms/schemas";
 import type { CmsEntry, EntryAction } from "./useCmsEntry";
 import { ADMIN_FOCUS, BTN_PRIMARY, BTN_SECONDARY, ConfirmDialog, StatusBadge } from "./ui";
@@ -44,10 +44,19 @@ export function PublishBar({
   onPublish,
   onUnpublish,
   onDiscard,
+  extraPending = false,
+  extraStatus,
+  confirmPublish,
 }: {
   entry: CmsEntry | null;
   /** The form differs from the saved draft. */
   dirty: boolean;
+  /** Something else published with this section (e.g. Hero height) has saved changes that are not live. */
+  extraPending?: boolean;
+  /** Extra status badges (e.g. the Hero height's state). */
+  extraStatus?: ReactNode;
+  /** When set, Publish first asks for confirmation with this message (prevents accidental publishing). */
+  confirmPublish?: ReactNode;
   busy: EntryAction | null;
   sectionLabel: string;
   onSave: () => void;
@@ -56,9 +65,10 @@ export function PublishBar({
   onDiscard: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [confirmingPublish, setConfirmingPublish] = useState(false);
   const state = publishState(entry);
   const copy = STATE_COPY[state];
-  const nothingToPublish = !dirty && state === "live";
+  const nothingToPublish = !dirty && !extraPending && state === "live";
   const working = busy !== null;
 
   return (
@@ -68,6 +78,7 @@ export function PublishBar({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge tone={copy.tone}>{copy.label}</StatusBadge>
+            {extraStatus}
             {dirty ? <StatusBadge tone="warning">Unsaved changes</StatusBadge> : null}
           </div>
           <p className="mt-1 hidden text-[12.5px] leading-snug text-brand-text/65 sm:block">
@@ -85,7 +96,7 @@ export function PublishBar({
             {busy === "save" ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <Save aria-hidden="true" className="size-4" />}
             Save draft
           </button>
-          <button type="button" onClick={onPublish} disabled={working || nothingToPublish} className={BTN_PRIMARY} data-action="publish">
+          <button type="button" onClick={confirmPublish ? () => setConfirmingPublish(true) : onPublish} disabled={working || nothingToPublish} className={BTN_PRIMARY} data-action="publish">
             {busy === "publish" ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <Rocket aria-hidden="true" className="size-4" />}
             {state === "inactive" ? "Publish again" : dirty ? "Save & publish" : "Publish"}
           </button>
@@ -96,6 +107,22 @@ export function PublishBar({
           ) : null}
         </div>
       </div>
+      {confirmPublish ? (
+        <ConfirmDialog
+          open={confirmingPublish}
+          title="Publish to the website?"
+          confirmLabel="Publish now"
+          tone="primary"
+          busy={busy === "publish"}
+          onCancel={() => setConfirmingPublish(false)}
+          onConfirm={() => {
+            setConfirmingPublish(false);
+            onPublish();
+          }}
+        >
+          {confirmPublish}
+        </ConfirmDialog>
+      ) : null}
       <ConfirmDialog
         open={confirming}
         title={`Deactivate the ${sectionLabel}?`}

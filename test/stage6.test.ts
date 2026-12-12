@@ -80,9 +80,9 @@ console.log("3. Notes carousel autoplay is opt-in...");
 
 console.log("4. Hero Slides module: same fields as the Hero Section, settings validated...");
 {
-  // One slide = the Hero Section's fields and rules (compared by behaviour: the test loader may load modules twice).
-  assert.deepEqual(Object.keys(heroSlidePayloadSchema.shape), Object.keys(heroPayloadSchema.shape));
-  assert.match(read("src/lib/cms/modules/hero-slides.ts"), /export const heroSlidePayloadSchema = heroPayloadSchema;/);
+  // One slide = the Hero Section's fields and rules, plus an optional height override (compared by behaviour: the test loader may load modules twice).
+  assert.deepEqual(Object.keys(heroSlidePayloadSchema.shape), [...Object.keys(heroPayloadSchema.shape), "height"]);
+  assert.match(read("src/lib/cms/modules/hero-slides.ts"), /export const heroSlidePayloadSchema = heroPayloadSchema\.extend\(\{ height: heroHeightSchema\.optional\(\) \}\);/);
   assert.ok(getCmsModule(HERO_SLIDES_MODULE.id) && getCmsModule(HERO_SETTINGS_MODULE.id), "registered: admin API and Media Library usage checks");
   assert.deepEqual([getCmsModule("hero-slides")?.kind, getCmsModule("hero-slides")?.maxEntries, getCmsModule("hero-settings")?.kind], ["list", MAX_HERO_SLIDES, "singleton"]);
   // Media: keys from the allow-listed library folders, of the right kind, only.
@@ -169,7 +169,9 @@ console.log("6. Uploads: existing server checks (type, contents, size)...");
   assert.equal(checkUpload({ type: "video/quicktime", size: 1024 }, mp4).ok, false, "type allow-list");
   assert.equal(checkUpload({ type: "video/mp4", size: 1024 }, new Uint8Array([0x3c, 0x73, 0x63, 0x72, 0, 0, 0, 0])).ok, false, "contents must match the type");
   assert.equal(checkUpload({ type: "video/mp4", size: 50 * 1048576 }, mp4).ok, false, "size limit");
-  const manager = read("src/components/admin/hero/HeroSlidesManager.tsx");
+  // The slide editor's media fields are the shared hero sections (HeroFormSections.tsx).
+  const manager = read("src/components/admin/hero/HeroSlidesManager.tsx") + read("src/components/admin/hero/HeroFormSections.tsx");
+  assert.match(manager, /<HeroImagesSection/, "slides use the shared hero image fields");
   assert.match(manager, /<MediaField[\s\S]*folder="hero"/, "uploads go through the Media Library");
   assert.doesNotMatch(manager, /@aws-sdk|S3Client|AWS_|secret/i, "no storage access or credentials in the browser");
   console.log("   ✓ reuses the Media Library upload checks; nothing privileged in the browser");
@@ -181,9 +183,9 @@ console.log("7. Storefront: precedence, loading, accessibility...");
   assert.match(section, /loadPublished\(HERO_SLIDES_MODULE, \[\]\), loadPublished\(HERO_SETTINGS_MODULE, \[\]\)/);
   assert.match(section, /if \(slides\.source === "cms" && slides\.items\.length > 0\)[\s\S]*if \(rendered\) return rendered;[\s\S]*loadPublished<HeroPayload>\(HERO_MODULE, \[\]\)/, "active slides first, else the single Hero Section as before");
   assert.match(section, /if \(valid\.length === 1\) return renderHeroPayload/, "one slide renders exactly like the Hero Section");
-  assert.match(section, /const hasText = valid\.some\([\s\S]*payload\.heading \|\| payload\.subtitle \|\| payload\.cta[\s\S]*!hasText && desktopAspect && phoneAspect/, "slides with text use the Hero Section's text layout (room on 320px phones)");
-  assert.match(read("src/components/hero/HeroSlides.tsx"), /"aspect-square sm:aspect-\[3\/2\] lg:aspect-auto lg:h-\[clamp\(600px,calc\(100svh-9\.25rem\),1040px\)\]"/, "same text-layout box as the Hero Section");
-  assert.match(read("src/components/hero/HeroBanner.tsx"), /aspect-square w-full overflow-hidden \[container-type:size\] sm:aspect-\[3\/2\] lg:aspect-auto lg:h-\[clamp\(600px,calc\(100svh-9\.25rem\),1040px\)\]/, "Hero Section text layout: the same box");
+  // Slides with or without text share the Hero Section's box: the admin's heights (hero-features.test.ts).
+  assert.match(read("src/components/hero/HeroSlides.tsx"), /\[container-type:size\] \$\{HERO_BOX_HEIGHT\}/, "same box as the Hero Section");
+  assert.match(read("src/components/hero/HeroBanner.tsx"), /\[container-type:size\] \$\{HERO_BOX_HEIGHT\}/, "Hero Section: the same box, with or without text");
   assert.match(section, /import \{ HeroSlidesLazy as HeroSlides \} from "\.\/HeroSlidesLazy"/, "slideshow rendered through the code-split wrapper");
   assert.ok(!/import \{ HeroSlides[ ,]/.test(section), "no static import of the slideshow");
   const lazy = read("src/components/hero/HeroSlidesLazy.tsx");

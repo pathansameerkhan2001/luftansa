@@ -1,76 +1,61 @@
 /**
- * Image-only hero sizing (pure; shared by the hero and its tests).
+ * Hero sizing (pure; shared by the storefront hero, the admin hints and tests).
  *
- * A wide banner shown at its own shape is a thin strip on phones (a 2.67:1
- * banner is ~140px tall at 375px). The hero box is therefore taller than the
- * image, and the image fills it (object-fit: cover), trimming its SIDES only,
- * around the admin's focal point:
+ * HEIGHT: set by the administrator per kind of screen (Admin → Hero → Hero
+ * height; src/lib/cms/modules/hero-height.ts). The box height is reserved by
+ * CSS from those numbers before anything loads, so there is no layout shift:
  *
- *   - at most MAX_SIDE_CROP of the image's width is trimmed (12.5% per side
- *     at a centred focal point), so the middle 75% (logo, bottles) is never cut;
- *   - the box is never narrower than MIN_BOX_ASPECT (no tall crops of
- *     square-ish images), and an image already narrower than that (e.g. a
- *     portrait mobile banner) is shown whole at its own shape;
- *   - nothing is ever trimmed from the top or bottom.
+ *   phones   (< 640px)      --hh-m
+ *   tablets  (640–1023px)   --hh-t
+ *   desktop  (≥ 1024px)     --hh-d
  *
- * Phones (below `sm`) get a moderately taller box (heroPhoneBoxAspect): up to
- * PHONE_MAX_SIDE_CROP of the width is trimmed, so the logo and bottles render
- * larger on a narrow screen. Tablets and desktop keep heroBoxAspect.
+ * FIT: every hero image (Hero Section and Hero Slides, desktop and mobile
+ * images alike) fills that box with object-fit: cover around the admin's focal
+ * point, within safe limits, and is never stretched (HERO_FIT_VARS.bounded):
  *
- * On large screens the height is also capped by the viewport (HeroBanner),
- * which only trims less.
+ *   - at most HERO_MAX_SIDE_TRIM of the image's width is trimmed (left + right);
+ *   - at most HERO_MAX_VERTICAL_TRIM of its height is trimmed (top + bottom);
+ *   - when filling the box would need more, the whole image is shown at the
+ *     largest size within those limits, centred, and a soft blurred copy of
+ *     itself (the backdrop) fills the rest, so nothing important is cut.
+ *
+ * PHONES are the exception: a phone hero is tall and narrow (e.g. 390×500),
+ * so a landscape image within those limits would be a thin strip in a tall
+ * blurred box. On phones the image (the mobile image, or the desktop image when
+ * there is none) therefore always covers the box around the MOBILE focal point
+ * (HERO_FIT_VARS.coverOnPhones), and the admin is told how much of it stays
+ * visible (heroFitAdvice) and when a portrait mobile image would show more.
+ *
+ * Inside the box (W × H = 100cqw × 100cqh) an image of aspect ratio `a` is
+ *   width  = min(W, H · a / verticalKeep)
+ *   height = min(H, W / (a · sideKeep))
+ * which is pure CSS (container query units), so it holds at every width,
+ * including the admin preview frames.
  */
-export const MAX_SIDE_CROP = 0.25;
-export const MIN_BOX_ASPECT = 1.25;
-export const PHONE_MAX_SIDE_CROP = 0.35;
+import type { HeroDevice, HeroHeight } from "@/lib/cms/modules/hero-height";
+import { HERO_DEVICE_WIDTHS } from "@/lib/cms/modules/hero-height";
 
-/** Width ÷ height of the hero box for an image of the given aspect ratio (width ÷ height). */
-export function heroBoxAspect(imageAspect: number): number {
-  if (!Number.isFinite(imageAspect) || imageAspect <= 0) return imageAspect;
-  return Math.max(imageAspect * (1 - MAX_SIDE_CROP), Math.min(imageAspect, MIN_BOX_ASPECT));
-}
-
-/** Phone (below `sm`) box: as heroBoxAspect, trimming at most PHONE_MAX_SIDE_CROP of the width. */
-export function heroPhoneBoxAspect(imageAspect: number): number {
-  if (!Number.isFinite(imageAspect) || imageAspect <= 0) return imageAspect;
-  return Math.max(imageAspect * (1 - PHONE_MAX_SIDE_CROP), Math.min(imageAspect, MIN_BOX_ASPECT));
-}
-
-/* ----------------------------------------------------------------------------
- * Universal image fit (every hero image, Hero Section and Hero Slides alike).
- *
- * Inside any hero box (W × H, known to CSS as 100cqw × 100cqh) an image of
- * aspect ratio `a` is sized as
- *
- *   width  = min(W, H · a / VERTICAL_KEEP)        object-fit: cover,
- *   height = min(H, W / (a · sideKeep))            object-position: focal point,
- *
- * and centred. So whatever the box and whatever the upload:
- *   - at most (1 − sideKeep) of the width is trimmed, around the focal point;
- *   - at most HERO_MAX_VERTICAL_TRIM of the height is trimmed, around the focal point;
- *   - beyond either limit the whole image is shown, and a soft blurred copy of
- *     itself (HeroBackdrop) fills the rest of the box: nothing important is cut,
- *     nothing is stretched, and the box (reserved by CSS) never changes size.
- * An image of the box's own shape simply fills it. This is pure CSS (container
- * query units), so it holds at every width, including the admin preview frames.
- * ------------------------------------------------------------------------- */
-
+/** Most of the image's width that may be trimmed (left + right) around the focal point. */
+export const HERO_MAX_SIDE_TRIM = 0.4;
 /** Most of the image's height that may be trimmed (top + bottom) around the focal point. */
-export const HERO_MAX_VERTICAL_TRIM = 0.15;
+export const HERO_MAX_VERTICAL_TRIM = 0.25;
+const SIDE_KEEP = 1 - HERO_MAX_SIDE_TRIM;
+const VERTICAL_KEEP = 1 - HERO_MAX_VERTICAL_TRIM;
+
+/** Box height classes: the admin's heights, per breakpoint, from CSS variables set by heroHeightStyle. */
+export const HERO_BOX_HEIGHT = "h-[var(--hh-m)] sm:h-[var(--hh-t)] lg:h-[var(--hh-d)]";
+
+/** CSS variables for HERO_BOX_HEIGHT. */
+export function heroHeightStyle(h: HeroHeight): Record<"--hh-m" | "--hh-t" | "--hh-d", string> {
+  return { "--hh-m": `${h.mobile}px`, "--hh-t": `${h.tablet}px`, "--hh-d": `${h.desktop}px` };
+}
 
 /**
- * Share of the width kept, per breakpoint. Large screens (lg+) use a box 6%
- * taller than heroBoxAspect (see HeroBanner), so they keep 0.75 / 1.06 of the width.
+ * CSS for a fitted <img> of known aspect ratio (--fa), with the share of its
+ * width (--fsk) and height (--fvk) that must stay visible (set by HERO_FIT_VARS).
+ * Longhands only: next/image's fill style sets left/top/right/bottom, and a later `inset` would reset them.
  */
-export const HERO_SIDE_KEEP = {
-  phone: 1 - PHONE_MAX_SIDE_CROP,
-  tablet: 1 - MAX_SIDE_CROP,
-  desktop: (1 - MAX_SIDE_CROP) / 1.06,
-} as const;
-
-/** CSS for the fitted <img> (style object). Uses --fa (aspect), --fsk (side keep) and --fvk (vertical keep). */
 export const HERO_FIT_STYLE = {
-  // Longhands only: next/image's fill style sets left/top/right/bottom, and a later `inset` shorthand would reset them.
   position: "absolute",
   left: "50%",
   top: "50%",
@@ -84,49 +69,71 @@ export const HERO_FIT_STYLE = {
 } as const;
 
 /**
- * Tailwind classes setting --fsk / --fvk per breakpoint.
- *   cover: the default bounded cover (side trim per breakpoint, ≤15% vertical);
- *   whole: never trimmed (a dedicated mobile image: shown complete at its own shape).
+ * Tailwind classes setting --fsk / --fvk (literal class names: Tailwind only
+ * generates classes it can read in the source; hero-features.test.ts checks
+ * they match the constants above).
+ *   bounded        the safe limits (an image shown only on tablets and desktops);
+ *   coverOnPhones  any image phones show: full cover on phones, safe limits on wider screens.
  */
 export const HERO_FIT_VARS = {
-  // Literal class names (Tailwind only generates classes it can read in the source); hero-features.test.ts checks they match HERO_SIDE_KEEP / HERO_MAX_VERTICAL_TRIM.
-  cover: "[--fvk:0.85] [--fsk:0.65] sm:[--fsk:0.75] lg:[--fsk:0.7075]",
-  whole: "[--fvk:1] [--fsk:1]",
+  bounded: "[--fsk:0.6] [--fvk:0.75]",
+  coverOnPhones: "[--fsk:0.01] [--fvk:0.01] sm:[--fsk:0.6] sm:[--fvk:0.75]",
 } as const;
 
-/** Displayed size of an image of aspect `a` in a W × H box (the same formula as HERO_FIT_STYLE; for tests and the admin). */
-export function heroFitSize(a: number, box: { width: number; height: number }, sideKeep: number, verticalKeep = 1 - HERO_MAX_VERTICAL_TRIM) {
+/** Displayed size of an image of aspect `a` in a W × H box (the same formula as HERO_FIT_STYLE). */
+export function heroFitSize(a: number, box: { width: number; height: number }) {
   return {
-    width: Math.min(box.width, (box.height * a) / verticalKeep),
-    height: Math.min(box.height, box.width / (a * sideKeep)),
+    width: Math.min(box.width, (box.height * a) / VERTICAL_KEEP),
+    height: Math.min(box.height, box.width / (a * SIDE_KEEP)),
   };
 }
 
-/**
- * Whether a blurred backdrop may be needed behind an image (the image might not
- * fill its box at some width). Wide banners in a box made for them never need
- * one, so they never download it.
- */
-export function heroNeedsBackdrop(imageAspect: number | undefined, boxImageAspect: number | undefined): boolean {
-  if (!imageAspect || !boxImageAspect) return false;
-  if (Math.abs(imageAspect / boxImageAspect - 1) > 0.02) return true;
-  // Its own box: capped by the first screen on wider screens, which can leave side space for anything narrower than ~2:1.
-  return imageAspect < 2.2;
+/** Whether an image of aspect `a` fills a W × H box completely (within the trim limits). */
+export function heroFills(a: number, width: number, height: number): boolean {
+  const box = width / height;
+  return box >= a * SIDE_KEEP - 1e-9 && box <= a / VERTICAL_KEEP + 1e-9;
 }
 
 /**
- * Dedicated mobile image box: shown whole at its exact natural aspect ratio
- * (no dark letterboxing or cropping; uploading a 3:4 portrait mobile image
- * produces ~500px height at 375px width).
+ * For each kind of screen: whether the image may leave space somewhere in its
+ * width range (so the blurred backdrop is needed there). Never on phones,
+ * where the image always covers the box.
  */
-export function heroWholePhoneBoxAspect(imageAspect: number): number {
-  if (!Number.isFinite(imageAspect) || imageAspect <= 0) return imageAspect;
-  return imageAspect;
+export function heroBackdropNeed(a: number | undefined, h: HeroHeight): Record<HeroDevice, boolean> {
+  const need = (device: HeroDevice) => {
+    if (!a || device === "mobile") return false;
+    const { min, max } = HERO_DEVICE_WIDTHS[device];
+    return !heroFills(a, min, h[device]) || !heroFills(a, max, h[device]);
+  };
+  return { desktop: need("desktop"), tablet: need("tablet"), mobile: need("mobile") };
 }
 
 /**
- * Hero box height from its CSS variables (--hero-tp phones, --hero-t wider), shared by the Hero Section and Hero Slides.
- * Tablets: the box shape, at most the first screen below the header (never below 480px). Large screens: 6% taller, capped by the first screen (at most 1040px).
+ * Tailwind display classes showing a backdrop only on the screens that need it
+ * (and that show this image: `on`). null = never needed, so never downloaded.
  */
-export const HERO_BOX_HEIGHT =
-  "h-[calc(100cqw/var(--hero-tp))] sm:h-[min(calc(100cqw/var(--hero-t)),max(calc(100svh-9.25rem),480px))] lg:h-[min(calc(106cqw/var(--hero-t)),calc(100svh-9.25rem),1040px)]";
+export function heroBackdropClass(need: Record<HeroDevice, boolean>, on: "all" | "phone" | "wider" = "all"): string | null {
+  const m = need.mobile && on !== "wider";
+  const t = need.tablet && on !== "phone";
+  const d = need.desktop && on !== "phone";
+  if (!m && !t && !d) return null;
+  return `${m ? "block" : "hidden"} ${t ? "sm:block" : "sm:hidden"} ${d ? "lg:block" : "lg:hidden"}`;
+}
+
+/**
+ * Fit of an image at a device's typical width (for the admin's plain-language
+ * hints): whether it fills the hero, its shown size, the heights that would make
+ * it fill, and (for full cover) how much of the image stays visible.
+ */
+export function heroFitAdvice(a: number, device: HeroDevice, height: number, typicalWidth: number) {
+  const box = typicalWidth / height;
+  const visibleShare = Math.min(box / a, a / box);
+  if (device === "mobile") {
+    return { device, fills: true, cover: true, visibleShare, shown: { width: typicalWidth, height }, fillHeights: { min: 0, max: Infinity } };
+  }
+  const fills = heroFills(a, typicalWidth, height);
+  const size = heroFitSize(a, { width: typicalWidth, height });
+  // Heights between these make the image fill the typical width.
+  const fillHeights = { min: Math.ceil((typicalWidth * VERTICAL_KEEP) / a), max: Math.floor(typicalWidth / (a * SIDE_KEEP)) };
+  return { device, fills, cover: false, visibleShare, shown: { width: Math.round(size.width), height: Math.round(size.height) }, fillHeights };
+}

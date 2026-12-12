@@ -177,8 +177,11 @@ console.log("4. Images: LCP first, nothing else ahead of it...");
     // A preload() call in a Server Component rides in the RSC payload: every page prefetching "/" downloaded the hero.
     assert.doesNotMatch(src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""), /\bpreload\(|from "react-dom"/,`${name}: no ReactDOM.preload (it leaked the hero download to other pages)`);
   }
-  assert.equal(banner.match(/heroImageProps\(/g)?.length, 4, "every hero image variant goes through it");
-  assert.equal(banner.match(/<HeroPreload img=\{props\} media=\{hideOn === "phone" \? WIDER : PHONE\} \/>/g)?.length, 3, "each art-directed <picture> preloads only where shown");
+  // One image component for every variant (one image, or desktop + mobile), all through heroImageProps.
+  assert.equal(banner.match(/heroImageProps\(/g)?.length, 1, "every hero image variant goes through it");
+  assert.equal(banner.match(/<HeroImage\s/g)?.length, 3, "…via HeroImage: one shared image, or the desktop and mobile images");
+  assert.equal(banner.match(/<HeroPreload img=\{props\} media=\{hideOn === "phone" \? WIDER : PHONE\} \/>/g)?.length, 1, "each art-directed <picture> preloads only where shown (one shared HeroImage)");
+  assert.match(banner, /if \(!hideOn\) return img;/, "one image for every screen: a plain <img>, preloaded by React from its fetchpriority");
   assert.match(slides, /<HeroPreload img=\{img\} media=\{hideOn === "phone" \? widerQuery : phoneQuery\} \/>/);
   assert.doesNotMatch(banner, /getImageProps\(\{ src, alt, (fill: true|\.\.\.reserve), sizes: "100vw"/, "no unprioritised copy left");
   assert.match(section, /heroImg\(view\.desktop\.imageSrc, view\.desktop\.alt, i === 0\)/, "slides: only the first is prioritised");

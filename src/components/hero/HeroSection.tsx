@@ -1,44 +1,56 @@
+import type { CSSProperties } from "react";
+import { getImageProps } from "next/image";
 import { getAssetUrl } from "@/lib/assets";
 import { MOBILE_MAX_WIDTH_PX, visibilityClassName } from "@/lib/cms/fields";
 import { loadPublished } from "@/lib/cms/loader";
 import { HERO_MODULE, heroPayloadSchema, resolveHeroView, type HeroPayload } from "@/lib/cms/modules/hero";
-import { HERO_SETTINGS_MODULE, HERO_SLIDES_MODULE, heroSlidePayloadSchema, resolveHeroSettings, type HeroSettings } from "@/lib/cms/modules/hero-slides";
+import { HERO_HEIGHT_MODULE, resolveHeroHeight, type HeroHeight } from "@/lib/cms/modules/hero-height";
+import { HERO_SETTINGS_MODULE, HERO_SLIDES_MODULE, heroSlidePayloadSchema, resolveHeroSettings, slideHeroHeight, type HeroSettings } from "@/lib/cms/modules/hero-slides";
 import { getImageAspect } from "@/lib/media/image-aspect";
 import { HERO_SLIDES, type HeroBannerConfig } from "./hero-banner";
 import { HeroBanner } from "./HeroBanner";
 import type { HeroImgProps, HeroSlideClient } from "./HeroSlides";
 // Code-split slideshow: its script loads only when slides are rendered.
 import { HeroSlidesLazy as HeroSlides } from "./HeroSlidesLazy";
-import { getImageProps } from "next/image";
 import { heroImageProps } from "./hero-image";
-import { heroBoxAspect, heroNeedsBackdrop, heroPhoneBoxAspect, heroWholePhoneBoxAspect } from "./hero-sizing";
+import { heroBackdropClass, heroBackdropNeed, heroHeightStyle } from "./hero-sizing";
 import { HeroStage, type ResolvedHeroImage } from "./HeroStage";
 
 /**
  * Today's approved hero: image-only, full width (no text, controls or overlays).
  * Shown until a Hero Section is published in the admin, and whenever the
- * database cannot be read.
+ * database cannot be read; at the published hero heights (or the defaults).
  */
-export function FallbackHero({ slides = HERO_SLIDES }: { slides?: readonly HeroBannerConfig[] }) {
+export function FallbackHero({ slides = HERO_SLIDES, heights }: { slides?: readonly HeroBannerConfig[]; heights: HeroHeight }) {
   const resolved: ResolvedHeroImage[] = slides.flatMap((banner) => {
     const src = banner.key ? getAssetUrl(banner.key) : banner.src;
     return src ? [{ src, alt: banner.alt, position: banner.objectPosition ?? { base: "50% 50%" } }] : [];
   });
   if (resolved.length === 0) return null;
-  return <HeroStage slides={resolved} />;
+  return <HeroStage slides={resolved} heightStyle={heroHeightStyle(heights) as CSSProperties} />;
 }
 
-/** Renders a stored hero payload, or null when it no longer satisfies the schema. */
-export async function renderHeroPayload(payload: unknown, visibility: { desktop: boolean; mobile: boolean }) {
-  const parsed = heroPayloadSchema.safeParse(payload);
+/** The published hero heights (Admin → Hero → Hero height), or the recommended defaults. */
+export async function loadHeroHeight(): Promise<HeroHeight> {
+  const result = await loadPublished(HERO_HEIGHT_MODULE, []);
+  return resolveHeroHeight(result.items);
+}
+
+/**
+ * Renders a stored hero payload (a Hero Section, or one Hero Slide) at the given
+ * heights, or null when it no longer satisfies the schema.
+ */
+export async function renderHeroPayload(payload: unknown, visibility: { desktop: boolean; mobile: boolean }, heights: HeroHeight) {
+  // The slide schema is the Hero Section's plus an optional height (heights are passed in, already resolved).
+  const parsed = heroSlidePayloadSchema.safeParse(payload);
   if (!parsed.success) return null;
   const className = visibilityClassName(visibility);
   if (className === null) return null;
-  // Image shapes size the hero (taller on every screen, sides trimmed at most 25%); unknown → shown whole.
+  // Image shapes let each image fill the box within the safe trim limits; unknown → a plain cover.
   const desktopKey = parsed.data.desktop.image.key;
   const mobileKey = parsed.data.mobile.image?.key;
   const [desktop, mobile] = await Promise.all([getImageAspect(desktopKey), mobileKey && mobileKey !== desktopKey ? getImageAspect(mobileKey) : undefined]);
-  return <HeroBanner view={resolveHeroView(parsed.data, getAssetUrl)} className={className} aspects={{ desktop, mobile }} />;
+  return <HeroBanner view={resolveHeroView(parsed.data, getAssetUrl)} heights={heights} className={className} aspects={{ desktop, mobile: mobileKey === desktopKey ? desktop : mobile }} />;
 }
 
 /**
@@ -64,15 +76,16 @@ function backdropImg(src: string): HeroImgProps {
 /**
  * Renders the active Hero Slides (Admin → Hero Slides), or null when there are
  * none to show. One slide is shown exactly like the single Hero Section; two
- * or more become the carousel.
+ * or more become the carousel. Each slide is shown at its own height override,
+ * or the global hero heights.
  */
-export async function renderHeroSlides(items: readonly { id: string; payload: unknown }[], settings: HeroSettings) {
+export async function renderHeroSlides(items: readonly { id: string; payload: unknown }[], settings: HeroSettings, globalHeights: HeroHeight) {
   const valid = items.flatMap((item) => {
     const parsed = heroSlidePayloadSchema.safeParse(item.payload);
     return parsed.success ? [{ id: item.id, payload: parsed.data }] : [];
   });
   if (valid.length === 0) return null;
-  if (valid.length === 1) return renderHeroPayload(valid[0].payload, { desktop: true, mobile: true });
+  if (valid.length === 1) return renderHeroPayload(valid[0].payload, { desktop: true, mobile: true }, slideHeroHeight(valid[0].payload, globalHeights));
 
   // Every slide's image shapes (cached per image), so each one is fitted by the same rule as the Hero Section.
   const aspects = await Promise.all(
@@ -84,41 +97,24 @@ export async function renderHeroSlides(items: readonly { id: string; payload: un
     ),
   );
 
-  // Box shape: with text on any slide, the Hero Section's text layout (square phones, 3:2 tablets, tall desktop),
-  // so headings, descriptions and buttons always have room; image-only slides take the first slide's image
-  // shape (taller than a wide banner on phones, sides trimmed at most 25%), exactly like the Hero Section.
-  // Every other slide is fitted inside that box by the universal rule: within the trim limits around its own
-  // focal point, otherwise whole over its blurred copy (never a heavy crop because its shape differs).
-  const first = valid[0].payload;
-  const hasText = valid.some(({ payload }) => Boolean(payload.heading || payload.subtitle || payload.cta));
-  const [desktopAspect, mobileAspect] = aspects[0];
-  const phoneAspect = first.mobile.image ? (mobileAspect ?? (first.mobile.image.key === first.desktop.image.key ? desktopAspect : undefined)) : desktopAspect;
-  // A dedicated mobile image is composed for phones: shown whole at mobile stage height; otherwise the desktop image, side-trimmed.
-  const box =
-    !hasText && desktopAspect && phoneAspect
-      ? { desktop: heroBoxAspect(desktopAspect), mobile: first.mobile.image ? heroWholePhoneBoxAspect(phoneAspect) : heroPhoneBoxAspect(phoneAspect) }
-      : null;
-  // Image shape each box was made for (none for the fixed text-layout boxes: any shape may leave space).
-  const boxDesktopImage = box ? desktopAspect : undefined;
-  const boxPhoneImage = box ? phoneAspect : undefined;
-
   const slides: HeroSlideClient[] = valid.map(({ id, payload }, i) => {
     const view = resolveHeroView(payload, getAssetUrl);
+    const heights = slideHeroHeight(payload, globalHeights);
     const separateMobile = Boolean(payload.mobile.image) && (view.mobile.imageSrc !== view.desktop.imageSrc || view.mobile.alt !== view.desktop.alt);
     const [dA, mA0] = aspects[i];
     const mA = separateMobile ? (mA0 ?? (payload.mobile.image?.key === payload.desktop.image.key ? dA : undefined)) : dA;
-    // Wider screens: as the Hero Section (heroNeedsBackdrop). Phones: the box is always filled by an image of its own shape.
-    const desktopBackdrop = Boolean(dA) && (!boxDesktopImage || heroNeedsBackdrop(dA, boxDesktopImage));
-    const phoneBackdrop = Boolean(mA) && (!boxPhoneImage || Math.abs(mA! / boxPhoneImage - 1) > 0.02);
+    // Only where this slide's image may leave space in the box: tablets and desktops (phones always cover). Lazy, tiny; never downloaded otherwise.
+    const desktopBackdrop = heroBackdropClass(heroBackdropNeed(dA, heights), "wider");
     return {
       id,
+      heights,
       desktop: {
         img: heroImg(view.desktop.imageSrc, view.desktop.alt, i === 0),
         alt: view.desktop.alt,
         position: view.desktop.position,
         videoSrc: view.desktop.videoSrc,
         ...(dA ? { aspect: dA } : {}),
-        ...(desktopBackdrop || (!separateMobile && phoneBackdrop) ? { backdrop: backdropImg(view.desktop.imageSrc) } : {}),
+        ...(desktopBackdrop ? { backdrop: backdropImg(view.desktop.imageSrc), backdropClass: desktopBackdrop } : {}),
       },
       mobile: {
         ...(separateMobile ? { img: heroImg(view.mobile.imageSrc, view.mobile.alt, i === 0) } : {}),
@@ -126,28 +122,18 @@ export async function renderHeroSlides(items: readonly { id: string; payload: un
         position: view.mobile.position,
         videoSrc: view.mobile.videoSrc,
         ...(mA ? { aspect: mA } : {}),
-        ...(separateMobile && phoneBackdrop ? { backdrop: backdropImg(view.mobile.imageSrc) } : {}),
       },
-      backdropOn: { phone: phoneBackdrop, wider: desktopBackdrop },
       ...(view.heading ? { heading: view.heading } : {}),
       ...(view.subtitle ? { subtitle: view.subtitle } : {}),
       ...(view.cta ? { cta: view.cta } : {}),
     };
   });
-  return (
-    <HeroSlides
-      slides={slides}
-      autoplay={settings.autoplay}
-      intervalMs={settings.intervalSeconds * 1000}
-      transition={settings.transition}
-      box={box}
-      phoneMaxWidth={MOBILE_MAX_WIDTH_PX}
-    />
-  );
+  return <HeroSlides slides={slides} autoplay={settings.autoplay} intervalMs={settings.intervalSeconds * 1000} transition={settings.transition} phoneMaxWidth={MOBILE_MAX_WIDTH_PX} />;
 }
 
 /**
  * Homepage hero (Server Component).
+ * Heights: Admin → Hero → Hero height (published), or the recommended defaults.
  *   - Active Hero Slides (Admin → Hero Slides)      -> the slides.
  *   - Otherwise, the single Hero Section, as before:
  *   - Nothing published yet, or database unavailable -> today's hero (unchanged).
@@ -155,20 +141,20 @@ export async function renderHeroSlides(items: readonly { id: string; payload: un
  *   - Deactivated in the admin                      -> no hero.
  */
 export async function HeroSection() {
-  const [slides, settings] = await Promise.all([loadPublished(HERO_SLIDES_MODULE, []), loadPublished(HERO_SETTINGS_MODULE, [])]);
+  const [slides, settings, heights] = await Promise.all([loadPublished(HERO_SLIDES_MODULE, []), loadPublished(HERO_SETTINGS_MODULE, []), loadHeroHeight()]);
   if (slides.source === "cms" && slides.items.length > 0) {
-    const rendered = await renderHeroSlides(slides.items, resolveHeroSettings(settings.items));
+    const rendered = await renderHeroSlides(slides.items, resolveHeroSettings(settings.items), heights);
     if (rendered) return rendered;
   }
   const result = await loadPublished<HeroPayload>(HERO_MODULE, []);
-  if (result.source === "fallback") return <FallbackHero />;
+  if (result.source === "fallback") return <FallbackHero heights={heights} />;
   const item = result.items[0];
   if (!item) return null;
-  const rendered = await renderHeroPayload(item.payload, item.visibility);
+  const rendered = await renderHeroPayload(item.payload, item.visibility, heights);
   if (rendered === null && !heroPayloadSchema.safeParse(item.payload).success) {
     // Stored content no longer matches the schema: keep the site whole.
     console.error("[cms] hero: published payload is invalid, serving today's hero");
-    return <FallbackHero />;
+    return <FallbackHero heights={heights} />;
   }
   return rendered;
 }

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { HERO_BOX_HEIGHT } from "./hero-sizing";
 
 export interface ResolvedHeroImage {
   src: string;
@@ -25,7 +26,7 @@ const getReducedMotionServer = () => true;
  * Image-only hero: crossfading slides when more than one is configured.
  * Rotation pauses on hover, on keyboard focus and while off-screen; never with reduced motion.
  */
-export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) {
+export function HeroStage({ slides, heightStyle }: { slides: readonly ResolvedHeroImage[]; /** heroHeightStyle(heights): the hero height per kind of screen. */ heightStyle: CSSProperties }) {
   const count = slides.length;
   const [active, setActive] = useState(0);
   const [hovering, setHovering] = useState(false);
@@ -62,8 +63,8 @@ export function HeroStage({ slides }: { slides: readonly ResolvedHeroImage[] }) 
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false);
       }}
     >
-      {/* Height: square on phones, 3:2 on tablets, the first screen below the header on desktop (lg+, 600–1040px); fixed boxes, so no layout shift. */}
-      <div className="relative aspect-square w-full overflow-hidden sm:aspect-[3/2] lg:aspect-auto lg:h-[clamp(600px,calc(100svh-9.25rem),1040px)]">
+      {/* Height: the hero heights per kind of screen (Admin → Hero → Hero height, or the defaults); reserved by CSS, so no layout shift. */}
+      <div className={`relative w-full overflow-hidden ${HERO_BOX_HEIGHT}`} style={heightStyle}>
         {slides.map((slide, i) => (
           <div
             key={slide.src + i}
