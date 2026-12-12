@@ -28,16 +28,15 @@ export const PREVIEW_DEVICES = [
 ] as const satisfies readonly PreviewDevice[];
 
 /**
- * Hero previews: every width the hero is checked at (desktop 1440, tablet 820,
- * phones 430 / 375 / 320), each in a frame of that real width and a typical
- * screen height, so the first-screen height caps match the device too.
+ * Hero previews: one frame per hero height setting (Admin → Hero → Hero
+ * height), each at a typical real width and screen height for that kind of
+ * screen (desktop 1440, iPad Air 820, phone 390), so the storefront's
+ * breakpoints behave exactly as on the device.
  */
 export const HERO_PREVIEW_DEVICES = [
   { id: "desktop", label: "Desktop", width: 1440, height: 900, Icon: Monitor },
   { id: "tablet", label: "Tablet", width: 820, height: 1180, Icon: Tablet },
-  { id: "mobile-430", label: "Phone", width: 430, height: 932, Icon: Smartphone },
-  { id: "mobile-375", label: "Phone", width: 375, height: 812, Icon: Smartphone },
-  { id: "mobile-320", label: "Small phone", width: 320, height: 568, Icon: Smartphone },
+  { id: "mobile", label: "Mobile", width: 390, height: 844, Icon: Smartphone },
 ] as const satisfies readonly PreviewDevice[];
 
 export function PreviewFrame({
@@ -49,6 +48,7 @@ export function PreviewFrame({
   hasLive = true,
   frameHeight,
   devices = PREVIEW_DEVICES,
+  draftLabel = "Saved draft",
 }: {
   title: string;
   /** Preview of the saved draft. */
@@ -63,6 +63,8 @@ export function PreviewFrame({
   frameHeight?: number;
   /** Device widths offered (default: desktop 1280, tablet 768, mobile 390). */
   devices?: readonly PreviewDevice[];
+  /** Label of the draft tab (e.g. "Draft with unsaved changes" while the form differs from what is saved). */
+  draftLabel?: string;
 }) {
   const [device, setDevice] = useState<string>(devices[0].id);
   const [version, setVersion] = useState<"draft" | "live">("draft");
@@ -98,7 +100,7 @@ export function PreviewFrame({
             value={version}
             onChange={setVersion}
             options={[
-              { value: "draft", label: "Saved draft" },
+              { value: "draft", label: draftLabel },
               ...(hasLive ? [{ value: "live" as const, label: "Live now" }] : []),
             ]}
           />
@@ -117,7 +119,7 @@ export function PreviewFrame({
             <iframe
               key={`${src}|${reloadKey}|${manual}`}
               src={src}
-              title={`${title} preview, ${d.label.toLowerCase()} ${d.width}px, ${version === "draft" ? "saved draft" : "live version"}`}
+              title={`${title} preview, ${d.label.toLowerCase()} ${d.width}px, ${version === "draft" ? draftLabel.toLowerCase() : "live version"}`}
               width={d.width}
               height={height}
               loading="lazy"

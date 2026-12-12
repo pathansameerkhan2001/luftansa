@@ -16,25 +16,58 @@
  * nothing here talks to storage directly.
  */
 import Image from "next/image";
-import { ArrowDown, ArrowUp, Eye, EyeOff, GalleryHorizontal, Images, Monitor, Pencil, Plus, Settings2, Smartphone, Trash2, Type, Video } from "lucide-react";
+import Link from "next/link";
+import { ArrowDown, ArrowUp, Eye, EyeOff, GalleryHorizontal, Images, Pencil, Plus, Ruler, Settings2, Trash2, Video } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Card, TextField } from "@/components/admin/cms/FormFields";
-import { FocalPointPicker, MediaField, useMediaLibrary, type MediaLibraryState } from "@/components/admin/cms/MediaPicker";
+import { Card } from "@/components/admin/cms/FormFields";
+import { useMediaLibrary, type MediaLibraryState } from "@/components/admin/cms/MediaPicker";
 import { HERO_PREVIEW_DEVICES, PreviewFrame } from "@/components/admin/cms/PreviewFrame";
 import { cmsApi, useCmsSingleton, useUnsavedChangesWarning, type CmsEntry } from "@/components/admin/cms/useCmsEntry";
 import { adminFetch, BTN_ICON, BTN_PRIMARY, BTN_SECONDARY, ConfirmDialog, EmptyState, FeedbackBanner, INPUT, PageIntro, Spinner, StatusBadge, useFeedback } from "@/components/admin/cms/ui";
-import { formatBytes } from "@/lib/media/client-upload";
+import { HERO_HEIGHT_MODULE, type HeroHeight } from "@/lib/cms/modules/hero-height";
 import { HERO_INTERVAL_RANGE, HERO_SETTINGS_DEFAULT, HERO_SETTINGS_MODULE, HERO_SLIDES_MODULE, heroSettingsPayloadSchema, MAX_HERO_SLIDES, type HeroSettings, type HeroSlidePayload } from "@/lib/cms/modules/hero-slides";
-import { AltField, EMPTY, fromDraft, validate, type Errors, type HeroForm } from "./HeroEditor";
+import { encodePreviewForm } from "@/lib/cms/preview-form";
+import { EMPTY, fromDraft, toDraft, validateSlide, type Errors, type HeroForm } from "./hero-form";
+import { liveHeights, savedHeights, useDebounced } from "./HeroEditor";
+import { HeightSliders, HeroImagesSection, ImagePositionSection, TextButtonSection } from "./HeroFormSections";
 
 /** Preview URL for a Media Library key (the library's URL when known, else the /media route). */
 const mediaUrl = (library: MediaLibraryState, key: string) => library.byKey.get(key)?.url ?? `/media/${key.split("/").map(encodeURIComponent).join("/")}`;
 const sortEntries = (list: readonly CmsEntry[]) => [...list].sort((a, b) => a.displayOrder - b.displayOrder || a.id.localeCompare(b.id));
 const slideTitle = (d: Partial<HeroSlidePayload>) => d.heading || d.desktop?.image?.alt || "Image-only slide";
+const heightText = (h: HeroHeight) => `Desktop ${h.desktop}px · Tablet ${h.tablet}px · Mobile ${h.mobile}px`;
 
 /* ---------------------------------------------------------------- editor --- */
 
-function SlideEditor({ entry, library, onClose, onSaved }: { entry: CmsEntry | null; library: MediaLibraryState; onClose: () => void; onSaved: (entry: CmsEntry, message: string) => void }) {
+function SlideHeightSection({ form, globalHeights, error, set }: { form: HeroForm; globalHeights: HeroHeight; error?: string; set: (patch: Partial<HeroForm>) => void }) {
+  const useGlobal = !form.height;
+  return (
+    <Card icon={<Ruler className="size-4.5" strokeWidth={1.5} />} title="Hero height" description="Slides normally share the global hero height, so the homepage stays steady when slides change.">
+      <label className="flex items-start gap-2.5 text-[13.5px]">
+        <input type="checkbox" className="mt-0.5 size-4 accent-[#161513]" checked={useGlobal} onChange={(e) => set({ height: e.target.checked ? undefined : { ...globalHeights } })} data-field="use-global-height" />
+        <span>
+          <span className="font-semibold text-brand-black">Use global settings</span> (recommended)
+          <span className="block text-[12.5px] text-brand-text/60">
+            {heightText(globalHeights)}. Change these in{" "}
+            <Link href="/admin/hero" className="underline underline-offset-2 hover:text-brand-black">
+              Admin → Hero → Hero height
+            </Link>
+            .
+          </span>
+        </span>
+      </label>
+      {form.height ? (
+        <>
+          <HeightSliders idPrefix="slide" value={form.height} onChange={(height) => set({ height })} />
+          <p className="text-[12.5px] text-amber-900">This slide has its own height: the hero grows or shrinks smoothly when the slideshow reaches it, which moves the page below it.</p>
+        </>
+      ) : null}
+      {error ? <p className="text-[12.5px] text-[#8a2f22]">{error}</p> : null}
+    </Card>
+  );
+}
+
+function SlideEditor({ entry, library, globalHeights, onClose, onSaved }: { entry: CmsEntry | null; library: MediaLibraryState; globalHeights: HeroHeight; onClose: () => void; onSaved: (entry: CmsEntry, message: string) => void }) {
   const initial = useMemo(() => ({ form: entry ? fromDraft(entry.draft) : EMPTY, active: entry ? entry.status === "PUBLISHED" : true }), [entry]);
   const [form, setForm] = useState<HeroForm>(initial.form);
   const [active, setActive] = useState(initial.active);
@@ -42,15 +75,16 @@ function SlideEditor({ entry, library, onClose, onSaved }: { entry: CmsEntry | n
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<HeroForm>) => setForm((f) => ({ ...f, ...patch }));
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial.form) || active !== initial.active;
+  const formDirty = JSON.stringify(form) !== JSON.stringify(initial.form);
+  const dirty = formDirty || active !== initial.active;
   useUnsavedChangesWarning(dirty);
 
-  const check = validate(form);
+  const check = validateSlide(form);
   const errors: Errors = showErrors && !check.ok ? check.errors : {};
-  const videoLimit = library.limits ? formatBytes(library.limits.videoBytes) : "4 MB";
-  const desktopAsset = form.desktopImageKey ? library.byKey.get(form.desktopImageKey) : undefined;
-  const mobileAsset = form.mobileImageKey ? library.byKey.get(form.mobileImageKey) : undefined;
-  const mobileFocalSrc = (mobileAsset ?? desktopAsset)?.url;
+  const heights = form.height ?? globalHeights;
+  // Live preview of this slide with the unsaved changes (once a desktop image and its description are set).
+  const previewForm = useDebounced(formDirty && check.ok ? encodePreviewForm({ slide: toDraft(form) }) : "");
+  const previewSrc = entry || previewForm ? `/admin/preview/hero-slides?${[entry ? `slide=${encodeURIComponent(entry.id)}` : "", previewForm ? `form=${previewForm}` : ""].filter(Boolean).join("&")}` : null;
 
   const save = async () => {
     setError(null);
@@ -86,88 +120,21 @@ function SlideEditor({ entry, library, onClose, onSaved }: { entry: CmsEntry | n
       </div>
       {error ? <FeedbackBanner feedback={{ tone: "error", message: error }} onDismiss={() => setError(null)} /> : null}
 
-      <Card icon={<Monitor className="size-4.5" strokeWidth={1.5} />} title="Desktop" description="Tablets and desktops (screens 640px and wider).">
-        <MediaField
-          id="slide-desktop-image"
-          label="Desktop image"
-          kind="image"
-          required
-          folder="hero"
-          library={library}
-          value={form.desktopImageKey}
-          error={errors.desktopImage}
-          help="A wide landscape photo (for example 2400×1350). Also the poster shown while a video loads, and on phones when no mobile image is set."
-          onChange={(key, asset) => set({ desktopImageKey: key, ...(key && !form.desktopAlt && asset?.alt ? { desktopAlt: asset.alt } : {}), ...(key ? {} : { desktopAlt: "" }) })}
-        >
-          <AltField id="slide-desktop-alt" value={form.desktopAlt} error={errors.desktopAlt} onChange={(desktopAlt) => set({ desktopAlt })} />
-          {desktopAsset ? <FocalPointPicker id="slide-desktop-focal" src={desktopAsset.url} label="Desktop focal point" value={form.desktopFocal} onChange={(desktopFocal) => set({ desktopFocal })} /> : null}
-        </MediaField>
-        <MediaField
-          id="slide-desktop-video"
-          label="Desktop video (optional)"
-          kind="video"
-          folder="hero"
-          library={library}
-          value={form.desktopVideoKey}
-          error={errors.desktopVideo}
-          help={`Muted and looping over the image while the slide is shown. Not played for visitors who prefer reduced motion. MP4 or WebM up to ${videoLimit}.`}
-          onChange={(desktopVideoKey) => set({ desktopVideoKey })}
-        />
-      </Card>
+      <HeroImagesSection idPrefix="slide" form={form} errors={errors} library={library} set={set} />
+      <SlideHeightSection form={form} globalHeights={globalHeights} error={errors.height} set={set} />
+      <ImagePositionSection idPrefix="slide" form={form} library={library} heights={heights} set={set} />
+      <TextButtonSection idPrefix="slide" form={form} errors={errors} set={set} />
 
-      <Card icon={<Smartphone className="size-4.5" strokeWidth={1.5} />} title="Mobile" description="Phones (screens narrower than 640px).">
-        <MediaField
-          id="slide-mobile-image"
-          label="Mobile image (optional)"
-          kind="image"
-          folder="hero"
-          library={library}
-          value={form.mobileImageKey}
-          error={errors.mobileImage}
-          help="A taller crop for phones. If empty, phones show the desktop image, cropped around the mobile focal point."
-          onChange={(key, asset) => set({ mobileImageKey: key, ...(key && !form.mobileAlt && asset?.alt ? { mobileAlt: asset.alt } : {}), ...(key ? {} : { mobileAlt: "" }) })}
-        >
-          <AltField id="slide-mobile-alt" value={form.mobileAlt} error={errors.mobileAlt} onChange={(mobileAlt) => set({ mobileAlt })} />
-        </MediaField>
-        {mobileFocalSrc ? (
-          <FocalPointPicker id="slide-mobile-focal" src={mobileFocalSrc} label={mobileAsset ? "Mobile focal point" : "Mobile focal point (on the desktop image)"} value={form.mobileFocal} onChange={(mobileFocal) => set({ mobileFocal })} />
-        ) : null}
-        <MediaField
-          id="slide-mobile-video"
-          label="Mobile video (optional)"
-          kind="video"
-          folder="hero"
-          library={library}
-          value={form.mobileVideoKey}
-          error={errors.mobileVideo}
-          help={`Phones never download the desktop video: without a mobile video they show the image only. Keep it short and small. MP4 or WebM up to ${videoLimit}.`}
-          onChange={(mobileVideoKey) => set({ mobileVideoKey })}
-        />
-      </Card>
-
-      <Card icon={<Type className="size-4.5" strokeWidth={1.5} />} title="Text and button" description="All optional. Leave empty for an image-only slide.">
-        <TextField id="slide-heading" label="Heading" value={form.heading} max={120} error={errors.heading} onChange={(heading) => set({ heading })} help="The large heading over the image. Use only confirmed wording." />
-        <TextField id="slide-description" label="Description" value={form.subtitle} max={240} error={errors.subtitle} multiline onChange={(subtitle) => set({ subtitle })} />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextField id="slide-cta-label" label="Button text" value={form.ctaLabel} max={40} error={errors.ctaLabel} onChange={(ctaLabel) => set({ ctaLabel })} help="Both text and destination, or neither." />
-          <TextField
-            id="slide-cta-href"
-            label="Button destination"
-            value={form.ctaHref}
-            max={300}
-            error={errors.ctaHref}
-            onChange={(ctaHref) => set({ ctaHref })}
-            help="A page on this site starting with / (for example /perfumes), or a full https:// address (opens in a new tab)."
-          />
-        </div>
+      <Card icon={<Eye className="size-4.5" strokeWidth={1.5} />} title="Preview this slide" description="This slide alone, exactly as the homepage would show it, including your unsaved changes.">
+        {previewSrc ? (
+          <PreviewFrame devices={HERO_PREVIEW_DEVICES} title="Hero slide" draftLabel={previewForm ? "Draft · unsaved changes" : "Saved draft"} draftSrc={previewSrc} liveSrc={previewSrc} hasLive={false} reloadKey={entry?.version ?? "new"} />
+        ) : (
+          <p className="text-[13px] text-brand-text/60">Choose a desktop image and describe it to see the preview.</p>
+        )}
       </Card>
 
       <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#efe6d4] pt-4">
-        {entry ? (
-          <a href={`/admin/preview/hero-slides?slide=${encodeURIComponent(entry.id)}`} target="_blank" rel="noopener noreferrer" className={`${BTN_SECONDARY} mr-auto`}>
-            Preview this slide<span className="sr-only"> (opens in a new tab; shows the last saved version)</span>
-          </a>
-        ) : null}
+        <p className="mr-auto text-[12.5px] text-brand-text/60">{active ? "Saving an active slide shows it on the homepage straight away." : "Inactive slides are kept but not shown."}</p>
         <button type="button" onClick={onClose} disabled={busy} className={BTN_SECONDARY}>
           Cancel
         </button>
@@ -262,6 +229,11 @@ function SlideSettings({ onChanged }: { onChanged: () => void }) {
 
 export function HeroSlidesManager() {
   const library = useMediaLibrary();
+  const heightCms = useCmsSingleton(HERO_HEIGHT_MODULE.id);
+  // Slides follow the heights the homepage uses (published); a saved, unpublished height change is pointed out.
+  const globalHeights = useMemo(() => liveHeights(heightCms.entry), [heightCms.entry]);
+  const draftHeights = useMemo(() => savedHeights(heightCms.entry), [heightCms.entry]);
+  const heightDraftPending = Boolean(heightCms.entry && heightCms.entry.status === "PUBLISHED" && heightCms.entry.hasUnpublishedChanges);
   const { feedback, setFeedback, clear } = useFeedback();
   const [entries, setEntries] = useState<CmsEntry[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -363,6 +335,7 @@ export function HeroSlidesManager() {
           key={editing === "new" ? "new" : editing.id}
           entry={editing === "new" ? null : editing}
           library={library}
+          globalHeights={globalHeights}
           onClose={() => setEditing(null)}
           onSaved={(item, message) => {
             setEntries((list) => [...(list ?? []).filter((e) => e.id !== item.id), item]);
@@ -371,6 +344,22 @@ export function HeroSlidesManager() {
           }}
         />
       ) : null}
+
+      <Card
+        icon={<Ruler className="size-4.5" strokeWidth={1.5} />}
+        title="Global hero height"
+        description="Every slide that keeps “Use global settings” is shown at these heights."
+        actions={
+          <Link href="/admin/hero" className={BTN_SECONDARY}>
+            Change in Admin → Hero
+          </Link>
+        }
+      >
+        <p className="text-[14px] font-semibold text-brand-black tabular-nums" data-global-heights>
+          {heightText(globalHeights)}
+        </p>
+        {heightDraftPending ? <p className="text-[12.5px] text-amber-900">A saved height change is waiting to be published in Admin → Hero ({heightText(draftHeights)}).</p> : null}
+      </Card>
 
       <Card
         icon={<GalleryHorizontal className="size-4.5" strokeWidth={1.5} />}
@@ -405,7 +394,7 @@ export function HeroSlidesManager() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px] font-semibold text-brand-black">{title}</p>
                     <p className="truncate text-[12px] text-brand-text/60">
-                      {[d.subtitle, d.cta ? `Button: ${d.cta.label}` : null, d.mobile?.image ? "Own mobile image" : null].filter(Boolean).join(" · ") || "No text"}
+                      {[d.subtitle, d.cta ? `Button: ${d.cta.label}` : null, d.mobile?.image ? "Own mobile image" : null, d.height ? "Own height" : "Global height"].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   {hasVideo ? (
@@ -452,7 +441,7 @@ export function HeroSlidesManager() {
             draftSrc="/admin/preview/hero-slides?version=draft"
             liveSrc="/admin/preview/hero-slides?version=live"
             reloadKey={`${previewKey}-${sorted.map((e) => e.version).join(".")}`}
-            note="“Draft” shows every saved slide marked active, with its latest saved text and media; “Live” is exactly what the homepage shows now."
+            note="“Saved draft” shows every slide marked active with its latest saved content and the saved hero height; “Live now” is exactly what the homepage shows."
           />
         </div>
       </section>

@@ -11,7 +11,10 @@
  * if it fails and for visitors who prefer reduced motion), an optional desktop
  * video, an optional mobile image and video (phones never download the desktop
  * video), focal points, and an optional heading, description (`subtitle`) and
- * button. Payloads store Media Library keys only, so the Media Library's
+ * button. A slide uses the global hero heights (Admin → Hero → Hero height,
+ * src/lib/cms/modules/hero-height.ts) unless it has its own `height`
+ * (optional; slides saved before heights existed simply have none).
+ * Payloads store Media Library keys only, so the Media Library's
  * "where used" check protects every referenced file from deletion.
  *
  * Storefront precedence (src/components/hero/HeroSection.tsx):
@@ -22,13 +25,20 @@
 import { z } from "zod";
 import { hasBeenPublished, selectPublished } from "../published";
 import type { CmsModuleDefinition, ContentEntry } from "../schemas";
-import { heroMediaKeys, heroPayloadSchema, resolveHeroView, type HeroPayload, type HeroView } from "./hero";
+import { heroMediaKeys, heroPayloadSchema, resolveHeroView, type HeroView } from "./hero";
+import { heroHeightSchema, type HeroHeight } from "./hero-height";
 
 export const MAX_HERO_SLIDES = 8;
 
-/** One slide: the Hero Section payload (same fields, same validation). */
-export const heroSlidePayloadSchema = heroPayloadSchema;
-export type HeroSlidePayload = HeroPayload;
+/**
+ * One slide: the Hero Section payload (same fields, same validation), plus an
+ * optional height override. Absent = "Use global settings".
+ */
+export const heroSlidePayloadSchema = heroPayloadSchema.extend({ height: heroHeightSchema.optional() });
+export type HeroSlidePayload = z.infer<typeof heroSlidePayloadSchema>;
+
+/** The heights a slide is shown at: its own override, else the global heights. */
+export const slideHeroHeight = (payload: Pick<HeroSlidePayload, "height">, global: HeroHeight): HeroHeight => payload.height ?? global;
 
 export const HERO_SLIDES_MODULE = {
   id: "hero-slides",
