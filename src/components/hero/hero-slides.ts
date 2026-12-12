@@ -33,7 +33,7 @@ export const HERO_SLIDES: readonly HeroSlide[] = [
     heading: "A Fragrance That Defines You",
     description:
       "A premium collection of 41 signature scents, crafted for every mood, occasion and personality.",
-    cta: { text: "Explore the Collection", href: "/collections" },
+    cta: { text: "Explore the Collection", href: "/perfumes" },
   },
   {
     id: "signature-scent",

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { LoopCarousel } from "@/components/collection/LoopCarousel";
+import { LivingBotanical } from "@/components/botanical/LivingBotanical";
 import { getAssetUrl } from "@/lib/assets";
 import { NOTE_CATEGORIES, type NoteCategory } from "@/data/note-categories";
 
@@ -127,7 +128,20 @@ export function ExploreByNotes({
   const page = headingLevel === "h1";
 
   return (
-    <section aria-labelledby="explore-notes-heading" className="cv-auto overflow-x-clip bg-brand-cream" data-explore-notes={layout}>
+    <section aria-labelledby="explore-notes-heading" className="cv-auto relative isolate overflow-x-clip bg-brand-cream" data-explore-notes={layout}>
+      {layout === "carousel" ? (
+        // Homepage only: delicate living sprigs from both upper corners, clear of the heading and the cards.
+        <>
+          <LivingBotanical
+            composition="notesLeft"
+            className="top-0 left-0 -z-10 w-[96px] min-[400px]:w-[104px] sm:w-[140px] md:w-[160px] lg:w-[250px] xl:w-[320px] 2xl:w-[380px]"
+          />
+          <LivingBotanical
+            composition="notesRight"
+            className="top-0 right-0 -z-10 w-[64px] min-[400px]:w-[72px] sm:w-[110px] md:w-[130px] lg:w-[210px] xl:w-[260px] 2xl:w-[300px]"
+          />
+        </>
+      ) : null}
       <div className={`mx-auto max-w-[1600px] px-4 pb-14 sm:px-8 sm:pb-20 xl:pt-8 ${page ? "pt-24 sm:pt-[104px] md:pt-16" : "pt-14 sm:pt-16"}`}>
         <header className="relative mx-auto max-w-3xl text-center" data-reveal>
           <p className="flex items-center justify-center gap-2.5 text-[10px] font-medium tracking-[0.24em] whitespace-nowrap text-[#6b5328] uppercase min-[400px]:gap-3 min-[400px]:text-[11px] min-[400px]:tracking-[0.3em] sm:gap-5 sm:text-[13px] sm:tracking-[0.34em]">

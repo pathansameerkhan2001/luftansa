@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { FlourishIcon } from "@/components/collection/icons";
+import { LivingBotanical } from "@/components/botanical/LivingBotanical";
 import { HERO_BANNER } from "@/components/hero/hero-banner";
 import { getAssetUrl } from "@/lib/assets";
 import { productHref } from "@/lib/routes";
@@ -52,22 +53,6 @@ async function buildItems(): Promise<BestSellerItem[]> {
   });
 }
 
-/** Leafy branch silhouette, blurred into a soft botanical shadow. */
-function LeafShadow({ className }: { className?: string }) {
-  const leaves = [
-    [70, 60, -35], [120, 95, -20], [95, 150, -50], [165, 140, -10], [150, 205, -40],
-    [215, 190, 5], [200, 255, -30], [265, 245, 15], [255, 305, -20], [310, 300, 25],
-  ];
-  return (
-    <svg viewBox="0 0 380 380" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M20 10 C 120 120, 220 220, 360 370" stroke="currentColor" strokeWidth="4" fill="none" />
-      {leaves.map(([x, y, r], i) => (
-        <ellipse key={i} cx={x} cy={y} rx="34" ry="12" transform={`rotate(${r} ${x} ${y})`} />
-      ))}
-    </svg>
-  );
-}
-
 /** "Best Sellers / Find Your Personality" homepage section (Server Component). */
 export async function BestSellers() {
   const items = await buildItems();
@@ -91,7 +76,11 @@ export async function BestSellers() {
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_50%_45%,rgba(255,253,248,0.9)_0%,rgba(255,253,248,0.55)_55%,rgba(248,245,236,0.2)_100%)]"
       />
-      <LeafShadow className="pointer-events-none absolute -top-10 -left-16 -z-10 w-[260px] text-[#b8976a] opacity-[0.18] blur-[3px] sm:w-[380px]" />
+      {/* A living botanical branch from the upper-left corner (where the faint leaf shadow was), clear of the heading and showcase. */}
+      <LivingBotanical
+        composition="bestsellers"
+        className="top-0 left-0 -z-10 w-[96px] sm:w-[170px] md:w-[210px] lg:w-[290px] xl:w-[380px] 2xl:w-[460px]"
+      />
       <svg
         aria-hidden="true"
         viewBox="0 0 400 220"
