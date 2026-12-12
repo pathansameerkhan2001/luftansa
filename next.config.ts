@@ -16,6 +16,18 @@ if (process.env.ASSET_CDN_URL) {
 }
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      {
+        // There is no collections index page (only /collections/<slug>); the bare path is sent to the
+        // full perfume range so typed URLs and CMS-entered links never 404. Exact match: collection pages are unaffected.
+        // Temporary (307), so a dedicated index page can replace it later without stale browser caches.
+        source: "/collections",
+        destination: "/perfumes",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

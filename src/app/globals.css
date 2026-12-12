@@ -158,6 +158,83 @@ html[data-motion] [data-reveal-state="shown"] {
   animation: page-in 260ms var(--ease-luxe) backwards;
 }
 
+/*
+ * Living botanical branches (src/components/botanical/LivingBotanical.tsx).
+ * Layered breeze: the whole branch (.botanical-art) sways about the corner it
+ * grows from, on the compositor; inside it every sprig, leaf, flower and bud
+ * (.bt-flex) turns about its own joint with its own amplitude (--a, degrees),
+ * period (--d) and phase (--o), so the parts never move in step. The shadow
+ * follows the branch and drifts a little, as if the light shifted. Reduced
+ * motion: everything stays still.
+ */
+.botanical > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.botanical-shadow {
+  color: #3a2d18;
+  opacity: 0.17;
+}
+.bt-flex {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+@keyframes bt-sway {
+  0%,
+  100% {
+    transform: rotate(-0.7deg);
+  }
+  50% {
+    transform: rotate(0.9deg);
+  }
+}
+@keyframes bt-shadow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-0.7deg);
+    opacity: 0.15;
+  }
+  50% {
+    transform: translate3d(1.2%, 0.9%, 0) rotate(0.9deg);
+    opacity: 0.2;
+  }
+}
+/* A breath of wind, not a pendulum: out, a little back, settle, return. */
+@keyframes bt-flex {
+  0%,
+  100% {
+    transform: rotate(calc(var(--a) * -1deg));
+  }
+  40% {
+    transform: rotate(calc(var(--a) * 1deg));
+  }
+  58% {
+    transform: rotate(calc(var(--a) * 0.55deg));
+  }
+  72% {
+    transform: rotate(calc(var(--a) * 0.85deg));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .botanical-art,
+  .botanical-shadow {
+    transform-origin: var(--bt-origin);
+    will-change: transform;
+  }
+  .botanical-art {
+    animation: bt-sway var(--bt-sway) ease-in-out infinite;
+  }
+  .botanical-shadow {
+    animation: bt-shadow var(--bt-sway) ease-in-out infinite;
+  }
+  .bt-flex {
+    animation: bt-flex var(--d) ease-in-out var(--o) infinite;
+  }
+}
+
 /* In-page links (#faqs, #wholesale-enquiry...) glide; Next.js turns it off for route changes (data-scroll-behavior). */
 @media (prefers-reduced-motion: no-preference) {
   html {

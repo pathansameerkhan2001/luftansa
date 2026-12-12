@@ -125,3 +125,6 @@ await jiti.import("./wholesale.test.ts");
 
 console.log("\nLoading motion-performance.test.ts via jiti...");
 await jiti.import("./motion-performance.test.ts");
+
+console.log("\nLoading botanical.test.ts via jiti...");
+await jiti.import("./botanical.test.ts");
