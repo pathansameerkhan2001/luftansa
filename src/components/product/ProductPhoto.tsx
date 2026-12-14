@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { analysePixels, decideFit, FIT_PRESETS, SAFE_DECISION, scaleSizes, type FitAnalysis, type FitDecision, type FitPreset } from "@/lib/storefront/image-fit";
+import { capDensity } from "@/lib/media/image-variants";
 
 /** Long edge of the tiny rendering used to analyse a photo. */
 const SAMPLE_EDGE = 96;
@@ -113,6 +114,7 @@ export function ProductPhoto({
   }, [apply]);
 
   const d = decision ?? SAFE_DECISION;
+  const zoomedSizes = d.zoom > 1.1 ? scaleSizes(sizes, Math.min(d.zoom, 2.4)) : sizes;
   const fit = d.mode === "cover" ? "object-cover" : "object-contain";
   const transform = d.mode === "isolated" && (d.zoom !== 1 || d.translateX || d.translateY) ? `translate(${d.translateX}%, ${d.translateY}%) scale(${d.zoom})` : undefined;
 
@@ -130,7 +132,9 @@ export function ProductPhoto({
           alt={alt}
           fill
           // A zoomed product asks for a proportionally larger file, so it stays sharp.
-          sizes={d.zoom > 1.1 ? scaleSizes(sizes, Math.min(d.zoom, 2.4)) : sizes}
+          // Cards (listings, home collections) are fetched at ~2× at most: phones' 3× files
+          // were twice the bytes for no visible gain. Product-page photos keep the full density.
+          sizes={preset === "card" ? capDensity(zoomedSizes) : zoomedSizes}
           priority={priority}
           fetchPriority={fetchPriority}
           onLoad={(e) => onImage(e.currentTarget)}

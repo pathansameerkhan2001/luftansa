@@ -32,6 +32,73 @@ export function snapQuality(quality: number | undefined): number {
   return IMAGE_QUALITIES.reduce((best, c) => (Math.abs(c - q) < Math.abs(best - q) ? c : best), IMAGE_QUALITIES[0]);
 }
 
+/** Splits a `sizes` list on its top-level commas (min(), calc() and media conditions keep theirs). */
+function splitTopLevel(list: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if (c === "," && depth === 0) {
+      out.push(list.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  out.push(list.slice(start).trim());
+  return out.filter(Boolean);
+}
+
+/** One `sizes` entry as [media condition or "", length] (pure). */
+function splitSizesEntry(entry: string): [string, string] {
+  if (!entry.startsWith("(") && !/^not\s/i.test(entry)) return ["", entry];
+  // Walk the condition: parenthesised groups joined by and / or / not; whatever follows is the length.
+  let i = 0;
+  for (;;) {
+    while (entry[i] === " ") i++;
+    const kw = /^(and|or|not)\s/i.exec(entry.slice(i));
+    if (kw) {
+      i += kw[0].length;
+      continue;
+    }
+    if (entry[i] !== "(") break;
+    let depth = 0;
+    do {
+      if (entry[i] === "(") depth++;
+      else if (entry[i] === ")") depth--;
+      i++;
+    } while (depth > 0 && i < entry.length);
+  }
+  return [entry.slice(0, i).trim(), entry.slice(i).trim()];
+}
+
+/**
+ * Caps the pixel density an image is fetched at to about 2×, by adding
+ * resolution conditions to its `sizes` (pure).
+ *
+ * Phones are 2.6–3.5× screens, so a card 338 CSS px wide asked for the
+ * 1080px file (90–130 KB) where the 750px one (~55 KB) looks the same at a
+ * phone's viewing distance: photographs gain nothing visible past ~2×. Each
+ * entry is repeated for ≥2.75× screens (×2/3) and ≥2.25× screens (×0.8),
+ * ahead of the original, so the order of the conditions is unchanged.
+ * Browsers without resolution media queries skip the new entries and fetch
+ * exactly as before. For card-sized images only: hero and product-page
+ * photos keep the full density.
+ */
+export function capDensity(sizes: string): string {
+  return splitTopLevel(sizes)
+    .flatMap((entry) => {
+      const [cond, length] = splitSizesEntry(entry);
+      if (!length) return [entry];
+      // "and" cannot be mixed with a bare "or" / leading "not": such a condition is grouped first.
+      const base = /^not\s|\sor\s/i.test(cond) ? `(${cond})` : cond;
+      const when = (res: string) => (base ? `${base} and ${res}` : res);
+      return [`${when("(min-resolution: 2.75dppx)")} calc(${length} * 0.667)`, `${when("(min-resolution: 2.25dppx)")} calc(${length} * 0.8)`, entry];
+    })
+    .join(", ");
+}
+
 /** Extensions the media route can resize (videos and anything else are served as stored). */
 export const RESIZABLE_IMAGE = /\.(jpe?g|png|webp)$/i;
 

@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import loader from "@/lib/image-loader";
-import { IMAGE_QUALITIES, IMAGE_WIDTHS, parseVariantRequest, snapQuality, snapWidth } from "@/lib/media/image-variants";
-import { resizeToWebp, serveMediaVariant } from "@/lib/media/resize";
-import { LocalMediaStorage } from "@/lib/media/storage";
+import { capDensity, IMAGE_QUALITIES, IMAGE_WIDTHS, parseVariantRequest, snapQuality, snapWidth } from "@/lib/media/image-variants";
+import { resizeToWebp, serveMediaVariant, WEBP_EFFORT } from "@/lib/media/resize";
+import { LocalMediaStorage, type MediaStorage } from "@/lib/media/storage";
 
 const read = (p: string) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -105,6 +105,63 @@ console.log("3. Resizing and serving...");
   const route = await read("src/app/media/[...key]/route.ts");
   assert.match(route, /status: 400/, "unsupported sizes: 400");
   console.log("   ✓ WebP at the requested width, no enlargement, cacheable, 304/HEAD, 404s, videos and unreadable files as stored");
+}
+
+console.log("4. Card images capped at ~2x density...");
+{
+  assert.equal(
+    capDensity("(min-width: 1280px) 22vw, 82vw"),
+    "(min-width: 1280px) and (min-resolution: 2.75dppx) calc(22vw * 0.667), (min-width: 1280px) and (min-resolution: 2.25dppx) calc(22vw * 0.8), (min-width: 1280px) 22vw, " +
+      "(min-resolution: 2.75dppx) calc(82vw * 0.667), (min-resolution: 2.25dppx) calc(82vw * 0.8), 82vw",
+    "each entry repeated for 3x and 2.5x screens, ahead of the original (order kept)",
+  );
+  const nested = capDensity("(min-width: 640px) calc((100vw - 104px) / 2.4), min(320px, calc((100vw - 32px) * 0.84))");
+  assert.equal(nested.match(/min-resolution/g)?.length, 4, "two resolution entries per original entry");
+  assert.ok(nested.includes(", (min-width: 640px) calc((100vw - 104px) / 2.4), (min-resolution: 2.75dppx)"), "commas inside min()/calc() are not entry separators");
+  assert.ok(nested.endsWith("calc(min(320px, calc((100vw - 32px) * 0.84)) * 0.8), min(320px, calc((100vw - 32px) * 0.84))"), "default length wrapped whole");
+  assert.ok(capDensity("(max-width: 400px) or (orientation: portrait) 50vw").startsWith("((max-width: 400px) or (orientation: portrait)) and (min-resolution: 2.75dppx)"), "an 'or' condition is grouped before 'and'");
+  const card = read("src/components/product/ProductPhoto.tsx");
+  assert.match(await card, /preset === "card" \? capDensity\(zoomedSizes\) : zoomedSizes/, "cards capped; product-page photos keep the full density");
+  console.log("   ✓ resolution conditions added per entry; nested lengths and 'or' conditions handled; cards only");
+}
+
+console.log("5. Repeat requests for timestamped uploads skip storage...");
+{
+  assert.ok(WEBP_EFFORT <= 3, "fast WebP encoding (the visitor waits for the first resize)");
+  const png = await sharp({ create: { width: 900, height: 900, channels: 3, background: { r: 30, g: 90, b: 160 } } }).png().toBuffer();
+  const root = await mkdtemp(path.join(tmpdir(), "luftansa-media-fast-"));
+  try {
+    const local = new LocalMediaStorage(root);
+    let reads = 0;
+    const counted: MediaStorage = { kind: "local", head: (k) => local.head(k), read: (k, r) => (reads++, local.read(k, r)), write: (k, d, t) => local.write(k, d, t), remove: (k) => local.remove(k) };
+    const key = "products/fast/main/1796000000000-fast-path.png";
+    const fixed = "logo/fast-logo.png";
+    for (const k of [key, fixed]) {
+      await mkdir(path.dirname(path.join(root, k)), { recursive: true });
+      await writeFile(path.join(root, k), png);
+    }
+    const get = (k: string, init?: RequestInit) => serveMediaVariant(new Request(`https://x.test/media/${k}`, init), k, counted, { width: 384, quality: 75 });
+
+    const first = await get(key);
+    const firstBody = new Uint8Array(await first.arrayBuffer());
+    const etag = first.headers.get("etag")!;
+    assert.equal(reads, 1, "first request reads the stored file once");
+    const again = await get(key);
+    assert.deepEqual(new Uint8Array(await again.arrayBuffer()), firstBody, "same bytes from memory");
+    assert.equal(again.headers.get("etag"), etag, "same ETag");
+    assert.equal(again.headers.get("cache-control"), first.headers.get("cache-control"), "same caching headers");
+    assert.equal(again.headers.get("last-modified"), first.headers.get("last-modified"), "same Last-Modified");
+    assert.equal((await get(key, { headers: { "if-none-match": etag } })).status, 304, "conditional request");
+    assert.equal((await get(key, { method: "HEAD" })).status, 200);
+    assert.equal(reads, 1, "repeat, conditional and HEAD requests: no storage read at all");
+
+    await get(fixed);
+    await get(fixed);
+    assert.equal(reads, 3, "fixed keys (contents may change in place) are always read from storage");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+  console.log("   ✓ memory copy and 304 answered without storage for timestamped uploads only; faster encoder");
 }
 
 console.log("--- Media image tests passed ---");
