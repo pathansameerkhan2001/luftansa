@@ -28,7 +28,7 @@ export const HERO_HEIGHT_RANGE: Record<HeroDevice, { min: number; max: number }>
 export const HERO_HEIGHT_STEP = 10;
 
 /** Recommended starting heights: a prominent hero that still leaves the benefits strip in view. */
-export const HERO_HEIGHT_DEFAULT = { desktop: 800, tablet: 650, mobile: 500 } as const satisfies Record<HeroDevice, number>;
+export const HERO_HEIGHT_DEFAULT = { desktop: 850, tablet: 680, mobile: 520 } as const satisfies Record<HeroDevice, number>;
 
 const LABEL: Record<HeroDevice, string> = { desktop: "Desktop", tablet: "Tablet", mobile: "Mobile" };
 const px = (device: HeroDevice) => {
