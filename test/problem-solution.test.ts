@@ -52,7 +52,7 @@ console.log("2. Problems / Solution visual: the product's own photo, whole, reus
   assert.match(src, /PerfumeBottleIcon/, "placeholder when a product has no photo");
   assert.ok(!/unsplash|pexels|pixabay|https?:\/\//i.test(src), "no stock photography");
   assert.match(read("components/product/ProductGallery.tsx"), /sizes=\{PRODUCT_MAIN_PHOTO_SIZES\}/);
-  assert.equal(PRODUCT_MAIN_PHOTO_SIZES, "(min-width: 640px) 600px, calc(100vw - 2rem)");
+  assert.equal(PRODUCT_MAIN_PHOTO_SIZES, "(min-width: 1024px) 660px, (min-width: 640px) 600px, calc(100vw - 2rem)");
   console.log("   ✓ actual product photo, contain, lazy, shared sizes, placeholder fallback");
 }
 

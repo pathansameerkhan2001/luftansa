@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -9,10 +8,11 @@ import { SiteHeader } from "@/components/header/SiteHeader";
 import { StorefrontChrome } from "@/components/layout/StorefrontChrome";
 import { RevealObserver } from "@/components/layout/RevealObserver";
 
-// Geist + Geist Mono are self-hosted via Vercel's official `geist` package
-// (SIL OFL 1.1). They expose --font-geist-sans / --font-geist-mono.
+// Geist is self-hosted via Vercel's official `geist` package (SIL OFL 1.1) and
+// exposes --font-geist-sans. Geist Mono (--font-geist-mono) is only used by the
+// admin, so it is loaded in src/app/admin/layout.tsx: declared here, Next.js
+// preloaded its 70 KB file on every storefront page, ahead of the hero image.
 const geistSans = GeistSans;
-const geistMono = GeistMono;
 
 // Editorial serif for headings (hero, section titles). Self-hosted (SIL OFL 1.1,
 // see fonts/cormorant-garamond/OFL.txt) so builds never depend on Google Fonts.
@@ -59,7 +59,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} antialiased`}
+        className={`${geistSans.variable} ${cormorant.variable} antialiased`}
       >
         {/* Storefront header/footer (unchanged); hidden only inside /admin, which has its own layout. */}
         <StorefrontChrome>

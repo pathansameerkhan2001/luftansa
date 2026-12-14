@@ -15,8 +15,11 @@ export const MEDIA_CACHE_CONTROL = "public, max-age=3600, s-maxage=86400, stale-
 export const MEDIA_IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, s-maxage=31536000, immutable";
 const VERSIONED_KEY = /(^|\/)\d{13}-[^/]+$/;
 
+/** Whether a key is a timestamped upload, whose bytes never change (pure). */
+export const isVersionedKey = (key: string) => VERSIONED_KEY.test(key);
+
 /** Cache-Control for a stored file or one of its resized copies (pure). */
-export const mediaCacheControl = (key: string) => (VERSIONED_KEY.test(key) ? MEDIA_IMMUTABLE_CACHE_CONTROL : MEDIA_CACHE_CONTROL);
+export const mediaCacheControl = (key: string) => (isVersionedKey(key) ? MEDIA_IMMUTABLE_CACHE_CONTROL : MEDIA_CACHE_CONTROL);
 
 /**
  * Largest byte range served per request. Ranges are returned as a buffered
