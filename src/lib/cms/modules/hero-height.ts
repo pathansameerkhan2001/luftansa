@@ -27,8 +27,13 @@ export const HERO_HEIGHT_RANGE: Record<HeroDevice, { min: number; max: number }>
 };
 export const HERO_HEIGHT_STEP = 10;
 
-/** Recommended starting heights: a prominent hero that still leaves the benefits strip in view. */
-export const HERO_HEIGHT_DEFAULT = { desktop: 850, tablet: 680, mobile: 520 } as const satisfies Record<HeroDevice, number>;
+/**
+ * Recommended starting heights, tuned for the wide (8:3) hero banners and the 3:4 phone images:
+ *   desktop 620  fills every desktop width from 1024px (no blurred bands) while keeping most of the banner's width;
+ *   tablet  400  the tallest height a wide banner fills across all tablet widths (640–1023px);
+ *   mobile  520  a 3:4 phone image shown whole on a 390px phone.
+ */
+export const HERO_HEIGHT_DEFAULT = { desktop: 620, tablet: 400, mobile: 520 } as const satisfies Record<HeroDevice, number>;
 
 const LABEL: Record<HeroDevice, string> = { desktop: "Desktop", tablet: "Tablet", mobile: "Mobile" };
 const px = (device: HeroDevice) => {

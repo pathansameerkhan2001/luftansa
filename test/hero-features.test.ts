@@ -16,7 +16,7 @@ console.log("--- Testing hero heights, sizing and the benefits row ---");
 
 console.log("1. Hero height settings: defaults, limits, published-or-default...");
 {
-  assert.deepEqual(HERO_HEIGHT_DEFAULT, { desktop: 850, tablet: 680, mobile: 520 }, "recommended starting heights");
+  assert.deepEqual(HERO_HEIGHT_DEFAULT, { desktop: 620, tablet: 400, mobile: 520 }, "recommended starting heights");
   for (const d of ["desktop", "tablet", "mobile"] as const) {
     const { min, max } = HERO_HEIGHT_RANGE[d];
     assert.ok(min <= HERO_HEIGHT_DEFAULT[d] && HERO_HEIGHT_DEFAULT[d] <= max, `${d}: default within its slider`);
@@ -24,10 +24,10 @@ console.log("1. Hero height settings: defaults, limits, published-or-default..."
     assert.equal(clampHeroHeight(d, max + 500), max);
     assert.equal(clampHeroHeight(d, 651) % 10, 0, "slider step of 10px");
   }
-  // Target ranges from the brief: mobile 480–520, tablet 600–680, desktop 780–850.
-  assert.ok(HERO_HEIGHT_DEFAULT.mobile >= 480 && HERO_HEIGHT_DEFAULT.mobile <= 520);
-  assert.ok(HERO_HEIGHT_DEFAULT.tablet >= 600 && HERO_HEIGHT_DEFAULT.tablet <= 680);
-  assert.ok(HERO_HEIGHT_DEFAULT.desktop >= 780 && HERO_HEIGHT_DEFAULT.desktop <= 850);
+  // Target ranges, tuned to the live banners (8:3 wide, 3:4 phone): mobile 500–540, tablet 400–420, desktop 600–640.
+  assert.ok(HERO_HEIGHT_DEFAULT.mobile >= 500 && HERO_HEIGHT_DEFAULT.mobile <= 540);
+  assert.ok(HERO_HEIGHT_DEFAULT.tablet >= 400 && HERO_HEIGHT_DEFAULT.tablet <= 420);
+  assert.ok(HERO_HEIGHT_DEFAULT.desktop >= 600 && HERO_HEIGHT_DEFAULT.desktop <= 640);
   assert.equal(heroHeightSchema.safeParse({ desktop: 800, tablet: 650, mobile: 500 }).success, true);
   assert.equal(heroHeightSchema.safeParse({ desktop: 5000, tablet: 650, mobile: 500 }).success, false, "out of range rejected");
   assert.equal(heroHeightSchema.safeParse({ desktop: 800.5, tablet: 650, mobile: 500 }).success, false, "whole pixels only");
@@ -37,7 +37,7 @@ console.log("1. Hero height settings: defaults, limits, published-or-default..."
   assert.deepEqual(resolveHeroHeight([{ payload: { desktop: 1 } }]), HERO_HEIGHT_DEFAULT, "invalid stored value: defaults");
   assert.deepEqual(resolveHeroHeight([{ payload: { desktop: 840, tablet: 620, mobile: 480 } }]), { desktop: 840, tablet: 620, mobile: 480 });
   assert.ok(CMS_MODULES.some((m) => m.id === HERO_HEIGHT_MODULE.id && m.kind === "singleton"), "registered (generic admin API, draft/publish, cache tags)");
-  console.log("   ✓ 850/680/520 defaults, bounded sliders, strict schema, defaults until published");
+  console.log("   ✓ 620/400/520 defaults, bounded sliders, strict schema, defaults until published");
 }
 
 console.log("2. Slides: global heights by default, optional override, old records unchanged...");
@@ -75,15 +75,19 @@ console.log("3. Fit: never stretched, bounded trim around the focal point, blurr
       assert.equal(heroFills(a, box.width, box.height), Math.abs(k.width - box.width) < 1e-6 && Math.abs(k.height - box.height) < 1e-6, "heroFills agrees with the CSS formula");
     }
   }
-  // Live banner (2048×768) at the defaults: fills 1440×800 desktops; a 3:4 phone image fills a 390×500 phone.
+  // Live banner (2048×768): fills a 1440×800 desktop; a 3:4 phone image fills a 390×500 phone.
   const live = 2048 / 768;
   assert.ok(heroFills(live, 1440, 800), "live banner fills the 1440px desktop hero at 800px");
-  assert.ok(heroFills(live, 1366, HERO_HEIGHT_DEFAULT.desktop), "live banner fills 1366px laptops and wider at the default desktop height");
+  // At the defaults the live banner fills every desktop from 1024px and every tablet width (no blurred bands); a 3:4 phone image is shown whole.
+  for (const w of [1024, 1366, 1440, 1920]) assert.ok(heroFills(live, w, HERO_HEIGHT_DEFAULT.desktop), `live banner fills a ${w}px desktop at the default height`);
+  for (const w of [640, 768, 820, 1023]) assert.ok(heroFills(live, w, HERO_HEIGHT_DEFAULT.tablet), `live banner fills a ${w}px tablet at the default height`);
+  assert.ok(heroFills(0.75, 390, HERO_HEIGHT_DEFAULT.mobile) && Math.abs(390 / HERO_HEIGHT_DEFAULT.mobile - 0.75) < 1e-9, "3:4 phone image exactly fits the 390px phone hero");
   assert.ok(heroFills(0.75, 390, 500), "3:4 portrait mobile image fills the 390px phone hero at 500px");
   // Backdrop only where space can appear, per kind of screen; never on phones (always covered).
   const need = heroBackdropNeed(live, HERO_HEIGHT_DEFAULT);
   assert.equal(need.mobile, false, "phones: full cover around the mobile focal point, no backdrop");
-  assert.equal(need.tablet, true, "wide banner in a 650px tablet hero leaves space: backdrop there");
+  assert.equal(need.tablet, false, "wide banner fills the default tablet hero at every tablet width: no backdrop");
+  assert.equal(heroBackdropNeed(live, { ...HERO_HEIGHT_DEFAULT, tablet: 650 }).tablet, true, "wide banner in a 650px tablet hero leaves space: backdrop there");
   assert.deepEqual(heroBackdropNeed(undefined, HERO_HEIGHT_DEFAULT), { desktop: false, tablet: false, mobile: false }, "unknown shape: plain cover, no backdrop");
   assert.equal(heroBackdropClass({ desktop: false, tablet: false, mobile: false }), null, "never needed: never downloaded");
   assert.equal(heroBackdropClass({ desktop: true, tablet: false, mobile: true }, "wider"), "hidden sm:hidden lg:block");
