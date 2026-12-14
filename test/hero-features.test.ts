@@ -16,7 +16,7 @@ console.log("--- Testing hero heights, sizing and the benefits row ---");
 
 console.log("1. Hero height settings: defaults, limits, published-or-default...");
 {
-  assert.deepEqual(HERO_HEIGHT_DEFAULT, { desktop: 800, tablet: 650, mobile: 500 }, "recommended starting heights");
+  assert.deepEqual(HERO_HEIGHT_DEFAULT, { desktop: 850, tablet: 680, mobile: 520 }, "recommended starting heights");
   for (const d of ["desktop", "tablet", "mobile"] as const) {
     const { min, max } = HERO_HEIGHT_RANGE[d];
     assert.ok(min <= HERO_HEIGHT_DEFAULT[d] && HERO_HEIGHT_DEFAULT[d] <= max, `${d}: default within its slider`);
@@ -37,7 +37,7 @@ console.log("1. Hero height settings: defaults, limits, published-or-default..."
   assert.deepEqual(resolveHeroHeight([{ payload: { desktop: 1 } }]), HERO_HEIGHT_DEFAULT, "invalid stored value: defaults");
   assert.deepEqual(resolveHeroHeight([{ payload: { desktop: 840, tablet: 620, mobile: 480 } }]), { desktop: 840, tablet: 620, mobile: 480 });
   assert.ok(CMS_MODULES.some((m) => m.id === HERO_HEIGHT_MODULE.id && m.kind === "singleton"), "registered (generic admin API, draft/publish, cache tags)");
-  console.log("   ✓ 800/650/500 defaults, bounded sliders, strict schema, defaults until published");
+  console.log("   ✓ 850/680/520 defaults, bounded sliders, strict schema, defaults until published");
 }
 
 console.log("2. Slides: global heights by default, optional override, old records unchanged...");
@@ -78,6 +78,7 @@ console.log("3. Fit: never stretched, bounded trim around the focal point, blurr
   // Live banner (2048×768) at the defaults: fills 1440×800 desktops; a 3:4 phone image fills a 390×500 phone.
   const live = 2048 / 768;
   assert.ok(heroFills(live, 1440, 800), "live banner fills the 1440px desktop hero at 800px");
+  assert.ok(heroFills(live, 1366, HERO_HEIGHT_DEFAULT.desktop), "live banner fills 1366px laptops and wider at the default desktop height");
   assert.ok(heroFills(0.75, 390, 500), "3:4 portrait mobile image fills the 390px phone hero at 500px");
   // Backdrop only where space can appear, per kind of screen; never on phones (always covered).
   const need = heroBackdropNeed(live, HERO_HEIGHT_DEFAULT);
