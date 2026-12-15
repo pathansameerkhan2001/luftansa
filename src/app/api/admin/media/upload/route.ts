@@ -4,6 +4,7 @@ import { withAdmin } from "@/lib/auth/require-admin";
 import { getAssetUrl } from "@/lib/assets";
 import { getDataServices } from "@/lib/db/client";
 import { registerMedia } from "@/lib/media/library";
+import { optimizeMp4ForWeb } from "@/lib/media/mp4-optimize";
 import { getMediaStorage } from "@/lib/media/storage";
 import { checkUpload, cleanFilename, isLibraryFolder, libraryObjectKey } from "@/lib/media/upload-rules";
 import { isAllowedAssetKey } from "@/lib/s3";
@@ -68,6 +69,12 @@ export const POST = withAdmin(async (request: NextRequest, { session }) => {
   }
   const check = checkUpload(file, bytes.subarray(0, 32));
   if (!check.ok) return NextResponse.json({ error: check.error, message: check.message }, { status: check.status });
+  // MP4 videos (muted hero backgrounds): index moved to the front and unheard audio dropped, losslessly,
+  // so the website can start playing after the first bytes instead of the whole file. Unchanged when not applicable.
+  if (check.kind === "video" && file.type === "video/mp4") {
+    const optimized = optimizeMp4ForWeb(bytes);
+    if (optimized.changed) bytes = optimized.bytes;
+  }
 
   const now = new Date();
   let key: string;
@@ -113,7 +120,7 @@ export const POST = withAdmin(async (request: NextRequest, { session }) => {
           key,
           kind: check.kind,
           contentType: file.type,
-          sizeBytes: file.size,
+          sizeBytes: bytes.length,
           originalFilename: file.name,
           folder: recordFolder,
           width: optionalNumber(formData.get("width")),
@@ -131,5 +138,5 @@ export const POST = withAdmin(async (request: NextRequest, { session }) => {
     return NextResponse.json({ error: "database_not_configured", message: "The database is not available." }, { status: 503 });
   }
 
-  return NextResponse.json({ ok: true, key, publicUrl: getAssetUrl(key), sizeBytes: file.size, kind: check.kind, ...(mediaId ? { mediaId } : {}) });
+  return NextResponse.json({ ok: true, key, publicUrl: getAssetUrl(key), sizeBytes: bytes.length, kind: check.kind, ...(mediaId ? { mediaId } : {}) });
 });

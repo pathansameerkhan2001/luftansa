@@ -22,30 +22,43 @@ export const isVersionedKey = (key: string) => VERSIONED_KEY.test(key);
 export const mediaCacheControl = (key: string) => (isVersionedKey(key) ? MEDIA_IMMUTABLE_CACHE_CONTROL : MEDIA_CACHE_CONTROL);
 
 /**
- * Largest byte range served per request. Ranges are returned as a buffered
- * slice with an exact Content-Length (Safari is strict about 206 responses,
- * and buffered serverless responses must stay well below ~4.5 MB). Longer
- * requested ranges are shortened, which RFC 9110 allows: Content-Range states
- * what was sent and the player requests the next slice.
+ * Largest byte range served per request. Each range is sent with an exact
+ * Content-Length (Safari is strict about 206 responses); longer requested
+ * ranges are shortened, which RFC 9110 allows: Content-Range states what was
+ * sent and the player requests the next slice.
  */
 export const MAX_RANGE_BYTES = 2 * 1024 * 1024;
 
-async function readAll(stream: ReadableStream<Uint8Array>, expected: number): Promise<Uint8Array<ArrayBuffer>> {
-  const out = new Uint8Array(new ArrayBuffer(expected));
-  let offset = 0;
+/**
+ * The slice as it arrives from storage, streamed with exactly `expected` bytes.
+ * Streaming (not buffering the whole slice first) lets a video's first bytes,
+ * and so its first frame, reach the visitor while the rest is still being read
+ * from storage. Extra bytes are dropped; a short read errors the response, so
+ * the player retries instead of receiving a body shorter than Content-Length.
+ */
+export function exactLengthStream(stream: ReadableStream<Uint8Array>, expected: number): ReadableStream<Uint8Array> {
   const reader = stream.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    out.set(value.subarray(0, Math.max(0, expected - offset)), offset);
-    offset += value.length;
-    if (offset >= expected) {
-      await reader.cancel().catch(() => {});
-      break;
-    }
-  }
-  if (offset < expected) throw new Error("Short read");
-  return out;
+  let sent = 0;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (done) {
+        if (sent < expected) controller.error(new Error("Short read"));
+        else controller.close();
+        return;
+      }
+      const chunk = value.subarray(0, Math.max(0, expected - sent));
+      sent += chunk.length;
+      if (chunk.length) controller.enqueue(chunk);
+      if (sent >= expected) {
+        controller.close();
+        await reader.cancel().catch(() => {});
+      }
+    },
+    cancel(reason) {
+      return reader.cancel(reason).catch(() => {});
+    },
+  });
 }
 
 function baseHeaders(info: StoredObjectInfo, key: string): Headers {
@@ -119,8 +132,7 @@ export async function serveMedia(
       if (method === "HEAD") return new Response(null, { status: 206, headers: h });
       const obj = await storage.read(key, range);
       if (!obj) return notFound();
-      const bytes = await readAll(obj.body, length);
-      return new Response(bytes, { status: 206, headers: h });
+      return new Response(exactLengthStream(obj.body, length), { status: 206, headers: h });
     }
 
     const h = baseHeaders(info, key);
