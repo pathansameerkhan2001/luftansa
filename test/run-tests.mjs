@@ -6,6 +6,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const emptyPath = path.join(__dirname, "empty.js");
 
 const jiti = createJiti(import.meta.url, {
+  // Components (.tsx) can be rendered with react-dom/server in tests (React's automatic JSX runtime).
+  jsx: { runtime: "automatic" },
   alias: {
     "server-only": emptyPath,
     "@": path.join(__dirname, "..", "src"),
@@ -128,3 +130,6 @@ await jiti.import("./motion-performance.test.ts");
 
 console.log("\nLoading botanical.test.ts via jiti...");
 await jiti.import("./botanical.test.ts");
+
+console.log("\nLoading hero-video.test.ts via jiti...");
+await jiti.import("./hero-video.test.ts");
