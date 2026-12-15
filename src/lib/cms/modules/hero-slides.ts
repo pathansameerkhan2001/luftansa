@@ -7,10 +7,11 @@
  *   hero-settings   singleton: autoplay, seconds per slide, transition.
  *
  * A slide has the same content as the single Hero Section (src/lib/cms/modules/hero.ts):
- * a desktop image (required: it is also the poster shown while a video loads,
- * if it fails and for visitors who prefer reduced motion), an optional desktop
- * video, an optional mobile image and video (phones never download the desktop
- * video), focal points, and an optional heading, description (`subtitle`) and
+ * an optional desktop image (also the poster shown while a video loads, if it
+ * fails and for visitors who prefer reduced motion; without one, tablets and
+ * desktops show the mobile image, or the built-in hero image), an optional
+ * desktop video, an optional mobile image and video (phones never download the
+ * desktop video), focal points, and an optional heading, description (`subtitle`) and
  * button. A slide uses the global hero heights (Admin → Hero → Hero height,
  * src/lib/cms/modules/hero-height.ts) unless it has its own `height`
  * (optional; slides saved before heights existed simply have none).

@@ -43,8 +43,8 @@ export function fromDraft(draft: Record<string, unknown> | undefined): HeroForm 
   if (!parsed.success) return EMPTY;
   const p = parsed.data;
   return {
-    desktopImageKey: p.desktop.image.key,
-    desktopAlt: p.desktop.image.alt,
+    desktopImageKey: p.desktop.image?.key,
+    desktopAlt: p.desktop.image?.alt ?? "",
     desktopFocal: p.desktop.focal,
     desktopVideoKey: p.desktop.video?.key,
     mobileImageKey: p.mobile.image?.key,
@@ -63,7 +63,7 @@ export function fromDraft(draft: Record<string, unknown> | undefined): HeroForm 
 export function toDraft(f: HeroForm) {
   return {
     desktop: {
-      image: { key: f.desktopImageKey ?? "", alt: f.desktopAlt },
+      ...(f.desktopImageKey ? { image: { key: f.desktopImageKey, alt: f.desktopAlt } } : {}),
       focal: f.desktopFocal,
       ...(f.desktopVideoKey ? { video: { key: f.desktopVideoKey } } : {}),
     },

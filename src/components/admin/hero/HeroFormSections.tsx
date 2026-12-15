@@ -57,18 +57,17 @@ export function AltField({ id, value, error, onChange }: { id: string; value: st
 export function HeroImagesSection({ idPrefix, form, errors, library, set }: { idPrefix: string; form: HeroForm; errors: Errors; library: MediaLibraryState; set: (patch: Partial<HeroForm>) => void }) {
   const videoLimit = library.limits ? formatBytes(library.limits.videoBytes) : "4 MB";
   return (
-    <Card icon={<Images className="size-4.5" strokeWidth={1.5} />} title="Hero images" description="Desktop and tablet screens show the desktop image; phones show the mobile image, or the desktop image when there is none.">
+    <Card icon={<Images className="size-4.5" strokeWidth={1.5} />} title="Hero images" description="Both images are optional. Desktop and tablet screens show the desktop image, or the mobile image when there is none; phones show the mobile image, or the desktop image when there is none. With neither, the default hero image is shown.">
       <div className="grid gap-6 lg:grid-cols-2">
         <MediaField
           id={`${idPrefix}-desktop-image`}
           label="Desktop image"
           kind="image"
-          required
           folder="hero"
           library={library}
           value={form.desktopImageKey}
           error={errors.desktopImage}
-          help="A wide landscape photo works best (for example 2400×1350 or larger). Also shown while a video loads."
+          help="A wide landscape photo works best (for example 2400×1350 or larger). Also shown while a video loads. If empty, desktops and tablets show the mobile image."
           onChange={(key, asset) => set({ desktopImageKey: key, ...(key && !form.desktopAlt && asset?.alt ? { desktopAlt: asset.alt } : {}), ...(key ? {} : { desktopAlt: "" }) })}
         >
           <AltField id={`${idPrefix}-desktop-alt`} value={form.desktopAlt} error={errors.desktopAlt} onChange={(desktopAlt) => set({ desktopAlt })} />
@@ -235,13 +234,22 @@ export function FitHints({ desktop, mobile, heights }: { desktop: Asset; mobile:
 export function ImagePositionSection({ idPrefix, form, library, heights, set }: { idPrefix: string; form: HeroForm; library: MediaLibraryState; heights: HeroHeight; set: (patch: Partial<HeroForm>) => void }) {
   const desktopAsset = form.desktopImageKey ? library.byKey.get(form.desktopImageKey) : undefined;
   const mobileAsset = form.mobileImageKey ? library.byKey.get(form.mobileImageKey) : undefined;
+  const desktopFocalSrc = (desktopAsset ?? mobileAsset)?.url;
   const mobileFocalSrc = (mobileAsset ?? desktopAsset)?.url;
   return (
     <Card icon={<Crop className="size-4.5" strokeWidth={1.5} />} title="Image position" description="Click the most important part of each image (a bottle, the logo): it stays in view when the image is trimmed to fit the hero.">
-      {desktopAsset || mobileFocalSrc ? (
+      {desktopFocalSrc || mobileFocalSrc ? (
         <>
           <div className="grid gap-6 lg:grid-cols-2">
-            {desktopAsset ? <FocalPointPicker id={`${idPrefix}-desktop-focal`} src={desktopAsset.url} label="Desktop and tablet focal point" value={form.desktopFocal} onChange={(desktopFocal) => set({ desktopFocal })} /> : null}
+            {desktopFocalSrc ? (
+              <FocalPointPicker
+                id={`${idPrefix}-desktop-focal`}
+                src={desktopFocalSrc}
+                label={desktopAsset ? "Desktop and tablet focal point" : "Desktop and tablet focal point (on the mobile image)"}
+                value={form.desktopFocal}
+                onChange={(desktopFocal) => set({ desktopFocal })}
+              />
+            ) : null}
             {mobileFocalSrc ? (
               <FocalPointPicker
                 id={`${idPrefix}-mobile-focal`}
@@ -252,10 +260,10 @@ export function ImagePositionSection({ idPrefix, form, library, heights, set }: 
               />
             ) : null}
           </div>
-          <FitHints desktop={desktopAsset} mobile={mobileAsset} heights={heights} />
+          <FitHints desktop={desktopAsset ?? mobileAsset} mobile={mobileAsset} heights={heights} />
         </>
       ) : (
-        <p className="text-[13px] text-brand-text/60">Choose a desktop image first.</p>
+        <p className="text-[13px] text-brand-text/60">Choose a desktop or mobile image to set its focal point. Without one, the default hero image is shown.</p>
       )}
     </Card>
   );
