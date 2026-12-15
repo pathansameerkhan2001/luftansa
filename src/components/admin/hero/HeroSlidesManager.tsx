@@ -8,8 +8,8 @@
  *     Active = published; inactive = kept but not shown. Saving an active
  *     slide puts it live straight away (as with Instagram Reels).
  *   - Each slide has the Hero Section's fields (shared form and validation):
- *     desktop image (required) and optional video, optional mobile image and
- *     video, focal points, heading, description and button.
+ *     optional desktop image and video, optional mobile image and video,
+ *     focal points, heading, description and button.
  *   - Settings: autoplay, seconds per slide and transition (published on save).
  *
  * Uploads use the Media Library (server-checked type, contents and size);
@@ -34,7 +34,7 @@ import { HeightSliders, HeroImagesSection, ImagePositionSection, TextButtonSecti
 /** Preview URL for a Media Library key (the library's URL when known, else the /media route). */
 const mediaUrl = (library: MediaLibraryState, key: string) => library.byKey.get(key)?.url ?? `/media/${key.split("/").map(encodeURIComponent).join("/")}`;
 const sortEntries = (list: readonly CmsEntry[]) => [...list].sort((a, b) => a.displayOrder - b.displayOrder || a.id.localeCompare(b.id));
-const slideTitle = (d: Partial<HeroSlidePayload>) => d.heading || d.desktop?.image?.alt || "Image-only slide";
+const slideTitle = (d: Partial<HeroSlidePayload>) => d.heading || d.desktop?.image?.alt || d.mobile?.image?.alt || "Image-only slide";
 const heightText = (h: HeroHeight) => `Desktop ${h.desktop}px · Tablet ${h.tablet}px · Mobile ${h.mobile}px`;
 
 /* ---------------------------------------------------------------- editor --- */
@@ -82,7 +82,7 @@ function SlideEditor({ entry, library, globalHeights, onClose, onSaved }: { entr
   const check = validateSlide(form);
   const errors: Errors = showErrors && !check.ok ? check.errors : {};
   const heights = form.height ?? globalHeights;
-  // Live preview of this slide with the unsaved changes (once a desktop image and its description are set).
+  // Live preview of this slide with the unsaved changes (once the form is valid).
   const previewForm = useDebounced(formDirty && check.ok ? encodePreviewForm({ slide: toDraft(form) }) : "");
   const previewSrc = entry || previewForm ? `/admin/preview/hero-slides?${[entry ? `slide=${encodeURIComponent(entry.id)}` : "", previewForm ? `form=${previewForm}` : ""].filter(Boolean).join("&")}` : null;
 
@@ -129,7 +129,7 @@ function SlideEditor({ entry, library, globalHeights, onClose, onSaved }: { entr
         {previewSrc ? (
           <PreviewFrame devices={HERO_PREVIEW_DEVICES} title="Hero slide" draftLabel={previewForm ? "Draft · unsaved changes" : "Saved draft"} draftSrc={previewSrc} liveSrc={previewSrc} hasLive={false} reloadKey={entry?.version ?? "new"} />
         ) : (
-          <p className="text-[13px] text-brand-text/60">Choose a desktop image and describe it to see the preview.</p>
+          <p className="text-[13px] text-brand-text/60">Fill in this slide to see the preview (fix any highlighted field first).</p>
         )}
       </Card>
 
@@ -381,14 +381,16 @@ export function HeroSlidesManager() {
               const isActive = entry.status === "PUBLISHED";
               const title = slideTitle(d);
               const hasVideo = Boolean(d.desktop?.video || d.mobile?.video);
+              // The image desktops show: the desktop image, else the mobile image.
+              const thumbKey = d.desktop?.image?.key ?? d.mobile?.image?.key;
               return (
                 <li key={entry.id} className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap" data-slide-row={entry.id}>
                   <span className="w-6 text-center text-[13px] font-semibold text-brand-text/50 tabular-nums" aria-label={`Position ${i + 1}`}>
                     {i + 1}
                   </span>
                   <div aria-hidden="true" className="relative h-[54px] w-24 shrink-0 overflow-hidden rounded-lg bg-brand-cream ring-1 ring-brand-gold/30">
-                    {d.desktop?.image?.key ? (
-                      <Image src={mediaUrl(library, d.desktop.image.key)} alt="" fill sizes="96px" className="object-cover" style={d.desktop.focal ? { objectPosition: `${d.desktop.focal.x}% ${d.desktop.focal.y}%` } : undefined} />
+                    {thumbKey ? (
+                      <Image src={mediaUrl(library, thumbKey)} alt="" fill sizes="96px" className="object-cover" style={d.desktop?.focal ? { objectPosition: `${d.desktop.focal.x}% ${d.desktop.focal.y}%` } : undefined} />
                     ) : null}
                   </div>
                   <div className="min-w-0 flex-1">

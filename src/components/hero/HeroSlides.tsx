@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ImgHTMLAttributes, type PointerEvent } from "react";
 import type { HeroHeight } from "@/lib/cms/modules/hero-height";
 import type { HeroTransition } from "@/lib/cms/modules/hero-slides";
@@ -37,6 +37,9 @@ export interface HeroSlideClient {
 /** 1×1 transparent GIF: what a <picture> resolves to on the breakpoint where it is hidden (downloads nothing real). */
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const SWIPE_PX = 48;
+/** Previous/Next buttons: a quiet ivory disc with a gold hairline (the CTA's palette), stacked at the left edge, vertically centred. */
+const NAV_BUTTON =
+  "inline-flex size-10 items-center justify-center rounded-full bg-brand-ivory/85 text-brand-black ring-1 ring-brand-gold/50 shadow-[0_8px_20px_-10px_rgba(23,23,23,0.45)] backdrop-blur-sm transition-[background-color,scale] duration-300 hover:bg-brand-ivory active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none sm:size-11 lg:size-12";
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (cb: () => void) => {
   const mq = window.matchMedia(reducedQuery);
@@ -92,9 +95,11 @@ function SlideImage({ img, alt, position, aspect, hideOn, phoneQuery, widerQuery
  *   video, and nothing plays with reduced motion (HeroVideo).
  * - Autoplay (setting): pauses on hover, keyboard focus,
  *   while off-screen and while the tab is hidden; never with reduced motion.
- * - No on-screen controls (no arrows, no pagination): the design shows the
- *   slides only. Visitors can still swipe on touch screens, and use the
- *   Left/Right arrow keys while focus is inside the hero (e.g. on a CTA).
+ * - Controls: Previous/Next buttons stacked at the left edge, vertically
+ *   centred (two or more slides only; no pagination). Visitors can also swipe
+ *   on touch screens and use the Left/Right arrow keys while focus is inside
+ *   the hero. Only keyboard focus pauses autoplay: a clicked or tapped button
+ *   keeps focus, which must not stop the slideshow for good.
  * - Inactive slides are aria-hidden and inert (their links are not focusable);
  *   slide changes are announced politely only while not autoplaying.
  */
@@ -203,6 +208,7 @@ export function HeroSlides({
   const boxStyle = heroHeightStyle(slides[active]?.heights ?? slides[0].heights) as CSSProperties;
   const heightsVary = slides.some((s) => s.heights.desktop !== slides[0].heights.desktop || s.heights.tablet !== slides[0].heights.tablet || s.heights.mobile !== slides[0].heights.mobile);
   const animate = !reduced;
+  const hasControls = count > 1;
 
   return (
     <section
@@ -215,7 +221,7 @@ export function HeroSlides({
       data-hero-autoplay={running ? "running" : "paused"}
       onPointerEnter={(e) => e.pointerType === "mouse" && setHovering(true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && setHovering(false)}
-      onFocus={() => setFocusWithin(true)}
+      onFocus={(e) => setFocusWithin((e.target as HTMLElement).matches(":focus-visible"))}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false);
       }}
@@ -294,9 +300,10 @@ export function HeroSlides({
                 {slide.heading || slide.subtitle || slide.cta ? (
                   <>
                     <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/65 via-black/20 to-transparent sm:bg-gradient-to-r sm:from-black/60 sm:via-black/25" />
-                    {/* Phones: the text sits near the bottom edge (no controls bar to clear any more). */}
+                    {/* Phones: the text sits near the bottom edge (the Previous/Next buttons are at the left, vertically centred). */}
                     <div className="absolute inset-x-0 bottom-0 z-10 pb-8 sm:inset-y-0 sm:flex sm:items-center sm:pb-0">
-                      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
+                      {/* With the Previous/Next buttons, the text keeps clear of them until the page margin is wide enough. */}
+                      <div className={`mx-auto w-full max-w-7xl ${hasControls ? "pr-5 pl-16 sm:pr-8 sm:pl-24 lg:pr-10 min-[1440px]:pl-10" : "px-5 sm:px-8 lg:px-10"}`}>
                         <div className="max-w-xl text-white" {...(slide.heading ? { "aria-labelledby": headingId } : {})}>
                           {/* h2: the homepage keeps one stable h1 (src/app/page.tsx). */}
                           {slide.heading ? (
@@ -326,6 +333,16 @@ export function HeroSlides({
             );
           })}
         </div>
+        {hasControls ? (
+          <div className="absolute top-1/2 left-3 z-20 flex -translate-y-1/2 flex-col gap-2.5 sm:left-6 sm:gap-3 lg:left-8" data-hero-controls>
+            <button type="button" onClick={() => step(-1)} aria-label="Previous slide" className={NAV_BUTTON} data-hero-prev>
+              <ArrowLeft aria-hidden="true" className="size-4 sm:size-[18px]" strokeWidth={1.75} />
+            </button>
+            <button type="button" onClick={() => step(1)} aria-label="Next slide" className={NAV_BUTTON} data-hero-next>
+              <ArrowRight aria-hidden="true" className="size-4 sm:size-[18px]" strokeWidth={1.75} />
+            </button>
+          </div>
+        ) : null}
       </div>
     </section>
   );

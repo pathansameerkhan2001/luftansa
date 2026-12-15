@@ -203,14 +203,19 @@ console.log("7. Storefront: precedence, loading, accessibility...");
   assert.match(slides, /const playing = autoplay && count > 1 && !reduced;/, "no autoplay with reduced motion");
   assert.match(slides, /const running = playing && !hovering && !focusWithin && inView && pageVisible;/, "pauses on hover, focus, off-screen, hidden tab");
   assert.doesNotMatch(slides, /Pause hero slideshow|data-hero-toggle/, "no visible Pause button");
-  // Design: no on-screen arrows or pagination over the hero (removed entirely, not hidden).
-  assert.doesNotMatch(slides, /Previous slide|Next slide|Show slide|data-hero-controls|ChevronLeft|ChevronRight/, "no arrow or pagination controls");
+  // Design: Previous/Next buttons at the left, vertically centred, only with two or more slides; no pagination.
+  assert.match(slides, /const hasControls = count > 1;/, "buttons only when there is somewhere to go");
+  assert.match(slides, /absolute top-1\/2 left-3 z-20 flex -translate-y-1\/2 flex-col[^"]*" data-hero-controls/, "stacked at the left edge, vertically centred");
+  assert.match(slides, /onClick=\{\(\) => step\(-1\)\} aria-label="Previous slide"[\s\S]*onClick=\{\(\) => step\(1\)\} aria-label="Next slide"/, "Previous and Next step through the slides (wrapping)");
+  assert.doesNotMatch(slides, /Show slide|data-hero-dots|ChevronLeft|ChevronRight/, "no pagination");
+  assert.match(slides, /onFocus=\{\(e\) => setFocusWithin\(\(e\.target as HTMLElement\)\.matches\(":focus-visible"\)\)\}/, "a clicked button never pauses autoplay for good: only keyboard focus does");
+  assert.match(slides, /hasControls \? "pr-5 pl-16 sm:pr-8 sm:pl-24 lg:pr-10 min-\[1440px\]:pl-10" : "px-5 sm:px-8 lg:px-10"/, "slide text keeps clear of the buttons"); 
   assert.match(slides, /onPointerUp=\{onPointerUp\}/, "swipe still changes slides on touch screens");
   assert.match(slides, /e\.key === "ArrowRight" \|\| e\.key === "ArrowLeft"/, "arrow keys still change slides");
   assert.match(slides, /touch-pan-y/, "vertical scrolling stays native; horizontal swipe changes slides");
   assert.match(slides, /isActive && render && \(slide\.desktop\.videoSrc \|\| slide\.mobile\.videoSrc\)/, "only the visible slide's video is mounted");
   assert.match(slides, /\(max-width: \$\{phoneMaxWidth\}px\)/, "art direction: phones download only their own image");
-  console.log("   ✓ slides before the single hero, LCP protected, no on-screen controls (swipe and keys kept), reduced motion");
+  console.log("   ✓ slides before the single hero, LCP protected, Previous/Next buttons (swipe and keys kept), reduced motion");
 }
 
 console.log("8. Admin: page, navigation, preview...");

@@ -3,7 +3,7 @@ import { getImageProps } from "next/image";
 import { getAssetUrl } from "@/lib/assets";
 import { MOBILE_MAX_WIDTH_PX, visibilityClassName } from "@/lib/cms/fields";
 import { loadPublished } from "@/lib/cms/loader";
-import { HERO_MODULE, heroPayloadSchema, resolveHeroView, type HeroPayload } from "@/lib/cms/modules/hero";
+import { HERO_MODULE, heroImageKeys, heroPayloadSchema, resolveHeroView, type HeroPayload } from "@/lib/cms/modules/hero";
 import { HERO_HEIGHT_MODULE, resolveHeroHeight, type HeroHeight } from "@/lib/cms/modules/hero-height";
 import { HERO_SETTINGS_MODULE, HERO_SLIDES_MODULE, heroSlidePayloadSchema, resolveHeroSettings, slideHeroHeight, type HeroSettings } from "@/lib/cms/modules/hero-slides";
 import { getImageAspect } from "@/lib/media/image-aspect";
@@ -47,9 +47,9 @@ export async function renderHeroPayload(payload: unknown, visibility: { desktop:
   const className = visibilityClassName(visibility);
   if (className === null) return null;
   // Image shapes let each image fill the box within the safe trim limits; unknown → a plain cover.
-  const desktopKey = parsed.data.desktop.image.key;
-  const mobileKey = parsed.data.mobile.image?.key;
-  const [desktop, mobile] = await Promise.all([getImageAspect(desktopKey), mobileKey && mobileKey !== desktopKey ? getImageAspect(mobileKey) : undefined]);
+  // Each screen's image (the other screen's when one is missing; none: the built-in image, a plain cover).
+  const { desktop: desktopKey, mobile: mobileKey } = heroImageKeys(parsed.data);
+  const [desktop, mobile] = await Promise.all([desktopKey ? getImageAspect(desktopKey) : undefined, mobileKey && mobileKey !== desktopKey ? getImageAspect(mobileKey) : undefined]);
   return <HeroBanner view={resolveHeroView(parsed.data, getAssetUrl)} heights={heights} className={className} aspects={{ desktop, mobile: mobileKey === desktopKey ? desktop : mobile }} />;
 }
 
@@ -89,12 +89,10 @@ export async function renderHeroSlides(items: readonly { id: string; payload: un
 
   // Every slide's image shapes (cached per image), so each one is fitted by the same rule as the Hero Section.
   const aspects = await Promise.all(
-    valid.map(({ payload }) =>
-      Promise.all([
-        getImageAspect(payload.desktop.image.key),
-        payload.mobile.image && payload.mobile.image.key !== payload.desktop.image.key ? getImageAspect(payload.mobile.image.key) : undefined,
-      ]),
-    ),
+    valid.map(({ payload }) => {
+      const keys = heroImageKeys(payload);
+      return Promise.all([keys.desktop ? getImageAspect(keys.desktop) : undefined, keys.mobile && keys.mobile !== keys.desktop ? getImageAspect(keys.mobile) : undefined]);
+    }),
   );
 
   const slides: HeroSlideClient[] = valid.map(({ id, payload }, i) => {
@@ -102,7 +100,7 @@ export async function renderHeroSlides(items: readonly { id: string; payload: un
     const heights = slideHeroHeight(payload, globalHeights);
     const separateMobile = Boolean(payload.mobile.image) && (view.mobile.imageSrc !== view.desktop.imageSrc || view.mobile.alt !== view.desktop.alt);
     const [dA, mA0] = aspects[i];
-    const mA = separateMobile ? (mA0 ?? (payload.mobile.image?.key === payload.desktop.image.key ? dA : undefined)) : dA;
+    const mA = separateMobile ? (mA0 ?? (payload.mobile.image?.key === payload.desktop.image?.key ? dA : undefined)) : dA;
     // Only where this slide's image may leave space in the box: tablets and desktops (phones always cover). Lazy, tiny; never downloaded otherwise.
     const desktopBackdrop = heroBackdropClass(heroBackdropNeed(dA, heights), "wider");
     return {

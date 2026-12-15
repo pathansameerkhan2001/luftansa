@@ -60,7 +60,7 @@ export default async function HeroPreviewPage({ searchParams }: { searchParams: 
   } else if (version === "draft" && (unsavedHero || entry)) {
     body = (
       <>
-        {(await renderHeroPayload(unsavedHero ?? entry?.draft, visibility, heights)) ?? <Notice>This hero is incomplete: choose a desktop image and describe it.</Notice>}
+        {(await renderHeroPayload(unsavedHero ?? entry?.draft, visibility, heights)) ?? <Notice>This hero is incomplete: check the highlighted fields (for example the alt text of an image).</Notice>}
         {!visibility.mobile ? <Notice className="sm:hidden">Hidden on phones (visibility setting).</Notice> : null}
         {!visibility.desktop ? <Notice className="hidden sm:block">Hidden on tablets and desktops (visibility setting).</Notice> : null}
       </>

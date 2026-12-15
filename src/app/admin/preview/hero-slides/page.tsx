@@ -50,7 +50,7 @@ export default async function HeroSlidesPreviewPage({ searchParams }: { searchPa
     const payload = unsavedSlide ?? entry?.draft;
     const parsed = heroSlidePayloadSchema.safeParse(payload);
     const heights = slideHeroHeight(parsed.success ? parsed.data : {}, previewHeroHeight(heightEntry, "draft"));
-    body = payload ? ((await renderHeroPayload(payload, { desktop: true, mobile: true }, heights)) ?? <Notice>This slide is incomplete: choose a desktop image and describe it.</Notice>) : <Notice>{params.slide ? "Slide not found." : "Choose a desktop image to see this slide."}</Notice>;
+    body = payload ? ((await renderHeroPayload(payload, { desktop: true, mobile: true }, heights)) ?? <Notice>This slide is incomplete: check the highlighted fields (for example the alt text of an image).</Notice>) : <Notice>{params.slide ? "Slide not found." : "Fill in this slide to see it."}</Notice>;
   } else {
     const [entries, settingsEntry, heightEntry] = await Promise.all([listEntries(data.repo, HERO_SLIDES_MODULE), getEntry(data.repo, HERO_SETTINGS_MODULE, "main").catch(() => null), loadHeightEntry(data.repo)]);
     const heights = previewHeroHeight(heightEntry, version);

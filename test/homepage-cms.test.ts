@@ -11,7 +11,8 @@ import { hasBeenPublished, resolvePublished } from "@/lib/cms/published";
 import { CMS_MODULES, getCmsModule } from "@/lib/cms/registry";
 import type { CmsModuleDefinition } from "@/lib/cms/schemas";
 import { isSafeHref, mediaKeySchema, optionalCtaSchema, visibilityClassName, MOBILE_MEDIA_QUERY } from "@/lib/cms/fields";
-import { HERO_MODULE, heroMediaKeys, heroPayloadSchema, resolveHeroView, type HeroPayloadInput } from "@/lib/cms/modules/hero";
+import { HERO_MODULE, heroImageKeys, heroMediaKeys, heroPayloadSchema, resolveHeroView, type HeroPayloadInput } from "@/lib/cms/modules/hero";
+import { HERO_BANNER } from "@/components/hero/hero-banner";
 import { isAllowedAssetKey as sharedIsAllowed } from "@/lib/s3/asset-keys";
 import { isAllowedAssetKey as serverIsAllowed } from "@/lib/s3";
 import { findUsage, MediaInUseError, registerMedia, requestDeletion } from "@/lib/media/library";
@@ -129,13 +130,12 @@ const minimal: HeroPayloadInput = { desktop: { image: { key: "hero/2026-11/1-des
     subtitle: "",
     cta: { label: "Explore the Collection", href: "/#personality-collection" },
   });
-  assert.equal(full.desktop.image.alt, "Desk", "text is trimmed");
+  assert.equal(full.desktop.image?.alt, "Desk", "text is trimmed");
   assert.equal(full.heading, "A heading");
   assert.equal(full.subtitle, undefined, "empty subtitle is not stored");
   assert.deepEqual(heroMediaKeys(full), ["hero/2026-11/1-desk.jpg", "hero/2026-11/2-desk.mp4", "hero/2026-11/3-mob.webp", "hero/2026-11/4-mob.webm"]);
 
   const invalid: [string, unknown][] = [
-    ["desktop image required", { desktop: {}, mobile: {} }],
     ["alt text required", { desktop: { image: { key: "hero/a.jpg", alt: " " } }, mobile: {} }],
     ["mobile image needs alt text", { ...minimal, mobile: { image: { key: "hero/m.jpg", alt: "" } } }],
     ["video in an image slot", { desktop: { image: { key: "hero/a.mp4", alt: "x" } }, mobile: {} }],
@@ -148,6 +148,10 @@ const minimal: HeroPayloadInput = { desktop: { image: { key: "hero/2026-11/1-des
     ["unknown nested fields rejected", { ...minimal, desktop: { ...minimal.desktop, autoplay: false } }],
   ];
   for (const [label, payload] of invalid) assert.ok(!heroPayloadSchema.safeParse(payload).success, label);
+  // The desktop image is optional (the mobile image stays optional too).
+  assert.ok(heroPayloadSchema.safeParse({ desktop: {}, mobile: {} }).success, "no images: valid (the built-in image shows)");
+  assert.ok(heroPayloadSchema.safeParse({ desktop: {}, mobile: { image: { key: "hero/m.jpg", alt: "Mob" } }, heading: "H" }).success, "mobile image only: valid");
+  assert.deepEqual(heroMediaKeys(heroPayloadSchema.parse({ desktop: {}, mobile: { image: { key: "hero/m.jpg", alt: "Mob" } } })), ["hero/m.jpg"]);
   console.log("   ✓ Hero validation verified");
 }
 
@@ -177,6 +181,24 @@ console.log("4. Hero rendering: phones never get the desktop video...");
   assert.equal(both.mobile.videoSrc, "/media/hero/m.mp4");
   assert.equal(both.desktop.videoSrc, undefined);
   assert.deepEqual(both.cta, { label: "Shop", href: "/shop" });
+
+  // No desktop image: tablets and desktops show the mobile image, around the desktop focal point.
+  const mobileOnly = resolveHeroView(heroPayloadSchema.parse({ desktop: { focal: { x: 10, y: 90 }, video: { key: "hero/d.mp4" } }, mobile: { image: { key: "hero/m.jpg", alt: "Mob" } } }), url);
+  assert.equal(mobileOnly.desktop.imageSrc, "/media/hero/m.jpg", "no desktop image: wider screens use the mobile image");
+  assert.equal(mobileOnly.desktop.alt, "Mob");
+  assert.equal(mobileOnly.desktop.position, "10% 90%", "wider screens keep their own focal point");
+  assert.equal(mobileOnly.desktop.videoSrc, "/media/hero/d.mp4", "the desktop video still plays over it");
+  assert.equal(mobileOnly.mobile.imageSrc, "/media/hero/m.jpg");
+  assert.deepEqual(heroImageKeys(heroPayloadSchema.parse({ desktop: {}, mobile: { image: { key: "hero/m.jpg", alt: "Mob" } } })), { desktop: "hero/m.jpg", mobile: "hero/m.jpg" });
+
+  // Neither image: both screens show the built-in hero image (as before anything was published).
+  const none = resolveHeroView(heroPayloadSchema.parse({ desktop: {}, mobile: {}, heading: "H" }), url);
+  assert.equal(none.desktop.imageSrc, HERO_BANNER.src, "no images: the built-in hero image");
+  assert.equal(none.mobile.imageSrc, HERO_BANNER.src);
+  assert.equal(none.desktop.alt, HERO_BANNER.alt);
+  assert.equal(none.heading, "H");
+  assert.deepEqual(heroImageKeys(heroPayloadSchema.parse({ desktop: {}, mobile: {} })), {});
+  assert.equal(resolveHeroView(heroPayloadSchema.parse({ desktop: {}, mobile: {} }), url, { src: "/x.jpg", alt: "X" }).desktop.imageSrc, "/x.jpg", "fallback can be supplied");
   console.log("   ✓ Hero rendering rules verified");
 }
 
@@ -191,7 +213,7 @@ console.log("5. Hero module: registry, publishing and fallback...");
   assert.equal(getCmsModule("not-a-module"), undefined);
 
   const { repo, ctx } = services();
-  await assert.rejects(() => createEntry(ctx, HERO_MODULE, { draft: { desktop: {}, mobile: {} } }), (e: unknown) => e instanceof ValidationError, "invalid hero is refused by the server");
+  await assert.rejects(() => createEntry(ctx, HERO_MODULE, { draft: { desktop: { image: { key: "hero/a.jpg", alt: "" } }, mobile: {} } }), (e: unknown) => e instanceof ValidationError, "invalid hero is refused by the server");
   const created = await createEntry(ctx, HERO_MODULE, { draft: minimal as Record<string, unknown> });
   assert.equal(created.id, "main");
   await assert.rejects(() => createEntry(ctx, HERO_MODULE, { draft: minimal as Record<string, unknown> }), (e: unknown) => e instanceof ConflictError, "only one hero");
@@ -209,7 +231,7 @@ console.log("5. Hero module: registry, publishing and fallback...");
   r = resolvePublished(await listEntries(repo, HERO_MODULE), [], now);
   assert.equal(r.source, "cms");
   assert.equal(r.items.length, 1);
-  assert.deepEqual(heroPayloadSchema.parse(r.items[0].payload).desktop.image.key, "hero/2026-11/1-desk.jpg");
+  assert.deepEqual(heroPayloadSchema.parse(r.items[0].payload).desktop.image?.key, "hero/2026-11/1-desk.jpg");
 
   await unpublishEntry(ctx, HERO_MODULE, "main", live.version);
   r = resolvePublished(await listEntries(repo, HERO_MODULE), [], now);
