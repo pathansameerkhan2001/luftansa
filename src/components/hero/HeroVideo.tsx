@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type SyntheticEvent } from "react";
 // Not "@/lib/cms/fields": that module builds zod schemas and would ship zod to the browser.
 import { MOBILE_MAX_WIDTH_PX, MOBILE_MEDIA_QUERY } from "@/lib/cms/breakpoints";
 
@@ -49,17 +49,27 @@ const sameUrl = (a: string, b: string) => {
  *   hero and no layout shift.
  * - It only plays while on screen: scrolled past, it is paused (no decoding
  *   work below the fold) and resumes when the visitor scrolls back.
+ * - `active` (Hero Slides): a slide's video can be mounted before its slide is
+ *   shown, so it is already loaded when the slideshow reaches it; it plays
+ *   only while its slide is the active one.
+ * - A <source> whose media query does not match fires "error" as the browser
+ *   skips it (HTML spec), and React passes that event on to the <video>'s
+ *   onError. So the <video> has no onError in this mode, and a source error
+ *   counts as a failure only when that source was the one for this screen.
  */
 export function HeroVideo({
   desktopSrc,
   mobileSrc,
   desktopPosition,
   mobilePosition,
+  active = true,
 }: {
   desktopSrc?: string;
   mobileSrc?: string;
   desktopPosition: string;
   mobilePosition: string;
+  /** Hero Slides: whether this video's slide is the one shown. Default: always. */
+  active?: boolean;
 }) {
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
   const reducedMotion = useMediaQuery(REDUCED_MOTION);
@@ -69,7 +79,7 @@ export function HeroVideo({
   const [failed, setFailed] = useState(false);
   const [onScreen, setOnScreen] = useState(true);
   const videoEl = useRef<HTMLVideoElement | null>(null);
-  const paused = !onScreen;
+  const shouldPlay = active && onScreen;
 
   const known = isMobile !== null && reducedMotion !== null;
   const switchToExplicit = () => {
@@ -108,17 +118,23 @@ export function HeroVideo({
     return () => io.disconnect();
   }, [hasVideo, mode, expected]);
 
+  // Play only while wanted (active slide, on screen); otherwise pause, keeping the downloaded data.
+  useEffect(() => {
+    const el = videoEl.current;
+    if (!el) return;
+    if (!shouldPlay) {
+      if (!el.paused) el.pause();
+    } else if (el.paused && el.readyState >= 2) {
+      void el.play().catch(() => undefined);
+    }
+  }, [shouldPlay, mode, failed]);
+
   if (!hasVideo || failed || reducedMotion === true) return null;
   if (mode === "explicit" && !expected) return null;
 
   const common = {
-    ref: (el: HTMLVideoElement | null) => {
-      videoEl.current = el;
-      if (!el) return;
-      if (paused && !el.paused) el.pause();
-      if (!paused && el.paused && el.readyState >= 2) void el.play().catch(() => undefined);
-    },
-    autoPlay: true,
+    ref: videoEl,
+    autoPlay: active,
     muted: true,
     loop: true,
     playsInline: true,
@@ -129,19 +145,29 @@ export function HeroVideo({
     tabIndex: -1,
     // Shown only once frames are actually playing: if autoplay is blocked, the poster image stays.
     onPlaying: () => setPlaying(true),
-    onError: () => setFailed(true),
+    // Ready while its slide is shown (or it loaded before the slide was reached): start now.
+    onCanPlay: (e: SyntheticEvent<HTMLVideoElement>) => {
+      const el = e.currentTarget;
+      if (shouldPlay && el.paused) void el.play().catch(() => undefined);
+      else if (!shouldPlay && !el.paused) el.pause();
+    },
     className: `absolute inset-0 size-full object-cover [object-position:var(--hv-pos-m)] sm:[object-position:var(--hv-pos-d)] transition-opacity duration-700 motion-reduce:transition-none ${playing ? "opacity-100" : "opacity-0"}`,
     style: { "--hv-pos-m": mobilePosition, "--hv-pos-d": desktopPosition } as CSSProperties,
   } as const;
 
   if (mode === "explicit") {
-    return <video key={expected} {...common} src={expected} data-hero-video={isMobile ? "mobile" : "desktop"} />;
+    // One src: an error here is the video failing (keep the poster).
+    return <video key={expected} {...common} src={expected} onError={() => setFailed(true)} data-hero-video={isMobile ? "mobile" : "desktop"} />;
   }
+  // A skipped (non-matching) <source> fires "error" too: only the source for this screen failing counts.
+  const onSourceError = (e: SyntheticEvent<HTMLSourceElement>) => {
+    e.stopPropagation();
+    if (window.matchMedia(e.currentTarget.media).matches) setFailed(true);
+  };
   return (
     <video key="sources" {...common} data-hero-video="auto">
-      {/* The last <source>'s error means none could play: keep the poster. */}
-      {mobileSrc ? <source src={mobileSrc} media={HERO_VIDEO_MEDIA.mobile} type={mobileSrc.endsWith(".webm") ? "video/webm" : "video/mp4"} onError={desktopSrc ? undefined : () => setFailed(true)} /> : null}
-      {desktopSrc ? <source src={desktopSrc} media={HERO_VIDEO_MEDIA.desktop} type={desktopSrc.endsWith(".webm") ? "video/webm" : "video/mp4"} onError={() => setFailed(true)} /> : null}
+      {mobileSrc ? <source src={mobileSrc} media={HERO_VIDEO_MEDIA.mobile} type={mobileSrc.endsWith(".webm") ? "video/webm" : "video/mp4"} onError={onSourceError} /> : null}
+      {desktopSrc ? <source src={desktopSrc} media={HERO_VIDEO_MEDIA.desktop} type={desktopSrc.endsWith(".webm") ? "video/webm" : "video/mp4"} onError={onSourceError} /> : null}
     </video>
   );
 }

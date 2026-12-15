@@ -91,8 +91,9 @@ function SlideImage({ img, alt, position, aspect, hideOn, phoneQuery, widerQuery
  * - Loading: only the first slide is in the server HTML (the page's LCP image,
  *   high priority). The other slides' media are added once the page has
  *   loaded and the browser is idle, so they never compete with it. Videos:
- *   only the visible slide's video is mounted, phones only ever get a mobile
- *   video, and nothing plays with reduced motion (HeroVideo).
+ *   the visible slide's video plays; the next slide's video loads ahead
+ *   (paused, once the page has loaded) so it is ready when reached; phones
+ *   only ever get a mobile video, and nothing plays with reduced motion (HeroVideo).
  * - Autoplay (setting): pauses on hover, keyboard focus,
  *   while off-screen and while the tab is hidden; never with reduced motion.
  * - Controls: Previous/Next buttons stacked at the left edge, vertically
@@ -245,6 +246,7 @@ export function HeroSlides({
           {slides.map((slide, i) => {
             const isActive = i === active;
             const isLeaving = i === previous && !isActive;
+            const isNext = count > 1 && i === (active + 1) % count && !isActive;
             const render = i === 0 || warm;
             // Fade: stacked, opacity. Slide: the incoming slide enters from the side it was asked for; the leaving one exits the other way.
             let layer: string;
@@ -288,12 +290,14 @@ export function HeroSlides({
                   </>
                 ) : null}
 
-                {isActive && render && (slide.desktop.videoSrc || slide.mobile.videoSrc) ? (
+                {/* The shown slide's video, the next slide's (loading ahead, paused, so it is ready when reached) and the leaving one's (through the fade). */}
+                {render && (isActive || isLeaving || isNext) && (slide.desktop.videoSrc || slide.mobile.videoSrc) ? (
                   <HeroVideo
                     desktopSrc={slide.desktop.videoSrc}
                     mobileSrc={slide.mobile.videoSrc}
                     desktopPosition={slide.desktop.position}
                     mobilePosition={slide.mobile.position}
+                    active={isActive}
                   />
                 ) : null}
 

@@ -146,6 +146,17 @@ console.log("3. The hero video is in the server HTML (downloads before the JavaS
   assert.match(video, /onPlaying: \(\) => setPlaying\(true\)/, "revealed only once playing (autoplay blocked: poster stays)");
   assert.match(video, /if \(!el\.paused && el\.readyState >= 2\) setPlaying\(true\);/, "a frame that played before hydration is shown");
   assert.match(video, /\(expected && picked && !sameUrl\(picked, expected\)\) \|\| \(!expected && picked\)/, "wrong or unwanted source corrected once interactive");
+  // Regression (live site, Hero Slides): a <source> whose media does not match fires "error" when skipped, and React
+  // passed it to the <video>'s onError, which removed the video 2 ms after it was added. Only a real failure counts now.
+  assert.match(video, /<video key="sources" \{\.\.\.common\} data-hero-video="auto">/, "no onError on the <video> with <source> children");
+  assert.doesNotMatch(video.slice(video.indexOf("const common = {"), video.indexOf("if (mode === \"explicit\")")), /onError/, "shared props carry no onError");
+  assert.match(video, /e\.stopPropagation\(\);\s+if \(window\.matchMedia\(e\.currentTarget\.media\)\.matches\) setFailed\(true\);/, "a skipped source is not a failure");
+  assert.match(video, /src=\{expected\} onError=\{\(\) => setFailed\(true\)\}/, "single-src mode: an error is a real failure");
+  assert.match(video, /autoPlay: active,/, "a preloading (next) slide's video does not start playing");
+  assert.match(video, /onCanPlay: \(e: SyntheticEvent<HTMLVideoElement>\) => \{\s+const el = e\.currentTarget;\s+if \(shouldPlay && el\.paused\) void el\.play\(\)/, "starts as soon as it can when its slide is shown");
+  const inactive = renderToString(createElement(HeroVideo, { desktopSrc: "/media/hero/d.mp4", desktopPosition: "50% 50%", mobilePosition: "50% 50%", active: false }));
+  assert.doesNotMatch(inactive, / autoPlay=""/, "inactive: loads (preload) without autoplay");
+  assert.match(inactive, /preload="auto"/);
   console.log("   ✓ server-rendered, muted/inline/autoplay, per-screen sources, reduced motion, poster until playing");
 }
 
