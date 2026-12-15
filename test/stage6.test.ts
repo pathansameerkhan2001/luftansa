@@ -213,7 +213,8 @@ console.log("7. Storefront: precedence, loading, accessibility...");
   assert.match(slides, /onPointerUp=\{onPointerUp\}/, "swipe still changes slides on touch screens");
   assert.match(slides, /e\.key === "ArrowRight" \|\| e\.key === "ArrowLeft"/, "arrow keys still change slides");
   assert.match(slides, /touch-pan-y/, "vertical scrolling stays native; horizontal swipe changes slides");
-  assert.match(slides, /isActive && render && \(slide\.desktop\.videoSrc \|\| slide\.mobile\.videoSrc\)/, "only the visible slide's video is mounted");
+  assert.match(slides, /render && \(isActive \|\| isLeaving \|\| isNext\) && \(slide\.desktop\.videoSrc \|\| slide\.mobile\.videoSrc\)/, "the shown, leaving and next slides' videos are mounted (the next one loads ahead)");
+  assert.match(slides, /active=\{isActive\}/, "only the shown slide's video plays");
   assert.match(slides, /\(max-width: \$\{phoneMaxWidth\}px\)/, "art direction: phones download only their own image");
   console.log("   ✓ slides before the single hero, LCP protected, Previous/Next buttons (swipe and keys kept), reduced motion");
 }

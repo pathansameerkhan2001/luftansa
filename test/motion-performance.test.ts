@@ -72,7 +72,7 @@ console.log("4. Buttons: press feedback and keyboard focus everywhere...");
 console.log("5. Work stops off screen...");
 {
   const video = read("src/components/hero/HeroVideo.tsx");
-  assert.match(video, /const paused = !onScreen;/, "hero video pauses when scrolled past");
+  assert.match(video, /const shouldPlay = active && onScreen;/, "hero video pauses when scrolled past (and while its slide is not shown)");
   assert.match(video, /new IntersectionObserver/);
   const stage = read("src/components/hero/HeroStage.tsx");
   assert.match(stage, /const rotating = count > 1 && !hovering && !focusWithin && !reducedMotion && inView;/, "image hero rotation stops off screen");
