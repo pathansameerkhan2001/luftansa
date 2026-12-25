@@ -57,7 +57,7 @@ export interface GatewayFailure {
   log: string;
 }
 
-const GATEWAY_MESSAGE = "We could not reach our payment provider. You have not been charged. Please try again in a moment, or order on WhatsApp.";
+const GATEWAY_MESSAGE = "We could not reach our payment provider. You have not been charged. Please try again in a moment.";
 
 /**
  * Maps a Razorpay API failure to a 502 response and a diagnostic log line.

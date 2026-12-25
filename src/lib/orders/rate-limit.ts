@@ -10,14 +10,13 @@ import { rateLimitItemSchema } from "./schemas";
 import { sha256Hex } from "./orders-service";
 
 export interface RateLimitRule {
-  scope: "checkout" | "whatsapp";
+  scope: "checkout";
   limit: number;
   windowSeconds: number;
 }
 
 export const RATE_LIMITS = {
   checkout: { scope: "checkout", limit: 20, windowSeconds: 600 },
-  whatsapp: { scope: "whatsapp", limit: 5, windowSeconds: 600 },
 } as const satisfies Record<string, RateLimitRule>;
 
 /** Client IP from the proxy headers set by the hosting platform (Vercel). */

@@ -4,7 +4,6 @@ import { PRODUCTS, sprayOptions, rollOnOptions } from "@/data/products";
 import type { ProductVariantItem } from "@/lib/db/schemas";
 import { PREFERRED_SIZE_ML, defaultOption, optionSize } from "@/lib/storefront/default-option";
 import { toStorefrontOptions } from "@/lib/storefront/products";
-import { buildWhatsAppOrderMessage } from "@/lib/storefront/whatsapp-order";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -68,19 +67,12 @@ console.log("4. Every option source carries its size; prices untouched...");
   console.log("   ✓ DynamoDB variants (capacity and legacy sizeMl), static spray and roll-on options");
 }
 
-console.log("5. WhatsApp order uses the selected size and its price...");
+console.log("5. The bag receives the selected size and its own price...");
 {
-  const opts = [ml(100), ml(30), ml(50)].map((o) => ({ ...o, priceInr: { 100: 1000, 30: 400, 50: 630 }[o.capacity!]! }));
-  const order = (o: O, quantity = 1) => buildWhatsAppOrderMessage({ productName: "Black Velvet", productId: "black-velvet", variantId: o.id, variantLabel: o.label, unitPriceInr: o.priceInr, quantity });
-  const def = order(defaultOption(opts)!);
-  assert.match(def, /Size: 30 ml/);
-  assert.match(def, /black-velvet \/ 30ml/);
-  assert.match(def, /400/);
-  assert.doesNotMatch(def, /1,000|100 ml/);
-  const chosen = order(opts.find((o) => o.id === "100ml")!, 2);
-  assert.match(chosen, /Size: 100 ml/);
-  assert.match(chosen, /2,000/, "manual choice: its own price × quantity");
-  console.log("   ✓ default and manually chosen sizes reach the WhatsApp message with their own price");
+  const pdp = readFileSync(new URL("../src/components/product/ProductPurchase.tsx", import.meta.url), "utf8");
+  assert.match(pdp, /dispatchAddToCart\(\{\s*slug,\s*name,\s*optionId: selected\.id,\s*optionLabel: selected\.label,\s*priceInr: selected\.priceInr,\s*quantity,/, "selected size, its price and the quantity go to the bag");
+  assert.match(pdp, /const selected = options\.find\(\(o\) => o\.id === optionId\) \?\? defaultOption\(options\);/, "default size until the shopper chooses one");
+  console.log("   ✓ default and manually chosen sizes reach the bag with their own price");
 }
 
 console.log("6. Wiring: every storefront default goes through defaultOption...");

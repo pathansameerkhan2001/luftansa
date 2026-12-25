@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Clock, FileText, MessageCircle, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, FileText, Info, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { ConfirmationRefresher } from "@/components/checkout/ConfirmationRefresher";
 import { Breadcrumbs, PageFrame } from "@/components/layout/PageHeader";
 import { formatInr } from "@/data/products";
-import { CONTACT, STORE_NAME, whatsappHref } from "@/data/store";
-import { whatsAppMessageFor } from "@/lib/orders/checkout";
+import { CONTACT, STORE_NAME } from "@/data/store";
 import { buildPaymentReceipt } from "@/lib/orders/receipt";
 import { idempotencyKeySchema, isPaidLike, orderIdSchema, type OrderItem } from "@/lib/orders/schemas";
 import { getOrdersService } from "@/lib/orders/server";
@@ -33,23 +32,17 @@ function Hero({ icon, tone, title, children }: { icon: ReactNode; tone: string; 
 
 function Status({ order, receiptHref }: { order: OrderItem; receiptHref?: string }) {
   const ref = <strong className="font-semibold text-brand-black">{order.id}</strong>;
-  if (order.channel === "whatsapp") {
+  if (order.channel === "whatsapp" && !isPaidLike(order.paymentStatus) && order.orderStatus !== "CANCELLED") {
+    // An order placed on WhatsApp before ordering moved fully online (no new ones are created).
     return (
-      <Hero icon={<MessageCircle aria-hidden="true" className="size-8" strokeWidth={1.6} />} tone="bg-[#e7f3e3] text-[#2f5a2b]" title="Your WhatsApp order is ready">
+      <Hero icon={<Info aria-hidden="true" className="size-8" strokeWidth={1.6} />} tone="bg-brand-cream text-[#7a5a2b]" title="Order not paid online">
         <p>
-          Order reference {ref}. Send the prepared message on WhatsApp and our team will confirm availability, payment and delivery
-          with you. This order has not been paid online.
+          Order {ref} was placed with our team before online-only ordering and has not been paid on this website. Our team will
+          contact you about it. To place a new order, add your fragrances to your bag and pay securely online.
         </p>
-        <a
-          href={whatsappHref(whatsAppMessageFor(order))}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`mt-5 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-black px-6 text-[15px] font-semibold text-white hover:bg-brand-text ${FOCUS}`}
-        >
-          <MessageCircle aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
-          Open WhatsApp
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
+        <Link href="/perfumes" className={`mt-5 inline-flex h-12 items-center justify-center rounded-xl bg-brand-black px-6 text-[15px] font-semibold text-white hover:bg-brand-text ${FOCUS}`}>
+          Shop online
+        </Link>
       </Hero>
     );
   }
@@ -193,7 +186,7 @@ export default async function ConfirmationPage({ params, searchParams }: { param
           <div>
             <h3 className="text-[12px] font-semibold tracking-[0.12em] text-brand-text/60 uppercase">Payment</h3>
             <p className="mt-2 leading-relaxed text-brand-text/85">
-              {order.channel === "whatsapp" ? "To be confirmed on WhatsApp" : paid ? `Paid online${order.paymentMethod ? ` (${order.paymentMethod})` : ""}` : "Online payment not completed"}
+              {paid && order.channel === "whatsapp" ? "Paid (recorded by our team)" : paid ? `Paid online${order.paymentMethod ? ` (${order.paymentMethod})` : ""}` : "Online payment not completed"}
               {paid && order.razorpayPaymentId ? (
                 <>
                   <br />

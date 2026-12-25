@@ -37,7 +37,7 @@ export const SECTION_ROUTE: Record<Exclude<ProductFormat, "other">, string> = { 
 /**
  * Customer-facing name. A Roll-On usually shares its fragrance name with the
  * Perfume ("Black Velvet"), so the storefront says "Black Velvet Roll-On"
- * wherever both could appear (cards, search, product page, WhatsApp order).
+ * wherever both could appear (cards, search, product page, checkout).
  */
 export function displayName(name: string, productTypeId: string | null | undefined): string {
   if (productFormat(productTypeId) !== "roll-on" || /roll[\s-]?on/i.test(name)) return name;

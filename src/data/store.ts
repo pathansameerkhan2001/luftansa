@@ -56,10 +56,3 @@ export const POLICIES: {
   /** e.g. return / exchange eligibility and window. */
   returns?: string;
 } = {};
-
-/**
- * Ordering while there is no online checkout ("Order on WhatsApp"): open WhatsApp with a
- * prefilled order message to the confirmed store number. Set to false to fall
- * back to a "coming soon" notice instead.
- */
-export const BUY_NOW_VIA_WHATSAPP = true;

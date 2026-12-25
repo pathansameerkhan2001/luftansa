@@ -71,14 +71,14 @@ export const FAQS: readonly Faq[] = [
   {
     id: "order",
     question: "How can I place an order?",
-    answer: `Add your fragrance, size and quantity to your bag, then go to checkout. You can pay online securely through Razorpay, or choose Order on WhatsApp to send your order details to our team, who then confirm availability, payment and delivery with you. You can also ${contactLine}.`,
+    answer: `Add your fragrance, size and quantity to your bag, then go to checkout. Enter your delivery details and pay securely online through Razorpay; your order is confirmed as soon as your payment is verified. All orders are paid online (cash on delivery is not available). For help with an order, you can also ${contactLine}.`,
   },
   {
     id: "payments",
     question: "What payment methods are available?",
     answer:
       POLICIES.payments ??
-      `Online orders are paid securely through Razorpay, with the payment methods shown in the Razorpay payment window (such as UPI, cards and net banking). WhatsApp orders are not paid on this website: payment is arranged with our team on WhatsApp when your order is confirmed. For any question about payment, please ${contactLine}.`,
+      `All orders are paid securely online through Razorpay, with the payment methods shown in the Razorpay payment window (such as UPI, debit and credit cards and net banking). Cash on delivery is not available. For any question about payment, please ${contactLine}.`,
   },
   {
     id: "support",
@@ -90,7 +90,7 @@ export const FAQS: readonly Faq[] = [
     question: "What is the delivery and return policy?",
     answer:
       [POLICIES.delivery, POLICIES.returns].filter(Boolean).join(" ") ||
-      `Any delivery charges are shown at checkout before you pay online, or confirmed with you on WhatsApp for WhatsApp orders. Our Shipping Policy, Cancellation & Refund Policy and Return Policy pages (linked at the bottom of every page) explain how this works. For any question about an order, please ${contactLine}.`,
+      `Any delivery charges are shown at checkout before you pay online. Our Shipping Policy, Cancellation & Refund Policy and Return Policy pages (linked at the bottom of every page) explain how this works. For any question about an order, please ${contactLine}.`,
     pendingConfirmation: !(POLICIES.delivery && POLICIES.returns),
   },
 ];

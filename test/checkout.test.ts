@@ -13,7 +13,6 @@ import { Repository } from "../src/lib/db/repository";
 import { productVariantItemSchema } from "../src/lib/db/schemas";
 import {
   CheckoutError,
-  createWhatsAppEnquiry,
   handleRazorpayWebhook,
   quoteCart,
   recordCheckoutEvent,
@@ -21,9 +20,10 @@ import {
   verifyCheckoutPayment,
   type CheckoutDeps,
 } from "../src/lib/orders/checkout";
+import { createLegacyWhatsAppOrder } from "./helpers/legacy-whatsapp-order";
 import { OrdersService, sha256Hex } from "../src/lib/orders/orders-service";
 import { priceCart } from "../src/lib/orders/pricing";
-import { takeRateLimit } from "../src/lib/orders/rate-limit";
+import { RATE_LIMITS } from "../src/lib/orders/rate-limit";
 import { customerSchema, DELIVERY_FEE_PAISE } from "../src/lib/orders/schemas";
 import { createRazorpayApi, gatewayFailure, RazorpayApiError, type RazorpayApi, type RazorpayPayment } from "../src/lib/payments/razorpay-client";
 import { describeRazorpayConfig, readRazorpayConfig } from "../src/lib/payments/razorpay-config";
@@ -525,46 +525,32 @@ console.log("8. Webhooks: signature, events, duplicates...");
   console.log("   ✓ invalid signatures rejected; captured/order.paid/failed handled; duplicates and replays idempotent");
 }
 
-console.log("9. Order on WhatsApp: saved separately, never paid...");
+console.log("9. Online purchases only: no WhatsApp ordering, earlier WhatsApp orders never paid online...");
 {
-  const { deps, repo } = await setup();
-  const key = newKey();
-  const ip = newIp();
-  const r = await createWhatsAppEnquiry(
-    deps,
-    { idempotencyKey: key, customer: CUSTOMER, items: [{ productId: "black-velvet", variantId: "30ml", quantity: 2 }, { productId: "black-velvet", variantId: "50ml", quantity: 1, priceInr: 1 }] },
-    ip,
-  );
-  const order = await deps.orders.get(r.orderId);
-  assert.equal(order?.channel, "whatsapp");
-  assert.equal(order?.orderStatus, "WHATSAPP_ENQUIRY");
-  assert.equal(order?.paymentStatus, "PENDING", "WhatsApp orders are not paid online");
-  assert.equal(order?.razorpayOrderId, undefined);
-  for (const text of [`Order reference: ${r.orderId}`, "Black Velvet – 30 ml × 2 = ₹800", "Black Velvet – 50 ml × 1 = ₹630", "Delivery: Free", "Total: ₹1,430", "Asha Rao", "Mobile: 9876543210", "12 MG Road, Flat 3B", "Kadapa, Andhra Pradesh – 516001", "Not paid online"]) {
-    assert.ok(r.message.includes(text), `message contains "${text}"`);
-  }
-  assert.ok(r.whatsappUrl.startsWith("https://wa.me/918074790546?text="), "store number from configuration");
-  assert.equal(decodeURIComponent(r.whatsappUrl.split("?text=")[1]), r.message);
+  const { deps } = await setup();
+  // No way to place an unpaid order from the storefront.
+  assert.ok(!existsSync(new URL("../src/app/api/checkout/whatsapp/route.ts", import.meta.url)), "WhatsApp order route removed");
+  assert.ok(!existsSync(new URL("../src/lib/storefront/whatsapp-order.ts", import.meta.url)), "WhatsApp order message builder removed");
+  const checkoutModule = await import("../src/lib/orders/checkout");
+  assert.equal("createWhatsAppEnquiry" in checkoutModule, false, "no WhatsApp enquiry flow on the server");
+  assert.equal("whatsapp" in RATE_LIMITS, false);
+  assert.doesNotMatch(readFileSync(new URL("../src/lib/cart/checkout-client.ts", import.meta.url), "utf8"), /whatsapp/i, "no WhatsApp call in the browser client");
 
-  // Never paid automatically, even by a (forged-looking) captured payment.
-  const attempt = await deps.orders.markPaid(r.orderId, { id: "pay_TESTWA000001", order_id: "order_TESTWA00001", amount: order!.totalPaise, currency: "INR", status: "captured" }, "webhook");
+  // A new checkout always starts unpaid, awaiting the Razorpay payment.
+  const started = await startOnlineCheckout(deps, { idempotencyKey: newKey(), customer: CUSTOMER, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
+  const fresh = await deps.orders.get(started.orderId);
+  assert.equal(fresh?.channel, "online");
+  assert.equal(fresh?.orderStatus, "PENDING_PAYMENT", "not confirmed before payment");
+  assert.equal(fresh?.paymentStatus, "PENDING");
+
+  // An order placed on WhatsApp earlier (still in the table) is never paid by a Razorpay event.
+  const legacy = await createLegacyWhatsAppOrder(deps, { idempotencyKey: newKey(), customer: CUSTOMER, items: [{ productId: "black-velvet", variantId: "30ml", quantity: 2 }] });
+  const order = await deps.orders.get(legacy.orderId);
+  assert.equal(order?.orderStatus, "WHATSAPP_ENQUIRY");
+  const attempt = await deps.orders.markPaid(legacy.orderId, { id: "pay_TESTWA000001", order_id: "order_TESTWA00001", amount: order!.totalPaise, currency: "INR", status: "captured" }, "webhook");
   assert.equal(attempt.outcome, "rejected");
-  assert.equal((await deps.orders.get(r.orderId))?.orderStatus, "WHATSAPP_ENQUIRY");
-  // Same key: the same enquiry (no duplicates).
-  const again = await createWhatsAppEnquiry(deps, { idempotencyKey: key, customer: CUSTOMER, items: [{ productId: "black-velvet", variantId: "30ml", quantity: 2 }, { productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
-  assert.equal(again.orderId, r.orderId);
-  // Per-IP rate limit: 5 enquiries per 10 minutes.
-  const spamIp = newIp();
-  for (let i = 0; i < 5; i++) await createWhatsAppEnquiry(deps, { idempotencyKey: newKey(), customer: CUSTOMER, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, spamIp);
-  await rejectsWith(createWhatsAppEnquiry(deps, { idempotencyKey: newKey(), customer: CUSTOMER, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, spamIp), 429, "rate_limited");
-  assert.ok(await takeRateLimit(repo, { scope: "whatsapp", limit: 5, windowSeconds: 600 }, newIp()), "other visitors unaffected");
-  // Window expiry.
-  const later = new Date(Date.now() + 11 * 60 * 1000);
-  assert.ok(await takeRateLimit(repo, { scope: "whatsapp", limit: 5, windowSeconds: 600 }, spamIp, later), "next window allowed");
-  // Works without Razorpay configured.
-  const off = await setup({ razorpay: false });
-  assert.ok((await createWhatsAppEnquiry(off.deps, { idempotencyKey: newKey(), customer: CUSTOMER, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp())).orderId);
-  console.log("   ✓ WhatsApp enquiry stored as WHATSAPP_ENQUIRY with full details; never paid; idempotent; rate limited");
+  assert.equal((await deps.orders.get(legacy.orderId))?.orderStatus, "WHATSAPP_ENQUIRY");
+  console.log("   ✓ no WhatsApp route, flow or client call; new orders unpaid until verified; earlier WhatsApp orders never paid online");
 }
 
 console.log("10. Admin listing, customer access, stock edge cases...");
@@ -602,7 +588,7 @@ console.log("10. Admin listing, customer access, stock edge cases...");
 
 console.log("11. Wiring: routes, raw-body webhook, no secrets in browser code, cart & header...");
 {
-  for (const route of ["quote", "orders", "verify", "payment-event", "whatsapp"]) {
+  for (const route of ["quote", "orders", "verify", "payment-event"]) {
     const f = `src/app/api/checkout/${route}/route.ts`;
     assert.ok(existsSync(path.join(root, f)), f);
     assert.match(read(f), /readSameOriginJson\(request\)/, `${f}: same-origin JSON only`);
@@ -636,7 +622,9 @@ console.log("11. Wiring: routes, raw-body webhook, no secrets in browser code, c
   assert.match(read("src/app/layout.tsx"), /<CartBridge \/>/);
   const pdp = read("src/components/product/ProductPurchase.tsx");
   assert.match(pdp, /dispatchAddToCart\(\{/, "Add to bag dispatches the existing cart event");
-  assert.match(pdp, /data-whatsapp-order/, "Order on WhatsApp kept on the product page");
+  assert.doesNotMatch(pdp, /WhatsApp|whatsapp/, "no WhatsApp ordering, preview or instructions on the product page");
+  assert.doesNotMatch(pdp, /Order total/, "no WhatsApp order-total box");
+  assert.match(pdp, /data-add-to-bag/, "Add to bag is the purchase action");
   const checkout = read("src/components/checkout/CheckoutView.tsx");
   assert.match(checkout, /if \(busy\.current\) return;/, "repeated submissions blocked");
   assert.match(checkout, /ondismiss/);
@@ -644,6 +632,9 @@ console.log("11. Wiring: routes, raw-body webhook, no secrets in browser code, c
   assert.match(checkout, /method: "upi"/);
   assert.match(checkout, /method: "card"/);
   assert.match(checkout, /method: "netbanking"/);
+  assert.doesNotMatch(checkout, /WhatsApp|whatsapp/, "checkout offers online payment only");
+  assert.match(checkout, /cash on delivery is not available/i, "no COD");
+  assert.doesNotMatch(read("src/components/cart/CartView.tsx"), /order on WhatsApp/i);
   assert.doesNotMatch(read("src/app/admin/(protected)/orders/page.tsx"), /AdminPlaceholder/, "Admin Orders is a real page");
   console.log("   ✓ routes, raw-body webhook, browser code free of secrets, bag icon, product page and checkout wiring");
 }

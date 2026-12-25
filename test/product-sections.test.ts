@@ -11,7 +11,6 @@ import { buildStorefrontCatalogue, mapProductToStorefront, toStorefrontCardData 
 import { queryWords, searchProducts } from "@/lib/storefront/search";
 import { selectBestSellers, sortByDisplayOrder } from "@/lib/storefront/collections";
 import { selectNavCollectionProducts } from "@/lib/cms/modules/nav-collections";
-import { buildWhatsAppOrderMessage } from "@/lib/storefront/whatsapp-order";
 
 const PRIMARY_NAV = buildPrimaryNav(toCollectionsMenu(NAV_COLLECTIONS_DEFAULT));
 
@@ -73,10 +72,7 @@ console.log("2. Storefront model, cards and order message...");
   assert.deepEqual([card.name, card.placeholder, card.href], ["Black Velvet Roll-On", "roll-on", "/products/black-velvet-roll-on"]);
   const pcard = toStorefrontCardData(mapProductToStorefront(perfume, []));
   assert.deepEqual([pcard.name, pcard.placeholder], ["Black Velvet", "spray"]);
-  const msg = buildWhatsAppOrderMessage({ productName: ro.displayName, productId: ro.slug, variantId: "8ml", variantLabel: "8 ml", unitPriceInr: 229, quantity: 2 });
-  assert.match(msg, /Product: Black Velvet Roll-On/);
-  assert.match(msg, /Product code: black-velvet-roll-on \/ 8ml/, "the order identifies the Roll-On product");
-  console.log("   ✓ sections, full names, card icons and WhatsApp order identify the product type");
+  console.log("   ✓ sections, full names and card icons identify the product type");
 }
 
 console.log("3. Search finds both types and tells them apart...");

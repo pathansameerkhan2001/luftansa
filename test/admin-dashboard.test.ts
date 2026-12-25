@@ -22,7 +22,8 @@ import { AuditService } from "../src/lib/db/audit";
 import { keys } from "../src/lib/db/keys";
 import { createProduct, getProductWithVariants } from "../src/lib/db/products-service";
 import { Repository } from "../src/lib/db/repository";
-import { createWhatsAppEnquiry, type CheckoutDeps } from "../src/lib/orders/checkout";
+import type { CheckoutDeps } from "../src/lib/orders/checkout";
+import { createLegacyWhatsAppOrder } from "./helpers/legacy-whatsapp-order";
 import { newOrderId, OrdersService } from "../src/lib/orders/orders-service";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
@@ -185,10 +186,10 @@ console.log("3. Populated store: products, stock thresholds, order lifecycle + l
   const ravi = { ...asha, name: "Ravi Kumar", phone: "9123456789", email: "ravi@example.com" };
 
   // Two WhatsApp orders for Asha (same customer phone -> still 1 customer profile)
-  const o1 = await createWhatsAppEnquiry(deps, { idempotencyKey: "dash-key-000000000000001", customer: asha, items: [{ productId: "black-velvet", variantId: "30ml", quantity: 1 }] }, "203.0.113.1");
-  await createWhatsAppEnquiry(deps, { idempotencyKey: "dash-key-000000000000002", customer: asha, items: [{ productId: "black-velvet", variantId: "30ml", quantity: 1 }] }, "203.0.113.2");
+  const o1 = await createLegacyWhatsAppOrder(deps, { idempotencyKey: "dash-key-000000000000001", customer: asha, items: [{ productId: "black-velvet", variantId: "30ml", quantity: 1 }] }, "203.0.113.1");
+  await createLegacyWhatsAppOrder(deps, { idempotencyKey: "dash-key-000000000000002", customer: asha, items: [{ productId: "black-velvet", variantId: "30ml", quantity: 1 }] }, "203.0.113.2");
   // Ravi order confirmed -> processing
-  const o3 = await createWhatsAppEnquiry(deps, { idempotencyKey: "dash-key-000000000000003", customer: ravi, items: [{ productId: "black-velvet", variantId: "30ml", quantity: 1 }] }, "203.0.113.3");
+  const o3 = await createLegacyWhatsAppOrder(deps, { idempotencyKey: "dash-key-000000000000003", customer: ravi, items: [{ productId: "black-velvet", variantId: "30ml", quantity: 1 }] }, "203.0.113.3");
   await orders.changeStatus(o3.orderId, "CONFIRMED", { email: ADMIN_EMAIL });
   await orders.changeStatus(o3.orderId, "PROCESSING", { email: ADMIN_EMAIL });
 

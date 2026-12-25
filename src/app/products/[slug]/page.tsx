@@ -73,7 +73,7 @@ function toDetailData(product: UnifiedStorefrontProduct): ProductDetailData {
 
   return {
     slug: product.slug,
-    // "Black Velvet Roll-On": used for the heading, image alt text and the WhatsApp order.
+    // "Black Velvet Roll-On": used for the heading, image alt text and the shopping bag.
     name: product.displayName,
     // The product page eyebrow and breadcrumb show the section format (Perfume / Roll-On).
     category: product.format === "other" ? product.category : FORMAT_LABEL[product.format],

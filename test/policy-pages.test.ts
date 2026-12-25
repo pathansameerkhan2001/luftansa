@@ -54,22 +54,22 @@ console.log("2. Defaults are valid and make no unconfirmed commitments...");
   console.log("   ✓ no timelines, windows, eligibility, legal or tax claims");
 }
 
-console.log("3. Online (Razorpay) and WhatsApp orders are distinguished...");
+console.log("3. Ordering is online only, paid through Razorpay...");
 {
   for (const k of ["shipping", "cancellation", "terms"] as const) {
     const t = text(k);
-    assert.match(t, /Online orders: .*Razorpay/, `${k}: online orders are paid through Razorpay`);
-    assert.match(t, /WhatsApp orders: .*Nothing is charged on this website for a WhatsApp order/, `${k}: WhatsApp orders are not paid online`);
+    assert.match(t, /All orders are placed and paid online\..*Razorpay.*Payment on delivery is not accepted\./, `${k}: online orders only, through Razorpay, no COD`);
+    assert.doesNotMatch(t, /Order on WhatsApp|WhatsApp orders:|two ways/i, `${k}: no WhatsApp ordering`);
   }
   for (const k of POLICY_KEYS) {
     assert.doesNotMatch(text(k), /Nothing is charged on this website\.|does not take payments|Orders are placed on WhatsApp\./, `${k}: no outdated WhatsApp-only wording`);
   }
   const c = POLICY_DEFAULTS.cancellation.sections.map((s) => s.heading);
-  assert.ok(c.includes("Refunds for online payments (Razorpay)") && c.includes("Refunds for WhatsApp orders"), "separate refund sections");
+  assert.ok(c.includes("Refunds for online payments (Razorpay)") && c.includes("Orders placed earlier on WhatsApp"), "online refunds, plus a note for earlier WhatsApp orders");
   assert.match(text("cancellation"), /not refunded through Razorpay/);
   assert.match(text("privacy"), /processed by Razorpay/);
   assert.match(text("privacy"), /do not receive or store your card number/);
-  console.log("   ✓ every page that describes ordering covers both channels");
+  console.log("   ✓ every page that describes ordering says online only, no COD");
 }
 
 console.log("4. Wording matches the order system...");
@@ -96,7 +96,8 @@ console.log("5. FAQs no longer contradict online payments...");
   const all = FAQS.map((f) => f.answer).join(" ");
   assert.doesNotMatch(all, /Nothing is charged on this website\./);
   assert.match(FAQS.find((f) => f.id === "payments")!.answer, /Razorpay/);
-  assert.match(FAQS.find((f) => f.id === "order")!.answer, /Razorpay.*Order on WhatsApp/);
+  assert.match(FAQS.find((f) => f.id === "order")!.answer, /Razorpay.*confirmed as soon as your payment is verified.*cash on delivery is not available/);
+  assert.doesNotMatch(all, /Order on WhatsApp|WhatsApp orders/, "no WhatsApp ordering in the FAQs");
   assert.match(FAQS.find((f) => f.id === "delivery-returns")!.answer, /Cancellation & Refund Policy/);
   console.log("   ✓ order, payment and delivery answers updated");
 }
