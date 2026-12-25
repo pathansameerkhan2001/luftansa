@@ -19,6 +19,7 @@ import { z } from "zod";
 import { idSchema } from "@/lib/db/schemas";
 import type { CmsModuleDefinition } from "../schemas";
 import { mediaKeySchema } from "../fields";
+import { groupFragrancePairs } from "@/lib/catalogue/product-format";
 
 export const MAX_NAV_COLLECTIONS = 12;
 export const MAX_NAV_COLLECTION_PRODUCTS = 60;
@@ -206,7 +207,8 @@ export function selectNavCollectionProducts<P extends CollectionMember>(c: Pick<
   const { selection } = c;
   if (selection.mode === "manual") {
     const bySlug = new Map(products.map((p) => [p.slug, p]));
-    return [...new Set(selection.productIds)].map((id) => bySlug.get(id)).filter((p): p is P => Boolean(p));
+    // The chosen order, with each Roll-On right after its Perfume when both are chosen.
+    return groupFragrancePairs([...new Set(selection.productIds)].map((id) => bySlug.get(id)).filter((p): p is P => Boolean(p)));
   }
   return products.filter((p) => p.productTypeId === selection.productTypeId).sort(byDisplayOrder);
 }

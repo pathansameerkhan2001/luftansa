@@ -11,13 +11,17 @@ export const metadata: Metadata = { title: `Search | ${STORE_NAME}`, robots: { i
 
 const SECTIONS = ["perfume", "roll-on"] as const;
 
-/** Storefront search (the header search form submits here). Results are grouped into Perfumes and Roll-On. */
+/**
+ * Storefront search (the header search form submits here). Results are one
+ * list in storefront display order, each Roll-On right after its Perfume
+ * (the catalogue order from getActiveStorefrontProducts, kept by searchProducts).
+ */
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
   const raw = (await searchParams).q;
   const q = (Array.isArray(raw) ? raw[0] : raw ?? "").trim().slice(0, MAX_QUERY_LENGTH);
   const results = q ? searchProducts(await getActiveStorefrontProducts(), q) : [];
-  const groups = SECTIONS.map((s) => ({ section: s, items: results.filter((p) => p.format === s).map(toStorefrontCardData) })).filter((g) => g.items.length > 0);
-  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const items = results.filter((p) => p.format !== "other").map(toStorefrontCardData);
+  const total = items.length;
 
   return (
     <main className="overflow-x-clip bg-brand-cream" data-search-page>
@@ -60,25 +64,29 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <p className="mt-6 text-center text-[14px] text-brand-text/70">Search by fragrance name, note (for example vanilla or oud) or format.</p>
         )}
 
-        {groups.map((g) => (
-          <section key={g.section} aria-labelledby={`search-${g.section}`} className="mt-12" data-search-group={g.section}>
-            <div className="flex items-end justify-between gap-4 border-b border-brand-gold/30 pb-3">
-              <h2 id={`search-${g.section}`} className="font-serif text-[26px] font-semibold text-brand-black sm:text-[30px]">
-                {SECTION_LABEL[g.section]} <span className="text-[16px] font-normal text-brand-text/60">({g.items.length})</span>
+        {total > 0 ? (
+          <section aria-labelledby="search-results" className="mt-12" data-search-results>
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-brand-gold/30 pb-3">
+              <h2 id="search-results" className="font-serif text-[26px] font-semibold text-brand-black sm:text-[30px]">
+                Fragrances <span className="text-[16px] font-normal text-brand-text/60">({total})</span>
               </h2>
-              <Link href={SECTION_ROUTE[g.section]} className="text-[12.5px] font-medium tracking-[0.08em] text-brand-text/70 uppercase hover:text-brand-black hover:underline">
-                View all {SECTION_LABEL[g.section].toLowerCase()}
-              </Link>
+              <div className="flex flex-wrap gap-x-5 gap-y-1">
+                {SECTIONS.map((s) => (
+                  <Link key={s} href={SECTION_ROUTE[s]} className="text-[12.5px] font-medium tracking-[0.08em] text-brand-text/70 uppercase hover:text-brand-black hover:underline">
+                    View all {SECTION_LABEL[s].toLowerCase()}
+                  </Link>
+                ))}
+              </div>
             </div>
             <ul className="mt-6 grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
-              {g.items.map((p) => (
+              {items.map((p) => (
                 <li key={p.slug}>
                   <ProductCard product={p} imageSizes="(min-width: 1280px) 290px, (min-width: 1024px) 30vw, (min-width: 480px) 45vw, 90vw" />
                 </li>
               ))}
             </ul>
           </section>
-        ))}
+        ) : null}
 
         {q && total === 0 ? (
           <div className="mt-8 flex flex-wrap justify-center gap-3">

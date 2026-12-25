@@ -9,14 +9,18 @@
  * - Best Sellers: products with the `bestseller` flag.
  *
  * Within every collection, products are ordered by `displayOrder` (ascending;
- * products without one come last), then by name.
+ * products without one come last), then by name, and each Roll-On is placed
+ * immediately after the Perfume of the same fragrance (groupFragrancePairs).
  */
+import { groupFragrancePairs } from "@/lib/catalogue/product-format";
 
 export interface CollectionCandidate {
   slug: string;
   name: string;
   /** Product category (e.g. "Perfume"); used for related products. */
   category?: string;
+  /** Product type; pairs a Roll-On with its Perfume in listings. */
+  productTypeId?: string | null;
   collections: readonly string[];
   bestseller: boolean;
   displayOrder?: number;
@@ -29,8 +33,9 @@ export function compareByDisplayOrder(a: CollectionCandidate, b: CollectionCandi
   return a.name.localeCompare(b.name);
 }
 
+/** Storefront display order: by `displayOrder`, then name; each Roll-On right after its Perfume. */
 export function sortByDisplayOrder<T extends CollectionCandidate>(products: readonly T[]): T[] {
-  return [...products].sort(compareByDisplayOrder);
+  return groupFragrancePairs([...products].sort(compareByDisplayOrder));
 }
 
 export function selectSignature<T extends CollectionCandidate>(products: readonly T[]): T[] {
@@ -41,7 +46,7 @@ export function selectPersonality<T extends CollectionCandidate>(products: reado
   const sorted = sortByDisplayOrder(products);
   const members = sorted.filter((p) => p.collections.includes("personality"));
   const rest = sorted.filter((p) => !p.collections.includes("personality"));
-  return [...members, ...rest];
+  return groupFragrancePairs([...members, ...rest]);
 }
 
 export function selectBestSellers<T extends CollectionCandidate>(products: readonly T[]): T[] {

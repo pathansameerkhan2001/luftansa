@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {
-  bySection, categoryForType, countUniqueFragrances, signatureScentsTitle, displayName, fragranceKey, looksLikeRollOnVariant, perfumesWithRollOnSizes, productFormat, productIdFor, SECTION_ROUTE,
+  bySection, categoryForType, countUniqueFragrances, signatureScentsTitle, displayName, fragranceKey, groupFragrancePairs, looksLikeRollOnVariant, perfumesWithRollOnSizes, productFormat, productIdFor, SECTION_ROUTE,
 } from "@/lib/catalogue/product-format";
 import { buildPrimaryNav, SHOW_WISHLIST_ICON } from "@/components/header/nav-config";
 import { NAV_COLLECTIONS_DEFAULT, toCollectionsMenu } from "@/lib/cms/modules/nav-collections";
@@ -9,6 +9,8 @@ import { ENTITY } from "@/lib/db/keys";
 import type { ProductItem, ProductVariantItem } from "@/lib/db/schemas";
 import { buildStorefrontCatalogue, mapProductToStorefront, toStorefrontCardData } from "@/lib/storefront/products";
 import { queryWords, searchProducts } from "@/lib/storefront/search";
+import { selectBestSellers, sortByDisplayOrder } from "@/lib/storefront/collections";
+import { selectNavCollectionProducts } from "@/lib/cms/modules/nav-collections";
 import { buildWhatsAppOrderMessage } from "@/lib/storefront/whatsapp-order";
 
 const PRIMARY_NAV = buildPrimaryNav(toCollectionsMenu(NAV_COLLECTIONS_DEFAULT));
@@ -174,6 +176,44 @@ console.log("8. Navigation: only pages that exist...");
   assert.equal(PRIMARY_NAV.find((n) => n.label === "Our Story")?.href, "/our-story", "Our Story opens its page (src/app/our-story/page.tsx)");
   assert.equal(SHOW_WISHLIST_ICON, false, "wishlist icon hidden until /wishlist exists");
   console.log("   ✓ Home, Perfumes, Collections (Roll-On, Air Freshener, Car Freshener), Our Story, Contact Us");
+}
+
+console.log("7. Each Roll-On is listed right after its Perfume...");
+{
+  const P = "perfume-spray", R = "roll-on";
+  const item = (slug: string, name: string, productTypeId: string | undefined, displayOrder?: number, bestseller = false) =>
+    ({ slug, name, productTypeId, displayOrder, bestseller, collections: [] as string[] });
+  const catalogue = [
+    item("adventure-trails", "Adventure Trails", P, 1, true),
+    item("afghan-tiger", "Afghan Tiger Eau de Parfum", P, 2, true),
+    item("oud-attar", "Oud", "attar", 3),
+    item("solo-perfume", "Solo", undefined, 4),
+    item("adventure-trails-roll-on", "Adventure Trails", R, 41, true),
+    item("tiger-ro", "Afghan Tiger Roll-On", R, 42, true),
+    item("renamed-roll-on", "Renamed Later", R, 43),
+    item("lonely-roll-on", "Lonely", R, 44),
+  ];
+  const renamedPerfume = item("renamed", "Renamed", P, 5);
+  const slugs = (xs: readonly { slug: string }[]) => xs.map((x) => x.slug);
+  assert.deepEqual(
+    slugs(sortByDisplayOrder([...catalogue, renamedPerfume].reverse())),
+    ["adventure-trails", "adventure-trails-roll-on", "afghan-tiger", "tiger-ro", "oud-attar", "solo-perfume", "renamed", "renamed-roll-on", "lonely-roll-on"],
+    "paired by web address or fragrance name; unpaired products and other types keep their place",
+  );
+  assert.deepEqual(
+    slugs(selectBestSellers(catalogue)),
+    ["adventure-trails", "adventure-trails-roll-on", "afghan-tiger", "tiger-ro"],
+    "collections use the same arrangement",
+  );
+  const rollOnFirst = [catalogue[4], catalogue[1], catalogue[0], catalogue[5]];
+  assert.deepEqual(slugs(groupFragrancePairs(rollOnFirst)), ["adventure-trails", "adventure-trails-roll-on", "afghan-tiger", "tiger-ro"], "the Perfume always comes first, at the pair's earliest place");
+  const all = [...catalogue, renamedPerfume];
+  assert.equal(groupFragrancePairs(all).length, all.length, "nothing added or dropped");
+  assert.deepEqual(new Set(groupFragrancePairs(all)), new Set(all), "the same product objects (no copies)");
+  const manual = { selection: { mode: "manual" as const, productIds: ["tiger-ro", "adventure-trails", "afghan-tiger"] } };
+  assert.deepEqual(slugs(selectNavCollectionProducts(manual, all)), ["afghan-tiger", "tiger-ro", "adventure-trails"], "manual collections: chosen order, pairs kept together");
+  assert.deepEqual(slugs(sortByDisplayOrder(catalogue.filter((p) => p.productTypeId === R))), ["adventure-trails-roll-on", "tiger-ro", "renamed-roll-on", "lonely-roll-on"], "single-section listings are unchanged");
+  console.log("   ✓ Perfume then Roll-On, by product relationship or name, across listings");
 }
 
 console.log("--- Perfume / Roll-On section tests passed ---");
