@@ -107,6 +107,76 @@ export function fragranceKey(name: string): string {
 }
 
 /**
+ * Name key used to pair a Perfume with its Roll-On: the fragranceKey, also
+ * ignoring a trailing format word on the Perfume ("Eau de Parfum", "EDP",
+ * "Perfume", "Spray"), so "Adventure Trails Eau de Parfum" pairs with
+ * "Adventure Trails Roll-On".
+ */
+function pairingNameKey(name: string): string {
+  return fragranceKey(name)
+    .replace(/\s*\b(?:eau de parfum|edp|perfume|spray)$/, "")
+    .trim();
+}
+
+/**
+ * Places each Roll-On immediately after the Perfume of the same fragrance
+ * (pure; the products and their data are untouched, none are added or
+ * dropped). A Roll-On matches a Perfume by product relationship first (its web
+ * address is the Perfume's plus "-roll-on", see productIdFor), then by
+ * fragrance name. A pair takes the place of whichever of the two comes first
+ * in the given order, so the admin's display order of fragrances is kept.
+ * Unpaired products and other product types stay where they are.
+ */
+export function groupFragrancePairs<T extends { slug: string; name: string; productTypeId?: string | null }>(products: readonly T[]): T[] {
+  const perfumeGroupBySlug = new Map<string, number>();
+  const perfumeGroupByName = new Map<string, number>();
+  const groupOf = new Map<T, number>();
+  let next = 0;
+
+  for (const p of products) {
+    if (productFormat(p.productTypeId) !== "perfume") continue;
+    const key = pairingNameKey(p.name);
+    const group = (key ? perfumeGroupByName.get(key) : undefined) ?? next++;
+    groupOf.set(p, group);
+    perfumeGroupBySlug.set(p.slug, group);
+    if (key && !perfumeGroupByName.has(key)) perfumeGroupByName.set(key, group);
+  }
+  for (const p of products) {
+    if (productFormat(p.productTypeId) !== "roll-on") continue;
+    const baseSlug = p.slug.endsWith(`-${ROLL_ON_TYPE_ID}`) ? p.slug.slice(0, -(ROLL_ON_TYPE_ID.length + 1)) : undefined;
+    const bySlug = baseSlug !== undefined ? perfumeGroupBySlug.get(baseSlug) : undefined;
+    const key = pairingNameKey(p.name);
+    const group = bySlug ?? (key ? perfumeGroupByName.get(key) : undefined);
+    if (group !== undefined) groupOf.set(p, group);
+  }
+
+  const members = new Map<number, T[]>();
+  for (const p of products) {
+    const g = groupOf.get(p);
+    if (g === undefined) continue;
+    const list = members.get(g) ?? [];
+    list.push(p);
+    members.set(g, list);
+  }
+
+  const out: T[] = [];
+  const emitted = new Set<number>();
+  for (const p of products) {
+    const g = groupOf.get(p);
+    if (g === undefined) {
+      out.push(p);
+      continue;
+    }
+    if (emitted.has(g)) continue;
+    emitted.add(g);
+    const list = members.get(g)!;
+    // Perfume first, then its Roll-On; each in the given order.
+    out.push(...list.filter((m) => productFormat(m.productTypeId) === "perfume"), ...list.filter((m) => productFormat(m.productTypeId) === "roll-on"));
+  }
+  return out;
+}
+
+/**
  * Number of distinct fragrances among the given products: a fragrance sold as
  * a Perfume and as a Roll-On counts once. Pass active products only.
  */
