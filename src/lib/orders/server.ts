@@ -73,4 +73,4 @@ export function errorResponse(e: unknown, context: string): NextResponse {
 }
 
 export const unavailable = () =>
-  json({ error: "ordering_unavailable", message: "Online ordering is temporarily unavailable. Please order on WhatsApp or try again later." }, 503);
+  json({ error: "ordering_unavailable", message: "Online ordering is temporarily unavailable. Please try again later." }, 503);

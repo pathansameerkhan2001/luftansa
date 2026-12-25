@@ -233,7 +233,7 @@ export function CartView() {
             Proceed to checkout
             <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
-          <p className="mt-3 text-center text-[12.5px] text-brand-text/65">Free delivery on all orders · Pay online or order on WhatsApp</p>
+          <p className="mt-3 text-center text-[12.5px] text-brand-text/65">Free delivery on all orders · Secure online payment</p>
         </div>
       </aside>
     </div>

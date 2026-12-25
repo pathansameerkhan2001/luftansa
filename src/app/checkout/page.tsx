@@ -8,12 +8,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** /checkout: delivery details, order summary, Pay Online (Razorpay) or Order on WhatsApp. */
+/** /checkout: delivery details, order summary and online payment (Razorpay), the only way to order. */
 export default function CheckoutPage() {
   return (
     <PageFrame width="max-w-6xl">
       <Breadcrumbs crumbs={[{ label: "Shopping Bag", href: "/cart" }, { label: "Checkout" }]} />
-      <PageHeader eyebrow="Secure checkout" title="Checkout" intro="Free delivery on all orders. Pay securely online, or send your order to our team on WhatsApp." />
+      <PageHeader eyebrow="Secure checkout" title="Checkout" intro="Free delivery on all orders. Pay securely online with UPI, debit and credit cards or netbanking." />
       <CheckoutView />
     </PageFrame>
   );

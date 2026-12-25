@@ -1,13 +1,11 @@
 "use client";
 
-import { ChevronDown, MessageCircle, Minus, Plus, ShoppingBag } from "lucide-react";
+import { Lock, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { discountPercent, formatInr, type ProductOption } from "@/data/products";
-import { BUY_NOW_VIA_WHATSAPP, CONTACT } from "@/data/store";
 import { dispatchAddToCart } from "@/lib/cart-events";
 import { defaultOption } from "@/lib/storefront/default-option";
 import { clampQuantity, maxQuantityFor } from "@/lib/storefront/quantity";
-import { buildWhatsAppOrderMessage, whatsAppOrderHref, type WhatsAppOrderInput } from "@/lib/storefront/whatsapp-order";
 import type { ProductDetailData } from "./types";
 
 const LOW_STOCK = 5;
@@ -152,12 +150,9 @@ function QuantityStepper({
  * mobile order bar that appears only while the main button is off screen (so
  * it never covers it).
  *
- * Ordering: "Add to bag" puts the size and quantity in the shopping bag
- * (/cart → /checkout: online payment or WhatsApp order). "Order on WhatsApp"
- * still opens a chat with the confirmed store number with the product, size
- * (variant ID), quantity, unit price and total prefilled
- * (src/lib/storefront/whatsapp-order.ts); the shopper can preview that message
- * on the page. Disabled via BUY_NOW_VIA_WHATSAPP in src/data/store.ts.
+ * Ordering is online only: "Add to bag" puts the size and quantity in the
+ * shopping bag (/cart → /checkout → Razorpay). An order is confirmed only
+ * after its payment is verified on the server.
  */
 export function ProductPurchase({ product }: { product: ProductDetailData }) {
   const { slug, name, category, description, options, concentration, gender } = product;
@@ -212,17 +207,6 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
 
   const changeQty = (q: number) => setQuantity(clampQuantity(q, selected));
 
-  const order: WhatsAppOrderInput | undefined = selected
-    ? {
-        productName: name,
-        productId: slug,
-        variantId: selected.id,
-        variantLabel: selected.label,
-        unitPriceInr: selected.priceInr,
-        quantity,
-      }
-    : undefined;
-  const canOrder = BUY_NOW_VIA_WHATSAPP && Boolean(order) && !soldOut;
   const canAddToBag = Boolean(selected) && !soldOut;
   const addToBag = () => {
     if (!selected || soldOut) return;
@@ -237,8 +221,6 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
       ...(product.images[0] ? { image: { src: product.images[0].src, alt: product.images[0].alt } } : {}),
     });
   };
-  const orderHref = order ? whatsAppOrderHref(order) : undefined;
-  const orderSr = selected ? `: ${name}, ${selected.label}, quantity ${quantity}, total ${formatInr(total)} (opens WhatsApp in a new tab)` : "";
 
   return (
     <div>
@@ -278,7 +260,7 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
 
       <div aria-hidden="true" className="mt-6 h-px bg-gradient-to-r from-brand-gold/50 via-brand-gold/25 to-transparent" />
 
-      {selected && order ? (
+      {selected ? (
         <>
           <div className="mt-6">
             <SizeSelector options={options} selectedId={selected.id} onSelect={selectOption} productName={name} />
@@ -310,60 +292,17 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
                   aria-disabled="true"
                   className="inline-flex h-12 min-w-0 flex-1 items-center justify-center rounded-xl border border-brand-gold/50 bg-white px-3 text-[14.5px] font-semibold text-brand-text/55"
                 >
-                  {soldOut ? "Out of stock" : "Contact us to order"}
+                  Out of stock
                 </span>
               )}
             </div>
-            {canOrder ? (
-              <a
-                href={orderHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-whatsapp-order
-                className={`mt-3 inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-brand-black/80 bg-white px-3 text-[15px] font-semibold text-brand-black transition-[background-color,box-shadow,scale] duration-300 hover:bg-brand-ivory hover:shadow-[0_14px_28px_-18px_rgba(23,23,23,0.5)] active:scale-[0.98] motion-reduce:active:scale-100 ${FOCUS}`}
-              >
-                <MessageCircle aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
-                Order on WhatsApp
-                <span className="sr-only">{orderSr}</span>
-              </a>
-            ) : null}
           </div>
 
-          <div className="mt-3 flex items-baseline justify-between gap-4 rounded-xl bg-brand-cream/80 px-4 py-3 ring-1 ring-brand-gold/25">
-            <span className="text-[13px] text-brand-text/75">
-              Order total <span className="text-brand-text/55">({selected.label} × {quantity})</span>
-            </span>
-            <span key={total} aria-live="polite" className="text-[17px] font-bold text-brand-black tabular-nums motion-safe:animate-value-in">
-              {formatInr(total)}
-            </span>
-          </div>
-
-          <p className="mt-3 text-[12.5px] leading-relaxed text-brand-text/70">
-            {canOrder ? (
-              <>
-                Add to bag to pay securely online (UPI, debit and credit cards, netbanking) with free delivery, or order on
-                WhatsApp: that button opens a chat with Luftansa ({CONTACT.phone}) with your order details filled in, and our
-                team confirms availability, payment and delivery with you.
-              </>
-            ) : canAddToBag ? (
-              <>Add to bag to pay securely online (UPI, debit and credit cards, netbanking) with free delivery.</>
-            ) : (
-              <>
-                Online ordering is not available yet. For orders, contact Luftansa on {CONTACT.phone} or {CONTACT.email}.
-              </>
-            )}
-          </p>
-
-          {canOrder ? (
-            <details className="group mt-3 rounded-xl border border-brand-gold/30 bg-white/70" data-order-preview>
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[13px] font-semibold text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold [&::-webkit-details-marker]:hidden">
-                Preview your WhatsApp order message
-                <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-brand-gold transition-transform group-open:rotate-180" strokeWidth={1.75} />
-              </summary>
-              <pre className="mx-4 mb-4 overflow-x-auto rounded-lg bg-[#e7f3e3] px-3.5 py-3 font-sans text-[13px] leading-relaxed whitespace-pre-wrap text-brand-black ring-1 ring-[#cfe3c8]">
-                {buildWhatsAppOrderMessage(order)}
-              </pre>
-            </details>
+          {canAddToBag ? (
+            <p className="mt-3 inline-flex items-start gap-2 text-[12.5px] leading-relaxed text-brand-text/70" data-online-payment-note>
+              <Lock aria-hidden="true" className="mt-[3px] size-3.5 shrink-0 text-brand-gold" strokeWidth={1.9} />
+              <span>Pay securely online at checkout (UPI, debit and credit cards, netbanking) with free delivery.</span>
+            </p>
           ) : null}
 
           {/* Sticky mobile order bar (only while the main order button is off screen). */}
@@ -396,7 +335,7 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
           ) : null}
         </>
       ) : (
-        <p className="mt-6 text-[13px] text-brand-text/60">Sizes and prices for this fragrance are available from our team on WhatsApp.</p>
+        <p className="mt-6 text-[13px] text-brand-text/60">This fragrance is not available to order online right now. Please check back soon.</p>
       )}
     </div>
   );

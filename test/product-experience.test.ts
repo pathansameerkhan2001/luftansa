@@ -7,10 +7,8 @@ import { productJsonLd, productMetaDescription } from "../src/lib/storefront/pro
 import { buildStorefrontCatalogue, toStorefrontCardData, toStorefrontOptions } from "../src/lib/storefront/products";
 import { clampQuantity, MAX_QTY, maxQuantityFor } from "../src/lib/storefront/quantity";
 import { FAQS, PRODUCT_PAGE_FAQ_IDS, productPageFaqs } from "../src/data/faqs";
-import { CONTACT } from "../src/data/store";
 import { getAssetUrl } from "../src/lib/assets";
 import { selectBestSellers, selectSignature } from "../src/lib/storefront/collections";
-import { buildWhatsAppOrderMessage, whatsAppOrderHref } from "../src/lib/storefront/whatsapp-order";
 
 console.log("--- Testing Storefront Product Experience ---");
 
@@ -133,22 +131,6 @@ console.log("7. Product page FAQs...");
     "bottle sizes FAQ shows the approved prices",
   );
   console.log("   ✓ FAQ selection verified");
-}
-
-// 8. WhatsApp order message
-console.log("8. WhatsApp order message carries the full selection...");
-{
-  const order = { productName: "Black Velvet", productId: "black-velvet", variantId: "50ml", variantLabel: "50 ml", unitPriceInr: 630, quantity: 3 };
-  const msg = buildWhatsAppOrderMessage(order);
-  for (const line of ["Product: Black Velvet", "Size: 50 ml", "Quantity: 3", "Price: ₹630 each", "Total: ₹1,890", "Product code: black-velvet / 50ml"]) {
-    assert.ok(msg.split("\n").includes(line), `message includes "${line}"`);
-  }
-  assert.ok(!/free delivery|guarantee|within [0-9]+|[0-9]+ days/i.test(msg), "no delivery promises");
-  const href = whatsAppOrderHref(order);
-  assert.ok(href.startsWith(`https://wa.me/${CONTACT.phoneDigits}?text=`));
-  assert.equal(decodeURIComponent(href.split("?text=")[1]), msg, "link carries exactly the previewed message");
-  assert.ok(buildWhatsAppOrderMessage({ ...order, quantity: 0 }).split("\n").includes("Quantity: 1"), "invalid quantity never reaches the message");
-  console.log("   ✓ Order message verified");
 }
 
 // 9. Compatibility: IDs, variant IDs, prices, image keys and collections pass through unchanged

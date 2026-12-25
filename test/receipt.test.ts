@@ -12,13 +12,13 @@ import { AuditService } from "../src/lib/db/audit";
 import { createProduct, getProductWithVariants } from "../src/lib/db/products-service";
 import { Repository } from "../src/lib/db/repository";
 import {
-  createWhatsAppEnquiry,
   handleRazorpayWebhook,
   recordCheckoutEvent,
   startOnlineCheckout,
   verifyCheckoutPayment,
   type CheckoutDeps,
 } from "../src/lib/orders/checkout";
+import { createLegacyWhatsAppOrder } from "./helpers/legacy-whatsapp-order";
 import { OrdersService } from "../src/lib/orders/orders-service";
 import { buildPaymentReceipt, NO_RECEIPT_MESSAGE, paymentMethodLabel, receiptNumberFor, type ReceiptResult } from "../src/lib/orders/receipt";
 import { orderItemSchema, toStoredOrder, type OrderItem } from "../src/lib/orders/schemas";
@@ -317,7 +317,7 @@ console.log("6. Unverified payments: no receipt...");
 console.log("7. WhatsApp orders keep their own flow: never a Razorpay receipt...");
 {
   const { deps } = await setup();
-  const w = await createWhatsAppEnquiry(deps, { idempotencyKey: newKey(), customer: CUSTOMER, items: ITEMS }, newIp());
+  const w = await createLegacyWhatsAppOrder(deps, { idempotencyKey: newKey(), customer: CUSTOMER, items: ITEMS }, newIp());
   assert.equal(await reasonOf(deps, w.orderId), "whatsapp_order");
   await deps.orders.changeStatus(w.orderId, "CONFIRMED", ADMIN);
   await deps.orders.recordOfflinePayment(w.orderId, { method: "UPI", reference: "UPI1234567", receivedOn: todayInIndia() }, ADMIN);

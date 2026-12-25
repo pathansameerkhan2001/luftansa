@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CreditCard, Landmark, Loader2, Lock, MessageCircle, Smartphone } from "lucide-react";
+import { AlertCircle, CreditCard, Landmark, Loader2, Lock, ShieldCheck, Smartphone } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { formatInr } from "@/data/products";
-import { STORE_NAME, whatsappHref } from "@/data/store";
+import { STORE_NAME } from "@/data/store";
 import { cart, useCart, type CartLine } from "@/lib/cart/cart-store";
 import {
   api,
@@ -19,13 +19,12 @@ import {
   type RazorpaySuccess,
 } from "@/lib/cart/checkout-client";
 import { customerSchema, INDIAN_STATES, type CustomerInput } from "@/lib/orders/schemas";
-import { buildWhatsAppCartMessage } from "@/lib/storefront/whatsapp-order";
 import { EmptyBag, FOCUS, SummaryRows, useHydrated, useQuote } from "@/components/cart/CartView";
 
 const DETAILS_KEY = "luftansa:checkout-details";
 const EMPTY_CUSTOMER: CustomerInput = { name: "", phone: "", email: "", addressLine1: "", addressLine2: "", city: "", state: "" as CustomerInput["state"], pincode: "" };
 
-type Phase = "idle" | "creating" | "paying" | "verifying" | "whatsapp" | "done";
+type Phase = "idle" | "creating" | "paying" | "verifying" | "done";
 type Notice = { tone: "error" | "info" | "success"; title: string; body?: ReactNode } | null;
 
 function Field({
@@ -107,7 +106,11 @@ function SummaryLines({ lines, quoteLines }: { lines: readonly CartLine[]; quote
   );
 }
 
-/** /checkout: delivery details, order summary, Pay Online (Razorpay) or Order on WhatsApp. */
+/**
+ * /checkout: delivery details, order summary and Pay Online (Razorpay), the only way to order.
+ * The order is confirmed only once the server has verified the payment with Razorpay
+ * (signature check here, webhook as backup); the browser never marks an order paid.
+ */
 export function CheckoutView() {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -146,7 +149,6 @@ export function CheckoutView() {
   if (lines.length === 0 && phase !== "done") return <EmptyBag />;
 
   const ready = quote.status === "ready" ? quote.quote : null;
-  const dbUnavailable = quote.status === "error" && quote.unavailable;
   const hasIssues = Boolean(ready && ready.issues.length > 0);
   const locked = phase !== "idle";
 
@@ -337,71 +339,12 @@ export function CheckoutView() {
     }
   };
 
-  /* ---------------------------------------------------------------------- */
-  /* Order on WhatsApp                                                      */
-  /* ---------------------------------------------------------------------- */
-
-  const orderOnWhatsApp = async () => {
-    if (busy.current) return;
-    const payload = validate();
-    if (!payload) return;
-    busy.current = true;
-    setNotice(null);
-    setPhase("whatsapp");
-    const fingerprint = `whatsapp:${JSON.stringify(payload)}`;
-    let key = checkoutKeyFor(fingerprint);
-    try {
-      let result;
-      try {
-        result = await api.whatsapp({ idempotencyKey: key, ...payload });
-      } catch (e) {
-        if (e instanceof CheckoutApiError && e.body.error === "checkout_key_reused") {
-          key = checkoutKeyFor(fingerprint, true);
-          result = await api.whatsapp({ idempotencyKey: key, ...payload });
-        } else throw e;
-      }
-      window.open(result.whatsappUrl, "_blank", "noopener,noreferrer");
-      cart.clear();
-      forgetCheckoutKey();
-      setPhase("done");
-      router.replace(confirmationHref(result.orderId, key));
-    } catch (e) {
-      busy.current = false;
-      setPhase("idle");
-      if (e instanceof CheckoutApiError && e.status === 503) {
-        // Ordering database unavailable: still let the shopper send the order on WhatsApp (not saved).
-        const local = buildWhatsAppCartMessage({
-          lines: cart.lines().map((l) => ({ productName: l.name, productId: l.productId, variantId: l.variantId, sizeLabel: l.sizeLabel, unitPriceInr: l.priceInr, quantity: l.quantity })),
-          subtotalInr: cart.lines().reduce((s, l) => s + l.priceInr * l.quantity, 0),
-          deliveryInr: 0,
-          totalInr: cart.lines().reduce((s, l) => s + l.priceInr * l.quantity, 0),
-          customer: customerSchema.parse(customer),
-        });
-        setNotice({
-          tone: "info",
-          title: "Send your order on WhatsApp",
-          body: (
-            <>
-              We could not save your order online right now, but you can still send it to our team.{" "}
-              <a href={whatsappHref(local)} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
-                Open WhatsApp
-              </a>
-            </>
-          ),
-        });
-        return;
-      }
-      showApiError(e);
-    }
-  };
-
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     void payOnline();
   };
 
   const canPay = Boolean(ready) && !hasIssues && !locked;
-  const canWhatsApp = ((Boolean(ready) && !hasIssues) || dbUnavailable) && !locked;
   const totalLabel = ready ? formatInr(ready.totalInr) : "";
 
   return (
@@ -530,25 +473,9 @@ export function CheckoutView() {
             your bank and app availability.
           </p>
 
-          <div className="my-5 flex items-center gap-3 text-[11px] font-medium tracking-[0.2em] text-brand-text/50 uppercase">
-            <span aria-hidden="true" className="h-px flex-1 bg-brand-gold/30" />
-            or
-            <span aria-hidden="true" className="h-px flex-1 bg-brand-gold/30" />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => void orderOnWhatsApp()}
-            disabled={!canWhatsApp}
-            aria-busy={phase === "whatsapp"}
-            className={`inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-brand-black/80 bg-white px-4 text-[15px] font-semibold text-brand-black transition-colors hover:bg-brand-ivory disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
-          >
-            {phase === "whatsapp" ? <Loader2 aria-hidden="true" className="size-[18px] animate-spin motion-reduce:animate-none" /> : <MessageCircle aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />}
-            Order on WhatsApp
-          </button>
-          <p className="mt-2 text-center text-[11.5px] leading-relaxed text-brand-text/60">
-            Sends your order and delivery details to our team on WhatsApp. Nothing is charged: we confirm availability and
-            payment with you.
+          <p className="mt-4 flex items-start gap-2 rounded-xl bg-brand-cream/80 px-3.5 py-3 text-[12.5px] leading-relaxed text-brand-text/75 ring-1 ring-brand-gold/25" data-online-only>
+            <ShieldCheck aria-hidden="true" className="mt-[2px] size-4 shrink-0 text-brand-gold" strokeWidth={1.75} />
+            <span>Your order is confirmed as soon as your payment is verified. All orders are paid online; cash on delivery is not available.</span>
           </p>
         </div>
       </aside>

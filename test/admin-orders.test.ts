@@ -18,7 +18,8 @@ import { Repository } from "../src/lib/db/repository";
 import { auditEntrySchema } from "../src/lib/db/schemas";
 import { orderAdminActionsDisabled, runOrderAction } from "../src/lib/orders/admin-api";
 import { ADMIN_PAGE_SIZE, customerTotals, isOrderView, istDayEnd, istDayStart, MAX_SCAN, ORDER_VIEWS, parseOrderSearchParams, searchCustomers, searchOrders } from "../src/lib/orders/admin-queries";
-import { createWhatsAppEnquiry, type CheckoutDeps } from "../src/lib/orders/checkout";
+import type { CheckoutDeps } from "../src/lib/orders/checkout";
+import { createLegacyWhatsAppOrder } from "./helpers/legacy-whatsapp-order";
 import { newOrderId, OrderRuleError, OrdersService } from "../src/lib/orders/orders-service";
 import { ReturnsService } from "../src/lib/orders/returns-service";
 import { ORDER_STATUSES, toStoredOrder, type OrderItem } from "../src/lib/orders/schemas";
@@ -43,7 +44,7 @@ async function setup() {
   const deps = { repo, orders, loadProduct: (id: string) => getProductWithVariants(repo, id), razorpay: null } as unknown as CheckoutDeps;
   let ip = 0;
   const enquiry = async (customer = ASHA) => {
-    const r = await createWhatsAppEnquiry(deps, { idempotencyKey: `admin-test-key-${(++ip).toString().padStart(8, "0")}`, customer, items: [{ productId: "black-velvet", variantId: "30ml", quantity: 1 }] }, `203.0.113.${(ip % 250) + 1}`);
+    const r = await createLegacyWhatsAppOrder(deps, { idempotencyKey: `admin-test-key-${(++ip).toString().padStart(8, "0")}`, customer, items: [{ productId: "black-velvet", variantId: "30ml", quantity: 1 }] }, `203.0.113.${(ip % 250) + 1}`);
     return (await orders.get(r.orderId))!;
   };
   /** Copies an order with a new ID and creation time (to build large or dated lists quickly). */

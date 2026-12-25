@@ -13,7 +13,8 @@ import { createProduct, getProductWithVariants } from "../src/lib/db/products-se
 import { Repository } from "../src/lib/db/repository";
 import { auditEntrySchema, productVariantItemSchema } from "../src/lib/db/schemas";
 import { backfillOrders } from "../src/lib/orders/backfill";
-import { createWhatsAppEnquiry, handleRazorpayWebhook, startOnlineCheckout, verifyCheckoutPayment, type CheckoutDeps } from "../src/lib/orders/checkout";
+import { handleRazorpayWebhook, startOnlineCheckout, verifyCheckoutPayment, type CheckoutDeps } from "../src/lib/orders/checkout";
+import { createLegacyWhatsAppOrder } from "./helpers/legacy-whatsapp-order";
 import { ADMIN_TRANSITIONS, adminTransitionProblem, allowedAdminTransitions, orderTimeline } from "../src/lib/orders/lifecycle";
 import { OrderRuleError, OrdersService } from "../src/lib/orders/orders-service";
 import { customerReturnProblem, ReturnsService } from "../src/lib/orders/returns-service";
@@ -106,7 +107,7 @@ async function paidOnlineOrder(ctx: Awaited<ReturnType<typeof setup>>, quantity 
 }
 
 async function whatsappOrder(ctx: Awaited<ReturnType<typeof setup>>, quantity = 2): Promise<OrderItem> {
-  const r = await createWhatsAppEnquiry(ctx.deps, { idempotencyKey: newKey(), customer: CUSTOMER, items: [{ productId: "black-velvet", variantId: "30ml", quantity }] }, newIp());
+  const r = await createLegacyWhatsAppOrder(ctx.deps, { idempotencyKey: newKey(), customer: CUSTOMER, items: [{ productId: "black-velvet", variantId: "30ml", quantity }] }, newIp());
   return (await ctx.orders.get(r.orderId))!;
 }
 
@@ -474,8 +475,8 @@ console.log("7. Customers: one record per mobile number, order history...");
   const ctx = await setup();
   const { order: first } = await paidOnlineOrder(ctx, 1);
   const wa = await whatsappOrder(ctx, 1);
-  await createWhatsAppEnquiry(ctx.deps, { idempotencyKey: newKey(), customer: { ...CUSTOMER, name: "Asha R.", phone: "+91 98765 43210" }, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
-  await createWhatsAppEnquiry(ctx.deps, { idempotencyKey: newKey(), customer: { ...CUSTOMER, name: "Someone Else", phone: "9000000001" }, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
+  await createLegacyWhatsAppOrder(ctx.deps, { idempotencyKey: newKey(), customer: { ...CUSTOMER, name: "Asha R.", phone: "+91 98765 43210" }, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
+  await createLegacyWhatsAppOrder(ctx.deps, { idempotencyKey: newKey(), customer: { ...CUSTOMER, name: "Someone Else", phone: "9000000001" }, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
   const asha = (await ctx.orders.getCustomer("IN9876543210"))!;
   assert.equal(asha.orderCount, 3);
   assert.equal(asha.name, "Asha R.", "name from the latest order");
@@ -488,8 +489,8 @@ console.log("7. Customers: one record per mobile number, order history...");
   assert.deepEqual(all.items.map((c) => c.id), ["IN9000000001", "IN9876543210"], "most recent order first");
   // Re-using a checkout key does not count an order twice.
   const key = newKey();
-  await createWhatsAppEnquiry(ctx.deps, { idempotencyKey: key, customer: { ...CUSTOMER, phone: "9000000002" }, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
-  await createWhatsAppEnquiry(ctx.deps, { idempotencyKey: key, customer: { ...CUSTOMER, phone: "9000000002" }, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
+  await createLegacyWhatsAppOrder(ctx.deps, { idempotencyKey: key, customer: { ...CUSTOMER, phone: "9000000002" }, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
+  await createLegacyWhatsAppOrder(ctx.deps, { idempotencyKey: key, customer: { ...CUSTOMER, phone: "9000000002" }, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
   assert.equal((await ctx.orders.getCustomer("IN9000000002"))!.orderCount, 1);
   console.log("   ✓ customer record and order pointers written with each new order; counts exact; newest-first listings");
 }
@@ -553,7 +554,7 @@ console.log("9. Backfill: dry run writes nothing; apply is complete and repeatab
   client.seed(TABLE, legacyOrder());
   client.seed(TABLE, legacyOrder({ id: "LF20261202-LEGACY0002", pk: "ORDER#LF20261202-LEGACY0002", createdAt: "2026-12-02T09:00:00.000Z", GSI1SK: "CREATED#2026-12-02T09:00:00.000Z#LF20261202-LEGACY0002", channel: "whatsapp", orderStatus: "WHATSAPP_ENQUIRY", paymentStatus: "NOT_APPLICABLE", razorpayOrderId: undefined, razorpayPaymentId: undefined, paidAt: undefined, stockAdjusted: false, customer: { ...(legacyOrder().customer as object), name: "Ravi K." } }));
   // One order already in the new model (created after the update).
-  await createWhatsAppEnquiry({ repo, orders, loadProduct: (id) => getProductWithVariants(repo, id), razorpay: null }, { idempotencyKey: newKey(), customer: CUSTOMER, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
+  await createLegacyWhatsAppOrder({ orders, loadProduct: (id: string) => getProductWithVariants(repo, id) }, { idempotencyKey: newKey(), customer: CUSTOMER, items: [{ productId: "black-velvet", variantId: "50ml", quantity: 1 }] }, newIp());
   const before = JSON.stringify(client.dump(TABLE));
 
   const dry = await backfillOrders(repo, { apply: false });

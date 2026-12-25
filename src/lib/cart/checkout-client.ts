@@ -61,8 +61,6 @@ export const api = {
     post<VerifyResult>("/api/checkout/verify", body),
   paymentEvent: (body: { orderId: string; idempotencyKey: string; kind: "dismissed" | "failed"; error?: Record<string, string | undefined> }) =>
     post<{ orderStatus: string }>("/api/checkout/payment-event", body),
-  whatsapp: (body: { idempotencyKey: string; customer: CustomerInput; items: ReturnType<typeof cartItemsPayload> }) =>
-    post<{ orderId: string; message: string; whatsappUrl: string }>("/api/checkout/whatsapp", body),
 };
 
 /* ------------------------------------------------------------------------ */

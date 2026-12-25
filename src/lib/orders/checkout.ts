@@ -4,8 +4,6 @@
  * API), so the whole flow is unit-tested with fakes and no network.
  */
 import type { Repository } from "../db/repository";
-import { whatsappHref } from "@/data/store";
-import { buildWhatsAppCartMessage } from "@/lib/storefront/whatsapp-order";
 import type { RazorpayApi, RazorpayPayment } from "@/lib/payments/razorpay-client";
 import type { RazorpayConfig } from "@/lib/payments/razorpay-config";
 import { verifyPaymentSignature, verifyWebhookSignature } from "@/lib/payments/razorpay-signature";
@@ -27,7 +25,7 @@ export interface CheckoutDeps {
   repo: Repository;
   orders: OrdersService;
   loadProduct: ProductLoader;
-  /** Null when Razorpay is not configured: online payment is then unavailable (WhatsApp still works). */
+  /** Null when Razorpay is not configured: checkout (online payment only) is then unavailable. */
   razorpay: { config: RazorpayConfig; api: RazorpayApi } | null;
 }
 
@@ -111,7 +109,7 @@ async function limitOrThrow(deps: CheckoutDeps, rule: (typeof RATE_LIMITS)[keyof
 }
 
 function paymentsOrThrow(deps: CheckoutDeps) {
-  if (!deps.razorpay) throw new CheckoutError(503, "payments_unavailable", "Online payment is not available right now. You can still order on WhatsApp.");
+  if (!deps.razorpay) throw new CheckoutError(503, "payments_unavailable", "Online payment is not available right now. Please try again in a little while.");
   return deps.razorpay;
 }
 
@@ -269,48 +267,6 @@ export async function recordCheckoutEvent(deps: CheckoutDeps, body: unknown): Pr
   }
   const updated = await deps.orders.addEvent(order.id, { at: new Date().toISOString(), source: "checkout", type: "checkout_dismissed" });
   return { orderStatus: updated.orderStatus };
-}
-
-/* ------------------------------------------------------------------------ */
-/* Order on WhatsApp                                                         */
-/* ------------------------------------------------------------------------ */
-
-export function whatsAppMessageFor(order: OrderItem): string {
-  return buildWhatsAppCartMessage({
-    reference: order.id,
-    lines: order.items.map((l) => ({
-      productName: l.productName,
-      productId: l.productId,
-      variantId: l.variantId,
-      sizeLabel: l.sizeLabel,
-      unitPriceInr: l.unitPricePaise / 100,
-      quantity: l.quantity,
-    })),
-    subtotalInr: order.subtotalPaise / 100,
-    deliveryInr: order.deliveryPaise / 100,
-    totalInr: order.totalPaise / 100,
-    customer: order.customer,
-  });
-}
-
-export async function createWhatsAppEnquiry(
-  deps: CheckoutDeps,
-  body: unknown,
-  ip: string,
-): Promise<{ orderId: string; message: string; whatsappUrl: string }> {
-  const input = parse(checkoutRequestSchema, body);
-  await limitOrThrow(deps, RATE_LIMITS.whatsapp, ip);
-  const cart = await pricedOrThrow(deps, input.items);
-  let order: OrderItem;
-  try {
-    ({ order } = await deps.orders.createOrReuse({ idempotencyKey: input.idempotencyKey, channel: "whatsapp", customer: input.customer, cart }));
-  } catch (e) {
-    if (e instanceof IdempotencyMismatchError) throw new CheckoutError(409, "checkout_key_reused", "Your order details changed. Please try again.");
-    throw e;
-  }
-  if (order.channel !== "whatsapp") throw new CheckoutError(409, "checkout_key_reused", "Your order details changed. Please try again.");
-  const message = whatsAppMessageFor(order);
-  return { orderId: order.id, message, whatsappUrl: whatsappHref(message) };
 }
 
 /* ------------------------------------------------------------------------ */
