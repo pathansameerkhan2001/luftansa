@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Heart, ShoppingBag, User, type LucideIcon } from "lucide-react";
+import { Heart, ShoppingBag, type LucideIcon } from "lucide-react";
 import { CartCountBadge } from "@/components/cart/CartCountBadge";
 import { SHOW_CART_ICON, SHOW_WISHLIST_ICON, UTILITY_LINKS } from "./nav-config";
 import { SearchToggle } from "./SearchToggle";
@@ -9,8 +9,6 @@ const ICON_LINK =
 const ICON = "size-5 min-[375px]:size-[21px] lg:size-[22px]";
 
 const LINKS: { label: string; href: string; Icon: LucideIcon; hideOnMobile?: boolean }[] = [
-  // Account: in the menu drawer on phones, an icon from 640px.
-  { ...UTILITY_LINKS.account, Icon: User, hideOnMobile: true },
   // Hidden while there is no wishlist page (see SHOW_WISHLIST_ICON).
   ...(SHOW_WISHLIST_ICON ? [{ ...UTILITY_LINKS.wishlist, Icon: Heart, hideOnMobile: true }] : []),
   // Shopping bag (see SHOW_CART_ICON).
@@ -18,8 +16,8 @@ const LINKS: { label: string; href: string; Icon: LucideIcon; hideOnMobile?: boo
 ];
 
 /**
- * Header tools on the right: search, account and shopping bag. There is no
- * admin link on the public site: the dashboard is reached by going to /admin.
+ * Header tools on the right: search and shopping bag. There is no
+ * account link (ordering needs no account) and no admin link on the public site: the dashboard is reached by going to /admin.
  */
 export function UtilityNav() {
   return (

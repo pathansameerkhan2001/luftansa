@@ -68,9 +68,10 @@ console.log("2. Header layout: logo + brand name left, navigation, tools right..
   assert.match(header, /announcement === undefined \? <AnnouncementBar \/> : announcement/, "admin previews can still replace the bar");
 
   const tools = read("src/components/header/UtilityNav.tsx");
-  // Rendered: the search icon, then LINKS in order (account, then bag).
-  assert.ok(tools.indexOf("<SearchToggle />") < tools.indexOf("{LINKS.map("), "search before the account and bag icons");
-  assert.ok(tools.indexOf("UTILITY_LINKS.account") < tools.indexOf("UTILITY_LINKS.cart, Icon: ShoppingBag"), "account, then bag");
+  // Rendered: the search icon, then LINKS (the bag). No customer account icon anywhere in the header.
+  assert.ok(tools.indexOf("<SearchToggle />") < tools.indexOf("{LINKS.map("), "search before the bag icon");
+  assert.match(tools, /UTILITY_LINKS\.cart, Icon: ShoppingBag/, "shopping bag kept");
+  assert.equal("account" in UTILITY_LINKS, false, "no account entry in the header links");
   assert.match(tools, /<CartCountBadge \/>/, "bag count badge kept");
   assert.match(tools, /<li>\s*<SearchToggle \/>/, "search icon on every screen size (no breakpoint class)");
 
@@ -82,6 +83,7 @@ console.log("2. Header layout: logo + brand name left, navigation, tools right..
   for (const f of ["UtilityNav.tsx", "MobileMenu.tsx", "DesktopNav.tsx", "SiteHeader.tsx", "nav-config.ts", "primary-nav.ts"]) {
     const src = read(`src/components/header/${f}`);
     assert.doesNotMatch(src, /href[=:]\s*["'{`]\/admin|Admin Login|LockKeyhole|UTILITY_LINKS\.admin/, `${f}: no admin link`);
+    assert.doesNotMatch(src, /UTILITY_LINKS\.account|["'`]\/account|\bUser(Round)?\b.*lucide-react/, `${f}: no customer account link or icon`);
   }
   assert.doesNotMatch(read("src/components/footer/SiteFooter.tsx"), /href[=:]\s*["'{`]\/admin|Admin Login/, "footer: no admin link");
   assert.match(tools, /aria-label=\{label\} title=\{label\}/, "accessible name and tooltip");
@@ -91,7 +93,7 @@ console.log("2. Header layout: logo + brand name left, navigation, tools right..
 
   const labels = buildPrimaryNav({ label: "Collections", items: [{ label: "Personality", href: "/collections/personality" }] }).map((i) => i.label);
   assert.deepEqual(labels, ["Home", "Perfumes", "Collections", "Our Story", "Contact Us"]);
-  console.log("   ✓ order, fixed height, search/account/bag, drawer, navigation items");
+  console.log("   ✓ order, fixed height, search/bag (no account icon), drawer, navigation items");
 }
 
 console.log("3. No decorative animation system remains...");
@@ -151,6 +153,20 @@ console.log("5. Stage 2: cart and checkout layout stability...");
     assert.doesNotMatch(read(f), /cv-auto/, `${f}: no deferred rendering`);
   }
   console.log("   ✓ cart/checkout placeholders reserve space; homepage sections rendered directly");
+}
+
+console.log("6. Product photographs open the product page...");
+{
+  const card = read("src/components/collection/ProductCard.tsx");
+  assert.match(card, /<Link href=\{href\} className="[^"]*after:absolute after:inset-0/, "listing card: the title link covers the whole card");
+  const panel = read("src/components/collection/CollectionProductCard.tsx");
+  const link = /<Link\s+href=\{href\}\s+className="([^"]*)"/.exec(panel)?.[1] ?? "";
+  assert.match(link, /after:absolute after:inset-0/, "homepage card: View Details covers the whole card");
+  assert.doesNotMatch(link, /(^|[\s:])-?(scale|translate|rotate|transform)-|(^|\s)relative/, "never transformed or positioned, or the photo stops being clickable");
+  for (const [f, src] of [["ProductCard", card], ["CollectionProductCard", panel]]) assert.equal(src.match(/<Link/g)?.length, 1, `${f}: one link, none nested`);
+  const best = read("src/components/bestsellers/BestSellersShowcase.tsx");
+  assert.match(best, /<ShowcaseLink href=\{item\.href\}>\s*\{item\.image \? \(\s*<ProductPhoto/, "Best Sellers photo opens the fragrance shown");
+  console.log("   ✓ listing cards, homepage cards, Best Sellers");
 }
 
 console.log("✓ Site chrome tests passed");

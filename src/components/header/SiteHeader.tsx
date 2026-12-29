@@ -8,7 +8,7 @@ import { UtilityNav } from "./UtilityNav";
 
 /**
  * Site header: announcement bar, then one compact row:
- *   logo + "Luftansa Fragrances" (left) · navigation (centre, lg+) · search, account, bag (right).
+ *   logo + "Luftansa Fragrances" (left) · navigation (centre, lg+) · search, bag (right).
  * Below lg the navigation opens from the menu button at the far right (drawer).
  * Fixed row heights, so nothing shifts while the page loads.
  *

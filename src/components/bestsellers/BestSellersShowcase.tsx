@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, MessageCircle, ShoppingBag, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { PerfumeBottleIcon } from "@/components/benefits/BenefitsStrip";
 import { PricePanel, SizePriceCards } from "@/components/pricing/PurchaseControls";
 import { ProductPhoto } from "@/components/product/ProductPhoto";
@@ -111,6 +111,16 @@ function BottleSelector({ item, sizeLabel, active, index, onSelect, buttonRef }:
 }
 
 /* -------------------------------------------------------------- showcase --- */
+
+/** The showcase photograph opens the fragrance's page. Not a second tab stop: "View full details" is the keyboard link. */
+function ShowcaseLink({ href, children }: { href?: string; children: ReactNode }) {
+  if (!href) return children;
+  return (
+    <Link href={href} tabIndex={-1} className="group/photo absolute inset-0 block" data-showcase-photo-link>
+      {children}
+    </Link>
+  );
+}
 
 export function BestSellersShowcase({ items }: { items: readonly BestSellerItem[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -220,26 +230,29 @@ export function BestSellersShowcase({ items }: { items: readonly BestSellerItem[
             aria-label={`${activeIndex + 1} of ${items.length}: ${item.name}`}
             className="absolute inset-0 transition-opacity duration-500 ease-out motion-reduce:transition-none starting:opacity-0"
           >
-            {item.image ? (
-              <ProductPhoto
-                src={item.image.src}
-                alt={item.image.alt}
-                sizes="(min-width: 1280px) 34vw, (min-width: 768px) 45vw, 92vw"
-                preset="showcase"
-                objectPosition={item.image.objectPosition}
-              />
-            ) : (
-              <div className="absolute inset-0 bg-[radial-gradient(90%_75%_at_50%_40%,#fffdf8_0%,#f3ece0_70%,#eadfcd_100%)]">
-                <div aria-hidden="true" className="absolute inset-4 rounded-[18px] border border-brand-gold/30" />
-                <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
-                  <PerfumeBottleIcon aria-hidden="true" className="size-20 text-brand-gold/60 sm:size-24" strokeWidth={0.6} />
-                  <p className="mt-4 font-serif text-[23px] leading-tight font-semibold italic text-brand-black sm:text-[26px]">
-                    {item.name}
-                  </p>
-                  <p className="mt-1 text-[11px] font-medium tracking-[0.22em] text-brand-text/55 uppercase">Luftansa Fragrances</p>
+            <ShowcaseLink href={item.href}>
+              {item.image ? (
+                <ProductPhoto
+                  src={item.image.src}
+                  alt={item.image.alt}
+                  sizes="(min-width: 1280px) 34vw, (min-width: 768px) 45vw, 92vw"
+                  preset="showcase"
+                  objectPosition={item.image.objectPosition}
+                  imageClassName="transition-[opacity,scale] duration-700 ease-luxe group-hover/photo:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover/photo:scale-100"
+                />
+              ) : (
+                <div className="absolute inset-0 bg-[radial-gradient(90%_75%_at_50%_40%,#fffdf8_0%,#f3ece0_70%,#eadfcd_100%)]">
+                  <div aria-hidden="true" className="absolute inset-4 rounded-[18px] border border-brand-gold/30" />
+                  <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+                    <PerfumeBottleIcon aria-hidden="true" className="size-20 text-brand-gold/60 sm:size-24" strokeWidth={0.6} />
+                    <p className="mt-4 font-serif text-[23px] leading-tight font-semibold italic text-brand-black sm:text-[26px]">
+                      {item.name}
+                    </p>
+                    <p className="mt-1 text-[11px] font-medium tracking-[0.22em] text-brand-text/55 uppercase">Luftansa Fragrances</p>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </ShowcaseLink>
           </div>
 
           <button

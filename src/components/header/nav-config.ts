@@ -33,7 +33,6 @@ export const SHOW_WISHLIST_ICON = false;
 
 export const UTILITY_LINKS = {
   search: { label: "Search", href: "/search" },
-  account: { label: "Account", href: "/account" },
   wishlist: { label: "Wishlist", href: "/wishlist" },
   cart: { label: "Shopping bag", href: "/cart" },
 } as const;
