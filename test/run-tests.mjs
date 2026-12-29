@@ -98,6 +98,9 @@ await jiti.import("./site-chrome.test.ts");
 console.log("\nLoading checkout.test.ts via jiti...");
 await jiti.import("./checkout.test.ts");
 
+console.log("\nLoading buy-now.test.ts via jiti...");
+await jiti.import("./buy-now.test.ts");
+
 console.log("\nLoading order-lifecycle.test.ts via jiti...");
 await jiti.import("./order-lifecycle.test.ts");
 

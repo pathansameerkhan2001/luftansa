@@ -29,7 +29,8 @@ const listeners = new Set<() => void>();
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
-function sanitize(raw: unknown): CartLine[] {
+/** Reads stored lines defensively (storage can be edited or outdated). */
+export function sanitizeLines(raw: unknown): CartLine[] {
   if (!Array.isArray(raw)) return [];
   const out: CartLine[] = [];
   for (const l of raw) {
@@ -55,7 +56,7 @@ function read(): readonly CartLine[] {
   if (cache) return cache;
   if (typeof window === "undefined") return EMPTY;
   try {
-    cache = sanitize(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]"));
+    cache = sanitizeLines(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]"));
   } catch {
     cache = [];
   }
@@ -87,7 +88,30 @@ function subscribe(listener: () => void): () => void {
 }
 
 const same = (l: CartLine, productId: string, variantId: string) => l.productId === productId && l.variantId === variantId;
-const cap = (q: number, max?: number) => Math.max(1, Math.min(max ?? MAX_QTY, MAX_QTY, Math.floor(q)));
+export const capQuantity = (q: number, max?: number) => Math.max(1, Math.min(max ?? MAX_QTY, MAX_QTY, Math.floor(q)));
+
+/** Current server facts for a line. */
+export interface LineUpdate {
+  productId: string;
+  variantId: string;
+  priceInr?: number;
+  maxQuantity?: number;
+}
+
+/** The lines with server facts applied, or null when nothing changed. */
+export function reconcileLines(lines: readonly CartLine[], updates: readonly LineUpdate[]): CartLine[] | null {
+  let changed = false;
+  const next = lines.map((l) => {
+    const u = updates.find((x) => same(l, x.productId, x.variantId));
+    if (!u) return l;
+    const priceInr = u.priceInr ?? l.priceInr;
+    const maxQuantity = u.maxQuantity ?? l.maxQuantity;
+    if (priceInr === l.priceInr && maxQuantity === l.maxQuantity) return l;
+    changed = true;
+    return { ...l, priceInr, maxQuantity };
+  });
+  return changed ? next : null;
+}
 
 export const cart = {
   lines: read,
@@ -96,41 +120,32 @@ export const cart = {
     const i = lines.findIndex((l) => same(l, line.productId, line.variantId));
     const max = line.maxQuantity;
     if (i >= 0) {
-      lines[i] = { ...lines[i], ...line, quantity: cap(lines[i].quantity + (line.quantity ?? 1), max) };
+      lines[i] = { ...lines[i], ...line, quantity: capQuantity(lines[i].quantity + (line.quantity ?? 1), max) };
     } else {
-      lines.push({ ...line, quantity: cap(line.quantity ?? 1, max) });
+      lines.push({ ...line, quantity: capQuantity(line.quantity ?? 1, max) });
     }
     write(lines);
   },
   /**
-   * Buy now: puts exactly this size and quantity in the bag (replacing that
+   * Best Sellers "Checkout": puts exactly this size and quantity in the bag (replacing that
    * line's quantity instead of adding to it, so repeated clicks never double
    * it). Other lines in the bag are kept.
    */
   put(line: Omit<CartLine, "quantity"> & { quantity?: number }): void {
     const lines = [...read()];
-    const next = { ...line, quantity: cap(line.quantity ?? 1, line.maxQuantity) };
+    const next = { ...line, quantity: capQuantity(line.quantity ?? 1, line.maxQuantity) };
     const i = lines.findIndex((l) => same(l, line.productId, line.variantId));
     if (i >= 0) lines[i] = next;
     else lines.push(next);
     write(lines);
   },
   setQuantity(productId: string, variantId: string, quantity: number): void {
-    write(read().map((l) => (same(l, productId, variantId) ? { ...l, quantity: cap(quantity, l.maxQuantity) } : l)));
+    write(read().map((l) => (same(l, productId, variantId) ? { ...l, quantity: capQuantity(quantity, l.maxQuantity) } : l)));
   },
   /** Applies server facts (current price / available stock) to the stored lines. */
-  reconcile(updates: { productId: string; variantId: string; priceInr?: number; maxQuantity?: number }[]): void {
-    let changed = false;
-    const next = read().map((l) => {
-      const u = updates.find((x) => same(l, x.productId, x.variantId));
-      if (!u) return l;
-      const priceInr = u.priceInr ?? l.priceInr;
-      const maxQuantity = u.maxQuantity ?? l.maxQuantity;
-      if (priceInr === l.priceInr && maxQuantity === l.maxQuantity) return l;
-      changed = true;
-      return { ...l, priceInr, maxQuantity };
-    });
-    if (changed) write(next);
+  reconcile(updates: readonly LineUpdate[]): void {
+    const next = reconcileLines(read(), updates);
+    if (next) write(next);
   },
   remove(productId: string, variantId: string): void {
     write(read().filter((l) => !same(l, productId, variantId)));

@@ -6,6 +6,7 @@ import { AlertCircle, CreditCard, Landmark, Loader2, Lock, ShieldCheck, Smartpho
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { formatInr } from "@/data/products";
 import { STORE_NAME } from "@/data/store";
+import { buyNow, useBuyNow } from "@/lib/cart/buy-now-store";
 import { cart, useCart, type CartLine } from "@/lib/cart/cart-store";
 import {
   api,
@@ -15,10 +16,12 @@ import {
   confirmationHref,
   forgetCheckoutKey,
   loadRazorpay,
+  type CheckoutSource,
   type RazorpayFailure,
   type RazorpaySuccess,
 } from "@/lib/cart/checkout-client";
 import { customerSchema, INDIAN_STATES, type CustomerInput } from "@/lib/orders/schemas";
+import { productHref } from "@/lib/routes";
 import { EmptyBag, FOCUS, SummaryRows, useHydrated, useQuote } from "@/components/cart/CartView";
 
 const DETAILS_KEY = "luftansa:checkout-details";
@@ -106,16 +109,41 @@ function SummaryLines({ lines, quoteLines }: { lines: readonly CartLine[]; quote
   );
 }
 
+/** /checkout/buy-now without a selection (opened directly, or already bought). Never falls back to the bag silently. */
+function NoSelection({ bagHasItems }: { bagHasItems: boolean }) {
+  return (
+    <div className="mx-auto mt-10 max-w-md rounded-[24px] border border-brand-gold/35 bg-white/80 p-8 text-center">
+      <p className="font-serif text-[24px] font-semibold text-brand-black">No product selected</p>
+      <p className="mt-2 text-[14.5px] text-brand-text/75">Choose a fragrance and size, then select Buy now to check out here.</p>
+      <Link href="/perfumes" className={`mt-6 inline-flex h-12 items-center justify-center rounded-xl bg-brand-black px-6 text-[15px] font-semibold text-white transition-colors hover:bg-brand-text ${FOCUS}`}>
+        Explore perfumes
+      </Link>
+      {bagHasItems ? (
+        <p className="mt-3">
+          <Link href="/cart" className={`inline-flex min-h-11 items-center text-[13.5px] font-medium text-brand-black underline decoration-brand-gold underline-offset-4 ${FOCUS}`}>
+            View your shopping bag
+          </Link>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /**
- * /checkout: delivery details, order summary and Pay Online (Razorpay), the only way to order.
+ * /checkout (the shopping bag) and /checkout/buy-now (one product, bag untouched):
+ * delivery details, order summary and Pay Online (Razorpay), the only way to order.
  * The order is confirmed only once the server has verified the payment with Razorpay
  * (signature check here, webhook as backup); the browser never marks an order paid.
  */
-export function CheckoutView() {
+export function CheckoutView({ source = "bag" }: { source?: CheckoutSource }) {
   const router = useRouter();
   const hydrated = useHydrated();
-  const lines = useCart();
-  const quote = useQuote(lines);
+  const isBuyNow = source === "buy-now";
+  const store = isBuyNow ? buyNow : cart;
+  const bagLines = useCart();
+  const buyNowLines = useBuyNow();
+  const lines = isBuyNow ? buyNowLines : bagLines;
+  const quote = useQuote(lines, store);
   const [customer, setCustomer] = useState<CustomerInput>(EMPTY_CUSTOMER);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [phase, setPhase] = useState<Phase>("idle");
@@ -146,11 +174,13 @@ export function CheckoutView() {
   // The placeholder reserves roughly the checkout's height so the footer starts below the fold and does not jump when the
   // form appears (measured: CLS 0.35 → 0.0005 on mobile with a bag, 0.11 → 0.01 empty).
   if (!hydrated) return <p className="mt-10 min-h-[60svh] text-center text-[14px] text-brand-text/60">Loading checkout…</p>;
-  if (lines.length === 0 && phase !== "done") return <EmptyBag />;
+  if (lines.length === 0 && phase !== "done") return isBuyNow ? <NoSelection bagHasItems={bagLines.length > 0} /> : <EmptyBag />;
 
   const ready = quote.status === "ready" ? quote.quote : null;
   const hasIssues = Boolean(ready && ready.issues.length > 0);
   const locked = phase !== "idle";
+  /** Where size and quantity are changed: the bag, or the product's own page. */
+  const editHref = isBuyNow ? (productHref(lines[0]?.productId ?? "") ?? "/perfumes") : "/cart";
 
   const set = (k: keyof CustomerInput) => (e: { target: { value: string } }) => {
     setCustomer((c) => ({ ...c, [k]: e.target.value }));
@@ -178,7 +208,7 @@ export function CheckoutView() {
       return null;
     }
     setErrors({});
-    return { customer, items: cartItemsPayload(cart.lines()) };
+    return { customer, items: cartItemsPayload(store.lines()) };
   };
 
   const showApiError = (e: unknown) => {
@@ -188,7 +218,9 @@ export function CheckoutView() {
         for (const [path, message] of Object.entries(e.body.fieldErrors)) next[path.replace(/^customer\./, "")] = message;
         setErrors(next);
       }
-      setNotice({ tone: "error", title: e.body.message });
+      // The server's wording for a changed order is about the bag; for buy now, say what changed.
+      const changed = isBuyNow && e.body.error === "cart_changed";
+      setNotice({ tone: "error", title: changed ? (e.body.quote?.issues[0]?.message ?? "This product has changed. Please choose it again.") : e.body.message });
     } else {
       setNotice({ tone: "error", title: "Something went wrong. Please try again." });
     }
@@ -207,7 +239,7 @@ export function CheckoutView() {
     setPhase("creating");
 
     const fingerprint = `online:${JSON.stringify(payload)}`;
-    let key = checkoutKeyFor(fingerprint);
+    let key = checkoutKeyFor(source, fingerprint);
     try {
       let started;
       try {
@@ -215,16 +247,16 @@ export function CheckoutView() {
       } catch (e) {
         // The same key was used for different details (e.g. prices changed): retry once with a new key.
         if (e instanceof CheckoutApiError && e.body.error === "checkout_key_reused") {
-          key = checkoutKeyFor(fingerprint, true);
+          key = checkoutKeyFor(source, fingerprint, true);
           started = await api.startOnline({ idempotencyKey: key, ...payload });
         } else throw e;
       }
 
       if (started.status === "paid") {
-        cart.clear();
-        forgetCheckoutKey();
+        store.clear();
+        forgetCheckoutKey(source);
         setPhase("done");
-        router.replace(confirmationHref(started.orderId, key));
+        router.replace(confirmationHref(started.orderId, key, source));
         return;
       }
 
@@ -274,7 +306,7 @@ export function CheckoutView() {
             setNotice(
               lastFailure
                 ? { tone: "error", title: "Payment was not completed.", body: <>{lastFailure} No money has been taken for this attempt. You can try again or choose another payment method.</> }
-                : { tone: "info", title: "Payment cancelled.", body: "You closed the payment window, so nothing was charged. Your bag and details are saved: you can pay whenever you are ready." },
+                : { tone: "info", title: "Payment cancelled.", body: `You closed the payment window, so nothing was charged. Your ${isBuyNow ? "selection" : "bag"} and details are saved: you can pay whenever you are ready.` },
             );
           },
         },
@@ -297,11 +329,11 @@ export function CheckoutView() {
             }
             // Paid, or still being confirmed by Razorpay: the confirmation page shows the verified status.
             if (result.status === "paid") {
-              cart.clear();
-              forgetCheckoutKey();
+              store.clear();
+              forgetCheckoutKey(source);
             }
             setPhase("done");
-            router.replace(confirmationHref(orderId, key));
+            router.replace(confirmationHref(orderId, key, source));
           } catch (e) {
             if (e instanceof CheckoutApiError && e.body.error === "invalid_signature") {
               busy.current = false;
@@ -312,7 +344,7 @@ export function CheckoutView() {
             // Network or server problem after paying: the server confirms the payment
             // independently (webhook), so show the order status page.
             setPhase("done");
-            router.replace(confirmationHref(orderId, key));
+            router.replace(confirmationHref(orderId, key, source));
           }
         },
       });
@@ -410,8 +442,9 @@ export function CheckoutView() {
             <h2 id="co-summary" className="font-serif text-[24px] font-semibold text-brand-black">
               Order summary
             </h2>
-            <Link href="/cart" className={`inline-flex min-h-10 items-center text-[13px] font-medium text-brand-black underline decoration-brand-gold underline-offset-4 ${FOCUS}`}>
-              Edit bag
+            <Link href={editHref} className={`inline-flex min-h-10 items-center text-[13px] font-medium text-brand-black underline decoration-brand-gold underline-offset-4 ${FOCUS}`}>
+              {isBuyNow ? "Change" : "Edit bag"}
+              {isBuyNow ? <span className="sr-only"> size or quantity</span> : null}
             </Link>
           </div>
           <div className="mt-3">
@@ -419,9 +452,9 @@ export function CheckoutView() {
           </div>
           {ready && ready.issues.length > 0 ? (
             <p role="alert" className="mt-3 rounded-lg bg-[#fbeee9] px-3 py-2 text-[13px] font-medium text-[#9a3b2b]">
-              Some items in your bag are no longer available in the chosen quantity.{" "}
-              <Link href="/cart" className="underline underline-offset-4">
-                Review your bag
+              {isBuyNow ? ready.issues[0].message : "Some items in your bag are no longer available in the chosen quantity."}{" "}
+              <Link href={editHref} className="underline underline-offset-4">
+                {isBuyNow ? "Choose again" : "Review your bag"}
               </Link>
             </p>
           ) : null}

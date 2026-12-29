@@ -1,9 +1,12 @@
 "use client";
 
-import { Lock, Minus, Plus, ShoppingBag } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Loader2, Lock, Minus, Plus, ShoppingBag, Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { discountPercent, formatInr, type ProductOption } from "@/data/products";
+import { buyNow } from "@/lib/cart/buy-now-store";
 import { dispatchAddToCart } from "@/lib/cart-events";
+import { BUY_NOW_HREF } from "@/lib/routes";
 import { defaultOption } from "@/lib/storefront/default-option";
 import { clampQuantity, maxQuantityFor } from "@/lib/storefront/quantity";
 import type { ProductDetailData } from "./types";
@@ -145,14 +148,37 @@ function QuantityStepper({
   );
 }
 
+/** Gold "Buy now" beside the black "Add to bag": straight to checkout with the chosen size and quantity. */
+function BuyNowButton({ onClick, leaving, detail, className }: { onClick: () => void; leaving: boolean; detail: string; className: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={leaving}
+      aria-busy={leaving}
+      data-buy-now
+      className={`inline-flex min-w-0 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#e7d3a4_0%,#c6a76a_55%,#b08d4c_100%)] px-2 font-semibold text-brand-black ring-1 ring-brand-gold transition-[filter,box-shadow,scale] duration-300 ring-inset hover:shadow-[0_14px_28px_-16px_rgba(120,92,40,0.9)] hover:brightness-105 active:scale-[0.98] disabled:cursor-progress disabled:opacity-80 motion-reduce:active:scale-100 ${className} ${FOCUS}`}
+    >
+      {leaving ? (
+        <Loader2 aria-hidden="true" className="size-[18px] shrink-0 animate-spin motion-reduce:animate-none" />
+      ) : (
+        <Zap aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
+      )}
+      Buy now
+      <span className="sr-only">: {detail}</span>
+    </button>
+  );
+}
+
 /**
  * Name, confirmed facts, price, size, quantity and ordering, plus a sticky
  * mobile order bar that appears only while the main button is off screen (so
  * it never covers it).
  *
  * Ordering is online only: "Add to bag" puts the size and quantity in the
- * shopping bag (/cart → /checkout → Razorpay). An order is confirmed only
- * after its payment is verified on the server.
+ * shopping bag (/cart → /checkout → Razorpay); "Buy now" takes just this size
+ * and quantity straight to checkout (/checkout/buy-now) and leaves the bag as
+ * it is. An order is confirmed only after its payment is verified on the server.
  */
 export function ProductPurchase({ product }: { product: ProductDetailData }) {
   const { slug, name, category, description, options, concentration, gender } = product;
@@ -161,6 +187,8 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
   const [choice, setChoice] = useState(() => ({ slug, optionId: defaultOption(options)?.id }));
   const optionId = choice.slug === slug ? choice.optionId : undefined;
   const [quantity, setQuantity] = useState(1);
+  const router = useRouter();
+  const [leaving, startLeaving] = useTransition();
   const [showBar, setShowBar] = useState(false);
   const actionsRef = useRef<HTMLDivElement>(null);
 
@@ -222,6 +250,20 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
     });
   };
 
+  const buyThisNow = () => {
+    if (!selected || soldOut) return;
+    buyNow.set({
+      productId: slug,
+      variantId: selected.id,
+      name,
+      sizeLabel: selected.label,
+      priceInr: selected.priceInr,
+      quantity,
+      maxQuantity: max,
+    });
+    startLeaving(() => router.push(BUY_NOW_HREF));
+  };
+
   return (
     <div>
       <p className="inline-flex rounded-full border border-brand-gold/70 px-3 py-1 text-[10.5px] font-semibold tracking-[0.18em] text-brand-black uppercase">
@@ -274,28 +316,29 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
 
           <p className="mt-6 text-[13px] font-semibold tracking-[0.04em] text-brand-black">Quantity</p>
           <div ref={actionsRef} className="mt-2.5">
-            <div className="flex gap-3">
-              <QuantityStepper quantity={quantity} max={max} onChange={changeQty} disabled={soldOut} />
-              {canAddToBag ? (
+            <QuantityStepper quantity={quantity} max={max} onChange={changeQty} disabled={soldOut} />
+            {canAddToBag ? (
+              <div className="mt-4 grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={addToBag}
                   data-add-to-bag
-                  className={`inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-xl bg-brand-black px-3 text-[15px] font-semibold text-white transition-[background-color,box-shadow,scale] duration-300 hover:bg-brand-text hover:shadow-[0_14px_28px_-16px_rgba(23,23,23,0.7)] active:scale-[0.98] motion-reduce:active:scale-100 ${FOCUS}`}
+                  className={`inline-flex h-[52px] min-w-0 items-center justify-center gap-2 rounded-xl bg-brand-black px-2 text-[15px] font-semibold text-white transition-[background-color,box-shadow,scale] duration-300 hover:bg-brand-text hover:shadow-[0_14px_28px_-16px_rgba(23,23,23,0.7)] active:scale-[0.98] motion-reduce:active:scale-100 ${FOCUS}`}
                 >
                   <ShoppingBag aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
                   Add to bag
                   <span className="sr-only">: {name}, {selected.label}, quantity {quantity}</span>
                 </button>
-              ) : (
-                <span
-                  aria-disabled="true"
-                  className="inline-flex h-12 min-w-0 flex-1 items-center justify-center rounded-xl border border-brand-gold/50 bg-white px-3 text-[14.5px] font-semibold text-brand-text/55"
-                >
-                  Out of stock
-                </span>
-              )}
-            </div>
+                <BuyNowButton onClick={buyThisNow} leaving={leaving} detail={`${name}, ${selected.label}, quantity ${quantity}`} className="h-[52px] text-[15px]" />
+              </div>
+            ) : (
+              <span
+                aria-disabled="true"
+                className="mt-4 inline-flex h-[52px] w-full items-center justify-center rounded-xl border border-brand-gold/50 bg-white px-3 text-[14.5px] font-semibold text-brand-text/55"
+              >
+                Out of stock
+              </span>
+            )}
           </div>
 
           {canAddToBag ? (
@@ -314,22 +357,23 @@ export function ProductPurchase({ product }: { product: ProductDetailData }) {
                 showBar ? "translate-y-0" : "translate-y-full"
               }`}
             >
-              <div className="flex items-center gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-serif text-[17px] leading-tight font-semibold text-brand-black">{name}</p>
-                  <p className="text-[13px] text-brand-text/75 tabular-nums">
-                    {selected.label} × {quantity} · <span className="font-semibold text-brand-black">{formatInr(total)}</span>
-                  </p>
-                </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="min-w-0 truncate font-serif text-[17px] leading-tight font-semibold text-brand-black">{name}</p>
+                <p className="shrink-0 text-[13px] text-brand-text/75 tabular-nums">
+                  {selected.label} × {quantity} · <span className="font-semibold text-brand-black">{formatInr(total)}</span>
+                </p>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={addToBag}
-                  className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-black px-4 text-[14px] font-semibold text-white transition-[background-color,scale] duration-300 hover:bg-brand-text active:scale-[0.98] motion-reduce:active:scale-100 ${FOCUS}`}
+                  className={`inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl bg-brand-black px-2 text-[14px] font-semibold text-white transition-[background-color,scale] duration-300 hover:bg-brand-text active:scale-[0.98] motion-reduce:active:scale-100 ${FOCUS}`}
                 >
-                  <ShoppingBag aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+                  <ShoppingBag aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
                   Add to bag
                   <span className="sr-only">: {name}, {selected.label}, quantity {quantity}</span>
                 </button>
+                <BuyNowButton onClick={buyThisNow} leaving={leaving} detail={`${name}, ${selected.label}, quantity ${quantity}`} className="h-11 text-[14px]" />
               </div>
             </div>
           ) : null}
