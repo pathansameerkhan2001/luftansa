@@ -20,7 +20,10 @@ const BADGE_STYLE: Record<Badge, { className: string; Icon: typeof Star }> = {
  * filling its frame with the product's badges over it, then name and size,
  * notes, price with the original price and saving, attribute pills and a black
  * View Details button. Every value comes from the product record. The View
- * Details link covers the whole card (one tab stop per card).
+ * Details link covers the whole card, photograph included (one tab stop per
+ * card). That link must never be transformed, not even while pressed: a
+ * transform makes it the containing block of its own ::after, which would
+ * shrink the clickable area to the button mid-click and lose clicks on the photo.
  */
 export function CollectionProductCard({ card, imageRatio, badgePosition }: { card: CollectionCardView; imageRatio: ImageRatio; badgePosition: BadgePosition }) {
   const { title, href, image, badges, notes, price, attributes } = card;
@@ -113,7 +116,7 @@ export function CollectionProductCard({ card, imageRatio, badgePosition }: { car
         <div className="mt-auto pt-4">
           <Link
             href={href}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-black px-4 text-[15px] font-semibold text-white transition-[background-color,scale] duration-300 active:scale-[0.985] motion-reduce:active:scale-100 after:absolute after:inset-0 after:content-[''] hover:bg-[#3a3631] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold group-hover/card:bg-[#3a3631] motion-reduce:transition-none sm:min-h-12 sm:text-[16px]"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-black px-4 text-[15px] font-semibold text-white transition-[background-color] duration-300 after:absolute after:inset-0 after:content-[''] hover:bg-[#3a3631] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold group-hover/card:bg-[#3a3631] motion-reduce:transition-none sm:min-h-12 sm:text-[16px]"
             data-card-link
           >
             View Details<span className="sr-only">: {title}</span>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Heart, Menu, User, X } from "lucide-react";
+import { ChevronDown, Heart, Menu, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { SHOW_WISHLIST_ICON, UTILITY_LINKS, isActiveItem, isActivePath, type NavItem, type NavLink } from "./nav-config";
 
@@ -161,22 +161,18 @@ export function MobileMenu({ items }: { items: readonly NavItem[] }) {
           </ul>
         </nav>
 
-        <div className="flex flex-col gap-1 border-t border-brand-gold/25 bg-brand-cream px-5 py-4">
-          {[
-            { ...UTILITY_LINKS.account, Icon: User },
-            ...(SHOW_WISHLIST_ICON ? [{ ...UTILITY_LINKS.wishlist, Icon: Heart }] : []),
-          ].map(({ label, href, Icon }) => (
+        {SHOW_WISHLIST_ICON ? (
+          <div className="flex flex-col gap-1 border-t border-brand-gold/25 bg-brand-cream px-5 py-4">
             <Link
-              key={href}
-              href={href}
+              href={UTILITY_LINKS.wishlist.href}
               onClick={() => setOpenedOn(null)}
               className="flex items-center gap-3 py-2 text-[12px] uppercase tracking-[0.18em] text-brand-text transition-colors hover:text-brand-gold focus-visible:outline-1 focus-visible:outline-brand-gold"
             >
-              <Icon aria-hidden="true" className="size-[18px]" strokeWidth={1.5} />
-              {label}
+              <Heart aria-hidden="true" className="size-[18px]" strokeWidth={1.5} />
+              {UTILITY_LINKS.wishlist.label}
             </Link>
-          ))}
-        </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );

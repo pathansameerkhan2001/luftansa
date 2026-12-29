@@ -160,8 +160,8 @@ export function CartView() {
             const max = Math.max(1, Math.min(MAX_QTY, line.maxQuantity ?? MAX_QTY));
             return (
               <li key={`${line.productId}:${line.variantId}`} className="flex gap-4 p-4 sm:p-5">
-                <Link href={productHref(line.productId) ?? "/perfumes"} className={`relative size-20 shrink-0 overflow-hidden rounded-2xl bg-brand-cream ring-1 ring-brand-gold/30 sm:size-24 ${FOCUS}`}>
-                  {line.image ? <Image src={line.image.src} alt={line.image.alt} fill sizes="96px" className="object-cover" /> : null}
+                <Link href={productHref(line.productId) ?? "/perfumes"} className={`group/photo relative size-20 shrink-0 overflow-hidden rounded-2xl bg-brand-cream ring-1 ring-brand-gold/30 sm:size-24 ${FOCUS}`}>
+                  {line.image ? <Image src={line.image.src} alt={line.image.alt} fill sizes="96px" className="object-cover transition-[scale] duration-500 ease-luxe group-hover/photo:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover/photo:scale-100" /> : null}
                   <span className="sr-only">{line.name}</span>
                 </Link>
                 <div className="min-w-0 flex-1">
