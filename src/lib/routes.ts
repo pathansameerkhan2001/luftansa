@@ -40,3 +40,6 @@ export function collectionHref(slug: CollectionSlug | undefined): string | undef
 export function isCatalogueProduct(slug: string): boolean {
   return PRODUCT_SLUGS.has(slug);
 }
+
+/** Checkout for the one product chosen with "Buy now" (src/lib/cart/buy-now-store.ts). */
+export const BUY_NOW_HREF = "/checkout/buy-now";

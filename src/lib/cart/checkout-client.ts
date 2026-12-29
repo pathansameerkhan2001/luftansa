@@ -67,7 +67,14 @@ export const api = {
 /* Checkout attempt key (idempotency + access to the confirmation page)      */
 /* ------------------------------------------------------------------------ */
 
-const ATTEMPT_KEY = "luftansa:checkout-attempt";
+/** What is being checked out: the shopping bag, or one product through "Buy now". */
+export type CheckoutSource = "bag" | "buy-now";
+
+/** One attempt per source, so a buy-now checkout never loses (or completes) the bag's own attempt. */
+const ATTEMPT_KEY: Record<CheckoutSource, string> = {
+  bag: "luftansa:checkout-attempt",
+  "buy-now": "luftansa:checkout-attempt:buy-now",
+};
 
 function randomKey(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -79,36 +86,37 @@ function randomKey(): string {
  * The same key for the same request (double clicks, retries after a network
  * error), a new key as soon as anything in the request changes.
  */
-export function checkoutKeyFor(fingerprint: string, fresh = false): string {
+export function checkoutKeyFor(source: CheckoutSource, fingerprint: string, fresh = false): string {
   try {
-    const stored = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) ?? "null") as { fp?: string; key?: string } | null;
+    const stored = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY[source]) ?? "null") as { fp?: string; key?: string } | null;
     if (!fresh && stored?.fp === fingerprint && stored.key) return stored.key;
     const key = randomKey();
-    sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify({ fp: fingerprint, key }));
+    sessionStorage.setItem(ATTEMPT_KEY[source], JSON.stringify({ fp: fingerprint, key }));
     return key;
   } catch {
     return randomKey();
   }
 }
 
-export function currentCheckoutKey(): string | undefined {
+export function currentCheckoutKey(source: CheckoutSource): string | undefined {
   try {
-    return (JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) ?? "null") as { key?: string } | null)?.key;
+    return (JSON.parse(sessionStorage.getItem(ATTEMPT_KEY[source]) ?? "null") as { key?: string } | null)?.key;
   } catch {
     return undefined;
   }
 }
 
-export function forgetCheckoutKey(): void {
+export function forgetCheckoutKey(source: CheckoutSource): void {
   try {
-    sessionStorage.removeItem(ATTEMPT_KEY);
+    sessionStorage.removeItem(ATTEMPT_KEY[source]);
   } catch {
     /* ignore */
   }
 }
 
-export function confirmationHref(orderId: string, key: string): string {
-  return `/checkout/confirmation/${encodeURIComponent(orderId)}?k=${encodeURIComponent(key)}`;
+/** `from=buy-now` only decides where "Try again" leads; order status always comes from the server. */
+export function confirmationHref(orderId: string, key: string, source: CheckoutSource): string {
+  return `/checkout/confirmation/${encodeURIComponent(orderId)}?k=${encodeURIComponent(key)}${source === "buy-now" ? "&from=buy-now" : ""}`;
 }
 
 /* ------------------------------------------------------------------------ */

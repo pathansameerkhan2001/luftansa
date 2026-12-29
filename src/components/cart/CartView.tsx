@@ -23,8 +23,8 @@ export function useHydrated(): boolean {
 
 export type QuoteState = { status: "loading" } | { status: "ready"; quote: Quote } | { status: "error"; message: string; unavailable: boolean };
 
-/** Server prices for the bag, refreshed whenever a product, size or quantity changes. */
-export function useQuote(lines: readonly CartLine[]): QuoteState {
+/** Server prices for the bag (or another line store), refreshed whenever a product, size or quantity changes. */
+export function useQuote(lines: readonly CartLine[], store: Pick<typeof cart, "lines" | "reconcile"> = cart): QuoteState {
   const signature = useMemo(() => lines.map((l) => `${l.productId}:${l.variantId}:${l.quantity}`).join("|"), [lines]);
   const [state, setState] = useState<QuoteState>({ status: "loading" });
 
@@ -34,12 +34,12 @@ export function useQuote(lines: readonly CartLine[]): QuoteState {
     setState((s) => (s.status === "ready" ? s : { status: "loading" }));
     const t = window.setTimeout(() => {
       api
-        .quote(cart.lines())
+        .quote(store.lines())
         .then((quote) => {
           if (cancelled) return;
           setState({ status: "ready", quote });
           // Keep displayed prices / limits in step with the server.
-          cart.reconcile([
+          store.reconcile([
             ...quote.lines.map((l) => ({ productId: l.productId, variantId: l.variantId, priceInr: l.unitPriceInr })),
             ...quote.issues.filter((i) => i.available !== undefined).map((i) => ({ productId: i.productId, variantId: i.variantId, maxQuantity: i.available })),
           ]);
@@ -58,7 +58,7 @@ export function useQuote(lines: readonly CartLine[]): QuoteState {
       cancelled = true;
       window.clearTimeout(t);
     };
-  }, [signature]);
+  }, [signature, store]);
 
   return state;
 }

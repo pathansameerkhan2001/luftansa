@@ -10,6 +10,7 @@ import { CONTACT, STORE_NAME } from "@/data/store";
 import { buildPaymentReceipt } from "@/lib/orders/receipt";
 import { idempotencyKeySchema, isPaidLike, orderIdSchema, type OrderItem } from "@/lib/orders/schemas";
 import { getOrdersService } from "@/lib/orders/server";
+import { BUY_NOW_HREF } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -30,7 +31,8 @@ function Hero({ icon, tone, title, children }: { icon: ReactNode; tone: string; 
   );
 }
 
-function Status({ order, receiptHref }: { order: OrderItem; receiptHref?: string }) {
+function Status({ order, receiptHref, buyNow }: { order: OrderItem; receiptHref?: string; buyNow: boolean }) {
+  const checkoutHref = buyNow ? BUY_NOW_HREF : "/checkout";
   const ref = <strong className="font-semibold text-brand-black">{order.id}</strong>;
   if (order.channel === "whatsapp" && !isPaidLike(order.paymentStatus) && order.orderStatus !== "CANCELLED") {
     // An order placed on WhatsApp before ordering moved fully online (no new ones are created).
@@ -71,9 +73,9 @@ function Status({ order, receiptHref }: { order: OrderItem; receiptHref?: string
       <Hero icon={<XCircle aria-hidden="true" className="size-8" strokeWidth={1.6} />} tone="bg-[#fbeee9] text-[#9a3b2b]" title="Payment not completed">
         <p>
           The payment for order {ref} did not go through{order.lastPaymentError?.description ? `: ${order.lastPaymentError.description}` : "."} If money was
-          debited, it is refunded automatically by your bank. You can try again from your bag.
+          debited, it is refunded automatically by your bank. You can try again{buyNow ? " now" : " from your bag"}.
         </p>
-        <Link href="/checkout" className={`mt-5 inline-flex h-12 items-center justify-center rounded-xl bg-brand-black px-6 text-[15px] font-semibold text-white hover:bg-brand-text ${FOCUS}`}>
+        <Link href={checkoutHref} className={`mt-5 inline-flex h-12 items-center justify-center rounded-xl bg-brand-black px-6 text-[15px] font-semibold text-white hover:bg-brand-text ${FOCUS}`}>
           Try again
         </Link>
       </Hero>
@@ -92,7 +94,7 @@ function Status({ order, receiptHref }: { order: OrderItem; receiptHref?: string
         We are waiting for confirmation of your payment for order {ref} from Razorpay. This usually takes a few seconds and this page
         updates automatically. If you closed the payment window without paying, nothing was charged.
       </p>
-      <Link href="/checkout" className={`mt-4 inline-flex text-[13.5px] font-medium text-brand-black underline decoration-brand-gold underline-offset-4 ${FOCUS}`}>
+      <Link href={checkoutHref} className={`mt-4 inline-flex text-[13.5px] font-medium text-brand-black underline decoration-brand-gold underline-offset-4 ${FOCUS}`}>
         Back to checkout
       </Link>
     </Hero>
@@ -100,9 +102,9 @@ function Status({ order, receiptHref }: { order: OrderItem; receiptHref?: string
 }
 
 /** /checkout/confirmation/[orderId]?k=<checkout key>: server-verified order status (no payment state is trusted from the browser). */
-export default async function ConfirmationPage({ params, searchParams }: { params: Promise<{ orderId: string }>; searchParams: Promise<{ k?: string }> }) {
+export default async function ConfirmationPage({ params, searchParams }: { params: Promise<{ orderId: string }>; searchParams: Promise<{ k?: string; from?: string }> }) {
   const { orderId } = await params;
-  const { k } = await searchParams;
+  const { k, from } = await searchParams;
   if (!orderIdSchema.safeParse(orderId).success || !idempotencyKeySchema.safeParse(k).success) notFound();
 
   const orders = getOrdersService();
@@ -129,7 +131,7 @@ export default async function ConfirmationPage({ params, searchParams }: { param
       <Breadcrumbs crumbs={[{ label: "Order status" }]} />
       <ConfirmationRefresher pending={pending} paid={paid} checkoutKey={k!} />
       <div className="mt-10" aria-live="polite">
-        <Status order={order} receiptHref={receiptHref} />
+        <Status order={order} receiptHref={receiptHref} buyNow={from === "buy-now"} />
       </div>
 
       <section aria-labelledby="order-details" className="mt-10 rounded-[24px] border border-brand-gold/35 bg-white/85 p-5 sm:p-7">
